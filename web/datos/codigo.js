@@ -94,7 +94,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/explorador.js": {
-  "lineas": 178,
+  "lineas": 179,
   "usa": []
  },
  "web/escena/exterior.js": {
@@ -105,7 +105,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/interior.js": {
-  "lineas": 302,
+  "lineas": 304,
   "usa": [
    "web/escena/constructor.js",
    "web/escena/casco.js",

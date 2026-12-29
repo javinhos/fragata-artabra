@@ -10,7 +10,7 @@ const SUAVES = new Set(['casco', 'mamparos']);                             // oc
 const ENCUADRE = {
   luces: [21, 16.4, 5, 8], radios: [-29, 14.5, 4, 13], satelite: [6.4, 13.4, 6.2, 4], senuelos: [1.6, 10, 5, 4], embarcaciones: [-14, 11, 5.6, 6], balsas: [-1.5, 10, 6.9, 5.5],
   alojamientos: [24, 2, -2, 8], ventilacion: [9.5, 10.2, -1.5, 7], niebla: [-4, 1.6, -3, 9], 'bombas-incendio': [-28, -1.2, -1, 8], 'bombas-achique': [-13, -2.6, -1, 6], combustible: [44, -2.6, 0, 13],
-  co2: [-8.6, 4.6, -6.6, 4.5], ancla: [62.4, 5.6, 2.5, 5], 'sonar-remolcado': [-61, 1.4, -1, 9], aletas: [1, -4.4, 7.6, 5], timones: [-65, -3, 3.8, 6], helices: [-61.5, -4, 3.8, 5.5], 'radar-aire': [12.4, 20.4, 2, 8], puente: [24, 13.6, 2, 9], trozos: [-14, 4.4, -2, 4.5],
+  co2: [-9.2, 4.5, -1.6, 4.5], ancla: [62.4, 5.6, 2.5, 5], 'sonar-remolcado': [-61, 1.4, -1, 9], aletas: [1, -4.4, 7.6, 5], timones: [-65, -3, 3.8, 6], helices: [-61.5, -4, 3.8, 5.5], 'radar-aire': [12.4, 20.4, 2, 8], puente: [24, 13.6, 2, 9], trozos: [-14, 4.4, -2, 4.5],
 };
 // Lo que tapa a una pieza se vuelve transparente mientras está elegida.
 const TAPAN = { 'motor-electrico-babor': ['motor-electrico-estribor'], reductora: ['motor-electrico-estribor'], 'generador-2': ['generador-1'], 'generador-4': ['generador-3'], turbina: [], potabilizadora: [] };
@@ -128,7 +128,7 @@ export class Explorador {
       // Con algo elegido, lo demás pierde color para que se vea dónde está.
       if (this.elegida && id !== this.elegida && !est2(this.estados, id)) { col.lerp(neutro, o.userData.mat === 'casco' ? 0.12 : 0.5); emiI *= 0.5; }
       const fuerte = id === this.elegida ? 0.42 : id === this.encima ? 0.26 : 0;
-      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : 1; emi.lerp(AMARILLO, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(AMARILLO, 0.3 * suave); }
+      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : id === 'anillo' ? 2.2 : 1; emi.lerp(AMARILLO, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(AMARILLO, Math.min(0.8, 0.3 * suave)); }
       m.color.copy(col); if (emi) { m.emissive.copy(emi); m.emissiveIntensity = emiI; }
     }
     for (const [id, l] of this.bordes) l.visible = id === this.elegida || id === this.encima;
@@ -137,7 +137,8 @@ export class Explorador {
 
   crearBordes(id) {
     const lineas = [];
-    for (const gr of this.piezas.get(id) ?? []) gr.traverse(o => {
+    // En tubos finos vistos de lejos, las aristas oscuras taparían el color.
+    if (id !== 'anillo') for (const gr of this.piezas.get(id) ?? []) gr.traverse(o => {
       if (!o.isMesh || o.geometry.attributes.position.count > 60000 || o.userData.sinTocar) return;
       const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 32), new THREE.LineBasicMaterial({ color: this.mundo.oscuro ? '#ffd75e' : '#3a2a00', transparent: true, opacity: 0.55, clippingPlanes: o.userData.corta ? [this.mundo.plano] : null }));
       l.raycast = () => {}; o.add(l); lineas.push(l);

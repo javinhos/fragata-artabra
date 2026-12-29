@@ -153,11 +153,13 @@ export function crearInterior() {
   const ni = P('niebla');
   for (const [a, b, y] of [[-38, -26, 2.85], [-24, -12, 2.85], [-10, 2, 2.85], [4, 16, 2.85], [18, 30, -0.05]]) for (const zc of [-2.6, -5.6]) { ni.tubo('acero', [[a, y, zc], [b, y, zc]], 0.05, { seg: 6 }); for (let x = a + 1; x < b; x += 2.4) { ni.cil('rojo', 0.07, 0.2, [x, y - 0.12, zc], 'y', { seg: 8 }); ni.cil('blanco', 0.42, 0.55, [x, y - 0.5, zc], 'y', { r2: 0.05, seg: 12, abierto: true }); } }
   g.niebla = ni.fin();
+  // Cuarto de CO2: propio y cerrado, justo encima de la cámara de la turbina
   const c2 = P('co2');
-  for (let i = 0; i < 9; i++) for (const q of [0, 1]) { c2.cil('rojo', 0.17, 1.5, [-10.3 + i * 0.42, Y2 + 0.85, -6.9 + q * 0.42], 'y', { seg: 12 }); c2.bola('rojo', 0.17, [-10.3 + i * 0.42, Y2 + 1.6, -6.9 + q * 0.42], { seg: 12, seg2: 8 }); c2.cil('bronce', 0.05, 0.25, [-10.3 + i * 0.42, Y2 + 1.8, -6.9 + q * 0.42], 'y', { seg: 8 }); }
-  c2.tubo('rojo', [[-10.6, Y2 + 2.05, -6.7], [-6.6, Y2 + 2.05, -6.7]], 0.07); c2.tubo('rojo', [[-10.6, Y2 + 2.05, -6.7], [-10.6, 1, -6.7]], 0.07);
-  // cuarto propio: murete, dintel, puerta y rejilla
-  c2.caja('interior', [4.9, 1.0, 0.1], [-8.5, Y2 + 0.5, -6.05]); c2.caja('interior', [0.1, 2.7, 1.9], [-6.05, Y2 + 1.35, -7.0]); c2.caja('interior', [4.9, 0.35, 0.1], [-8.5, Y2 + 2.55, -6.05]); for (const x of [-10.9, -7.3, -6.1]) c2.caja('rojo', [0.12, 2.7, 0.12], [x, Y2 + 1.35, -6.05]);
+  for (let i = 0; i < 5; i++) for (let q = 0; q < 4; q++) { const x = -10.4 + i * 0.44, zz = -3.9 + q * 0.95; c2.cil('rojo', 0.18, 1.5, [x, Y2 + 0.85, zz], 'y', { seg: 12 }); c2.bola('rojo', 0.18, [x, Y2 + 1.6, zz], { seg: 12, seg2: 8 }); c2.cil('bronce', 0.05, 0.25, [x, Y2 + 1.8, zz], 'y', { seg: 8 }); }
+  for (let q = 0; q < 4; q++) c2.tubo('rojo', [[-10.6, Y2 + 2.05, -3.9 + q * 0.95], [-8.5, Y2 + 2.05, -3.9 + q * 0.95]], 0.05);
+  c2.tubo('rojo', [[-10.6, Y2 + 2.05, -3.9], [-10.6, Y2 + 2.05, -1.05]], 0.07); c2.tubo('rojo', [[-10.6, Y2 + 2.05, -1.05], [-10.6, 1, -1.05]], 0.07);
+  c2.caja('interior', [0.1, 2.8, 5.2], [-8.1, Y2 + 1.4, -2.1]); c2.caja('interior', [2.8, 2.8, 0.1], [-9.5, Y2 + 1.4, -4.7]);
+  c2.caja('rojo', [0.12, 2.0, 0.9], [-8.03, Y2 + 1.0, -1.4]); c2.caja('blanco', [0.14, 0.4, 0.5], [-8.02, Y2 + 1.4, -1.4]);
   g.co2 = c2.fin();
 
   // ── CIC ──
@@ -248,13 +250,13 @@ export function crearInterior() {
 
   // ── Anillo de fibra: por arriba bajo la cubierta 1, por abajo bajo la cubierta 2 ──
   const an = P('anillo'), puntos = rutaAnillo();
-  for (const e of puntos) an.tubo('magenta', e.puntos, 0.085, { seg: 8 });
+  for (const e of puntos) an.tubo('magenta', e.puntos, 0.12, { seg: 8 });
   for (const n of NODOS) { const [x, y, zz] = posNodo(n.id); if (!n.pieza) { an.caja('magenta', [0.9, 0.42, 0.4], [x, y, zz]); for (let i = 0; i < 4; i++) an.caja('luzVerde', [0.09, 0.09, 0.05], [x - 0.27 + i * 0.18, y, zz + 0.22]); } }
   g.anillo = an.fin();
 
   // ── Dotación ──
   const gente = new Pieza3D('dotacion');
-  for (const [x, y, zz] of [[20.6, Y2, 0.1], [23.4, Y2, -2.3], [26.0, Y2, 0.1], [-22, Y2, -1.4], [-7.4, Y2, -0.3], [-3.6, Y2, -2.1], [6.6, YP, 0.2], [-35.6, YP, 0.1], [-19.2, YP, 0.2], [-9.8, YP, -4.4], [24, YP, -2.9], [-55.2, Y3, -0.4], [-44, Y2, -0.4], [30, Y3, -0.6], [47, Y2, -1], [40, 6, -5]]) persona(gente, x, y, zz, 'tela', 'tela');
+  for (const [x, y, zz] of [[20.6, Y2, 0.1], [23.4, Y2, -2.3], [26.0, Y2, 0.1], [-22, Y2, -1.4], [-3.6, Y2, -2.1], [6.6, YP, 0.2], [-35.6, YP, 0.1], [-19.2, YP, 0.2], [-9.8, YP, -4.4], [24, YP, -2.9], [-55.2, Y3, -0.4], [-44, Y2, -0.4], [30, Y3, -0.6], [47, Y2, -1], [40, 6, -5]]) persona(gente, x, y, zz, 'tela', 'tela');
   g.dotacion = gente.fin(); g.dotacion.userData.pieza = null; for (const x of g.dotacion.children) x.userData.pieza = null;
 
   // Pañoles con estanterías, para que proa no quede vacía
