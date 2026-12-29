@@ -41,19 +41,20 @@ const def = {
   luzVerde:   { color: '#2be08a', emissive: '#18e07a', emissiveIntensity: 1.6, solo: true },
   gasoil:     { color: '#d99a3a', roughness: 0.35, metalness: 0.1, transparent: true, opacity: 0.82, solo: true },
 };
-export const OPCIONES = { detalle: 1 }; // 0 en calidad baja: menos lecturas de textura
+export const OPCIONES = { detalle: 1, huecos: '' }; // detalle 0 en calidad baja: menos lecturas de textura. huecos: aberturas del costado (las pone casco.js)
 
 const VERTICE = /* glsl */`
   #if !defined(CALCO) && !defined(MARCAS)
     attribute vec4 aColor, aSup;
   #endif
   varying vec4 vPint, vSup; varying vec2 vUvM; varying vec3 vPosB, vPosM, vNorB;`;
-const FRAGMENTO = /* glsl */`
+const FRAGMENTO = () => /* glsl */`
   varying vec4 vPint, vSup; varying vec2 vUvM; varying vec3 vPosB, vPosM, vNorB;
   uniform sampler2D uChapa, uGrano, uCubierta, uMancha; uniform vec3 uSuma; uniform float uT; float rugP, metP, aoP; vec2 pendP;
   ${GLSL_AGUA}
   mat3 marcoUV(vec3 ojo, vec3 n, vec2 uv){ vec3 q0=dFdx(ojo), q1=dFdy(ojo); vec2 s0=dFdx(uv), s1=dFdy(uv);
     vec3 a=cross(q1,n), b=cross(n,q0), T=a*s0.x+b*s1.x, B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k = d==0.?0.:inversesqrt(d); return mat3(T*k,B*k,n); }
+  bool hayHueco(vec3 p){ vec2 q; ${OPCIONES.huecos} return false; }
   // Obra viva, línea de flotación y suciedad del costado, por altura.
   vec3 pinturaCasco(vec3 p, vec2 uv, inout float rug, out float mugre){
     vec4 m1 = texture2D(uMancha, uv/27.), m2 = texture2D(uMancha, uv*vec2(.31,.11)+.2), m3 = texture2D(uMancha, uv/4.1+.4);
@@ -71,10 +72,11 @@ const FRAGMENTO = /* glsl */`
     float humedo = smoothstep(.5,-.05,p.y)*(1.-f2); rug = mix(rug, .16, humedo*.75);
     return c; }
   void pintar(inout vec4 dif){
-    rugP = vSup.x; metP = vSup.y; aoP = vPint.a; pendP = vec2(0.); float tipo = floor(vSup.z*8.+.5), detalle = 1.; vec3 base = vPint.rgb*vPint.rgb; vec2 u = vUvM;
+    rugP = vSup.x; metP = vSup.y; aoP = vPint.a; pendP = vec2(0.); float tipo = floor(vSup.z*8.+.5), detalle = 1., vSupW = 1.; vec3 base = vPint.rgb*vPint.rgb; vec2 u = vUvM;
     vec2 dx = dFdx(u), dy = dFdy(u); float vert = 1.-abs(normalize(vNorB).y);
     #ifdef CASCO
-      float mugre; base = pinturaCasco(vPosB, u, rugP, mugre); tipo = 1.;
+      if (hayHueco(vPosB)) discard;
+      float mugre; base = pinturaCasco(vPosB, u, rugP, mugre); tipo = 1.; vSupW = .7;
     #endif
     #ifdef MARCAS
       vec4 tm = texture2D(map, vMapUv); vec4 md = texture2D(uMancha, u/2.7); float linea = smoothstep(.12,.35,max(tm.r,tm.g)); // la pintura de las líneas se gasta
@@ -83,7 +85,7 @@ const FRAGMENTO = /* glsl */`
     if (tipo > .5 && tipo < 1.5) {
       vec4 ch = textureGrad(uChapa, u/${LADO.chapa.toFixed(1)}, dx/${LADO.chapa.toFixed(1)}, dy/${LADO.chapa.toFixed(1)});
       vec4 ma = textureGrad(uMancha, u/19., dx/19., dy/19.), mb = textureGrad(uMancha, u/4.3+.37, dx/4.3, dy/4.3);
-      float fuerza = vSup.w;
+      float fuerza = vSup.w*vSupW;
       pendP = (ch.rg*2.-1.)/9.*(.15+1.1*smoothstep(.35,.8,ma.b))*fuerza*1.5;
       detalle += (ch.a-.5)*.022*fuerza + (ma.r-.5)*.1 + (mb.r-.5)*.045 - ch.b*.025*fuerza;
       rugP += (ma.b-.5)*.2 + (mb.b-.5)*.12 + ch.b*.08;
@@ -133,7 +135,7 @@ export class Pintura extends THREE.MeshStandardMaterial {
       #else
         vPint = aColor; vSup = aSup;
       #endif`);
-    s.fragmentShader = D + s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + FRAGMENTO)
+    s.fragmentShader = D + s.fragmentShader.replace('#include <clipping_planes_pars_fragment>', '#include <clipping_planes_pars_fragment>\n' + FRAGMENTO())
       .replace('#include <color_fragment>', 'pintar(diffuseColor);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rugP;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metP;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(marcoUV(-vViewPosition, normal, vUvM)*vec3(pendP, 1.));')

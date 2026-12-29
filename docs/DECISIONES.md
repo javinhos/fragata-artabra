@@ -32,26 +32,37 @@
 
 **La popa tenía dos agujeros.** El fondo de los costados no llegaba a juntarse, con hasta 2,4 m de hueco, y el espejo medía otras alturas que el forro. Además, la cubierta terminaba 60 cm antes que el casco. Los tres están cerrados.
 
-**La superestructura de proa se cierra 26 cm hacia delante.** Seguía recta mientras el casco se estrechaba, y volaba sobre el agua. Las medidas del buque no cambian.
+**La superestructura de proa es 26 cm más estrecha por banda.** Seguía recta mientras el casco se estrechaba, y volaba sobre el agua. Las medidas del buque no cambian.
+
+**Los huecos del costado son huecos de verdad.** El escobén y las bocas de amarre se recortan en el sombreador, y detrás hay un nicho con sus paredes. El ancla queda alojada dentro. Abrirlos en la malla del casco habría obligado a retocarla también en la vista interior.
+
+**La superestructura tiene forro por dentro.** Con el casco abierto se veía el cielo a través del hangar y el revés de las rejillas. Ahora se ven paredes.
+
+**Lo que no se ve no se dibuja.** El forro interior y la caja de cadenas solo se dibujan con el casco abierto. La vista general ahorra así unos 50.000 triángulos, que se gastan en detalle.
+
+**El exterior se reparte en siete archivos.** `exterior.js` solo junta las partes; cada una (superestructura, fondeo, armamento, botes, helicóptero y obra viva) se puede cambiar sin tocar a las demás.
 
 **Las fotos de prueba usan el Chromium completo de Playwright.** El reducido dibuja con el procesador, y los milisegundos no valían.
 
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 
-| Vista | Fase 1, primera ronda | Segunda ronda |
+| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) |
 |---|---|---|
-| general | 5,5 | 6 |
-| a-ras | 6,5 | 7 |
-| proa | 6 | 6,5 |
-| ancla | 5 | 6 |
-| castillo | 6 | 6,5 |
-| puente | 5,5 | 6 |
-| mastil | 5 | 5,5 |
-| centro | 4,5 | 5,5 |
-| popa | 6 | 6,5 |
-| helicoptero | 4 | 4,5 |
-| helices | 4 | 5 |
-| interior | 5 | 5 |
-| noche | 4,5 | 5 |
+| general | 5,5 · 6 · 6 | 6,5 · 6,5 |
+| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 |
+| proa | 6 · 6,5 · 6,5 | 7 · 7,5 |
+| ancla | 5 · 6 · 6 | 6,5 · 7 |
+| castillo | 6 · 6,5 · 6,5 | 6 · 6 |
+| puente | 5,5 · 6 · 6,5 | 6,5 · 7 |
+| mastil | 5 · 5,5 · 6 | 7 · 7 |
+| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 |
+| popa | 6 · 6,5 · 7 | 7 · 7,5 |
+| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 |
+| helices | 4 · 5 · 5,5 | 5,5 · 5,5 |
+| interior | 5 · 5 · 5 | 4,5 · 5,5 |
+| noche | 4,5 · 5 · 5,5 | 5,5 · 6 |
+| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** |
 
 En la fase 1 casi ninguna vista llega a 7, y el motivo es el mismo en todas: lo que falta es forma, no pintura. El ancla no tiene escobén, las puertas son rectángulos y el helicóptero son elipsoides. Son las fases 2, 3 y 4.
+
+En la fase 2 se quedan por debajo de 7 las vistas que dependen de algo que llega después: castillo y general, del detalle a escala humana (fase 3); centro, helicoptero y helices, de las piezas protagonistas (fase 4); interior, de la fase 6; y noche, de los focos y los faroles (fase 3). Los fallos que señaló el crítico en la segunda ronda (motas en el costado, cartelas que asomaban por la plataforma, restos sin cortar) se arreglaron antes de cerrar.

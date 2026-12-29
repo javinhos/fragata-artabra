@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/addons/OrbitControls.js';
 import { crearCasco } from './casco.js';
 import { crearExterior } from './exterior.js';
+import { pared, PORTILLOS } from './superestructura.js';
 import { crearInterior, Z_CORTE } from './interior.js';
 import { crearMar, BLOQUE, CAPA_REFLEJO } from './mar.js';
 import { U } from './sombreado.js';
@@ -16,7 +17,7 @@ import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
   dia:   { agua: '#3a7480', cuerpo: '#12333f', espuma: '#eef4f3', aguaLuz: 1, sol: '#fff0d9', solI: 4.6, cielo: '#e8f1f4', cieloI: 0.12, sueloH: '#5f7470', frente: 0.9, env: 1.1, expo: 1.4, luces: 1.2, peana: '#1a3c40', sombra: 0.42, resplandor: 0.05 },
-  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#c9dcdc', aguaLuz: 0.16, sol: '#b9d0ff', solI: 1.25, cielo: '#5f8f95', cieloI: 0.1, sueloH: '#0a1c20', frente: 0.75, env: 0.3, expo: 1.9, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
+  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 1.1, cielo: '#6f9aa6', cieloI: 0.6, sueloH: '#24465a', frente: 0.75, env: 0.42, expo: 1.8, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
 };
 
 export const VISTAS = {
@@ -26,7 +27,7 @@ export const VISTAS = {
   agua:     { pos: [-116, -5, 84], mira: [-30, -1, 0], corte: 0 },
 };
 
-const REFLEJADAS = new Set(['casco', 'puente', 'mastil', 'chimenea', 'hangar', 'satelite', 'radar-aire', 'canon', 'helicoptero']);
+const REFLEJADAS = new Set(['casco', 'puente', 'mastil', 'chimenea', 'hangar', 'radar-aire']);
 
 export class Mundo {
   constructor(lienzo, { oscuro = false, calma = false } = {}) {
@@ -64,7 +65,9 @@ export class Mundo {
       if (o.userData.corta) { o.material.clippingPlanes = [this.plano]; o.material.clipShadows = true; }
     });
     // En el agua solo se reflejan las formas grandes; lo menudo no se distinguiría.
-    for (const g of [casco, ...Object.values(ext)]) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.calco && REFLEJADAS.has(o.userData.pieza)) o.layers.enable(CAPA_REFLEJO); });
+    for (const g of [casco, ...Object.values(ext)]) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.calco && !o.userData.soloAbierto && REFLEJADAS.has(o.userData.pieza)) o.layers.enable(CAPA_REFLEJO); });
+    // Lo que está dentro del casco pero pertenece a una pieza de fuera solo se dibuja con el casco abierto.
+    this.soloAbierto = []; this.buque.traverse(o => { if (o.userData.soloAbierto) this.soloAbierto.push(o); });
     for (const g of [casco, ...Object.values(ext), ...Object.values(int)]) { const id = g.userData.pieza; if (id) (this.piezas.get(id) ?? this.piezas.set(id, []).get(id)).push(g); }
     this.giratorios = { radar: this.buque.getObjectByName('giro-radar'), rotor: this.buque.getObjectByName('rotor'), cola: this.buque.getObjectByName('rotor-cola'), heliceE: this.buque.getObjectByName('heliceE'), heliceB: this.buque.getObjectByName('heliceB') };
     this.postura = { inmersion: 0, escora: 0, asiento: 0, velocidad: 15 };
@@ -91,7 +94,7 @@ export class Mundo {
     const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
     for (const g of this.piezas.get('casco') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 2.2 : 0, '#ffcf87'); });
-    for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.16 : 0, '#8fd0c4'); }); // de noche, el puente trabaja casi a oscuras
+    for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.012 : 0, '#ffdcc0'); }); // de noche, el puente trabaja casi a oscuras
     this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.8 : 0.3; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
     this.portillos ??= this.crearPortillos(); this.portillos.visible = oscuro;
     this.sucio = true;
@@ -109,9 +112,9 @@ export class Mundo {
 
   // La claridad que sale por los portillos y mancha la chapa de alrededor.
   crearPortillos() {
-    const pos = []; for (const s of [1, -1]) for (let x = 6; x < 30; x += 3.4) pos.push(x, 10.36, s * 7.62);
-    const m = new THREE.PointsMaterial({ map: this.halos[0].material.map, color: '#ffc27a', size: 9, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
-    const p = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), m); p.raycast = () => {}; p.renderOrder = 14; this.buque.add(p); return p;
+    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, color: '#ffb866', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
+    const p = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4), m, PORTILLOS.length); PORTILLOS.forEach(({ lado, x, y }, i) => p.setMatrixAt(i, pared('bloque', lado)(x, y, 0.12)));
+    p.raycast = () => {}; p.renderOrder = 14; this.buque.add(p); return p;
   }
 
   medir() {
@@ -148,7 +151,7 @@ export class Mundo {
     const k = suave(this.corte), zc = this.corte === 0 ? 40 : 11 + (Z_CORTE - 11) * k;
     this.planoLocal.constant = zc;
     this.mar.u.uFrente.value = BLOQUE.z + (Z_CORTE - BLOQUE.z) * k;
-    this.interior.visible = this.corte > 0.02; this.corteGrupo.visible = this.corte > 0.97;
+    this.interior.visible = this.corte > 0.02; for (const o of this.soloAbierto) o.visible = this.interior.visible; this.corteGrupo.visible = this.corte > 0.97;
     this.frente.intensity = this.frenteBase * (0.12 + 0.88 * k) * (1 - 0.8 * this.apagon);
     this.hemis.intensity = this.hemisBase * (1 - 0.45 * this.apagon * k);
 

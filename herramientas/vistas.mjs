@@ -30,7 +30,7 @@ const solo = process.argv.find(a => a.startsWith('--solo='))?.slice(7).split(','
 const raiz = fileURLToPath(new URL('../capturas', import.meta.url)), carpeta = join(raiz, nombre);
 mkdirSync(carpeta, { recursive: true });
 
-const servidor = await abrirServidor(4200 + process.pid % 700), nav = await abrirNavegador();
+const servidor = await abrirServidor(5200 + process.pid % 700), nav = await abrirNavegador();
 try {
   const p = await nav.newPage({ viewport: { width: 1400, height: 900 }, colorScheme: 'light', reducedMotion: 'reduce' });
   const errores = [];

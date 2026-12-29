@@ -19,7 +19,7 @@ const RECETAS = {
     float junta(vec2 m, out float id){ float fila = floor(m.y/2.4), dx = mod(fila,2.)*2.4; float x = mod(m.x+dx, 4.8), y = mod(m.y, 2.4);
       id = azar(vec2(floor(mod(m.x+dx, 9.6)/4.8), fila)+3.7); return min(min(x, 4.8-x), min(y, 2.4-y)); }
     float alto(vec2 uv){ uv = fract(uv); vec2 c = uv*N, i = floor(c), f = fract(c); float id;
-      float a = .35 + .9*azar(i+.5), panza = pow(sin(3.14159*f.x), .75)*pow(sin(3.14159*f.y), .75);
+      float a = .55 + .3*azar(i+.5), panza = pow(sin(3.14159*f.x), .75)*pow(sin(3.14159*f.y), .75);
       float d = junta(uv*uMetros, id);
       return -a*panza*.0042 - .006*nubeP(uv*4., vec2(4.)) + .0024*exp(-d*d/.00028); }`,
     /* glsl */`float id; float d = junta(fract(vUv)*uMetros, id); gl_FragColor = vec4(pend*.5+.5, exp(-d*d/.00035), id);`, 9) },

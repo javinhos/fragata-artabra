@@ -3,8 +3,8 @@
 // el forro, las cubiertas y los mamparos, que así encajan siempre.
 import * as THREE from 'three';
 import { mergeGeometries } from '../vendor/three/addons/BufferGeometryUtils.js';
-import { Pintura, TINTA } from './materiales.js';
-import { teñir } from './constructor.js';
+import { Pintura, TINTA, OPCIONES } from './materiales.js';
+import { teñir, marcoEn } from './constructor.js';
 import { Calcos } from './calcos.js';
 
 const { min, max, pow, abs } = Math;
@@ -12,8 +12,8 @@ const lim = (v, a, b) => min(b, max(a, v));
 
 export const quilla = x => x < -30 ? -5.2 + 4.4 * ((-30 - x) / 40) ** 2 : -5.2;
 export const cubiertaAlta = x => x < 30 ? 6 : 6 + 2.3 * ((x - 30) / 42) ** 2;
-const roda = y => y < 0 ? 66 - 8 * pow(lim(-y / 5.2, 0, 1), 2.2) : 66 + 6.5 * pow(lim(y / 8.4, 0, 1), 0.9);
-const espejo = y => -70 - y * 0.1;
+export const roda = y => y < 0 ? 66 - 8 * pow(lim(-y / 5.2, 0, 1), 2.2) : 66 + 6.5 * pow(lim(y / 8.4, 0, 1.3), 0.9); // sigue hasta el borde de la amurada
+export const espejo = y => -70 - y * 0.1;
 export const CODILLO = 3;               // altura de la arista del costado
 
 const manga = y => y <= 0 ? 8.55 : y <= CODILLO ? 8.55 + 0.3 * (y / CODILLO) : 8.85 - 0.62 * (y - CODILLO) / 3;
@@ -70,6 +70,43 @@ function geoEspejo() {
 function suave(pos, idx, uv) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
   return g.toNonIndexed();
+}
+
+// Funciones de superficie para colgar cosas del costado (x, altura) y del espejo de popa (z, altura).
+export const enCostado = lado => (x, y) => [x, y, lado * mediaManga(x, y)];
+export const enEspejo = (z, y) => [espejo(y), y, z];
+
+// Aberturas del casco: el escobén donde se recoge el ancla y las bocas de la maniobra de amarre, a popa.
+// a: posición a lo largo (x en el costado, z en el espejo); ax, ay: medio ancho y medio alto; r: radio de las esquinas.
+export const HUECOS = [
+  { cara: 'costado', a: 62.6, y: 4.5, ax: 1.1, ay: 1.18, r: 0.3, fondo: 0.85, labio: 0.16 },
+  { cara: 'costado', a: -66.2, y: 4.5, ax: 0.62, ay: 0.4, r: 0.3, fondo: 0.9, labio: 0.13, rodillos: true },
+  { cara: 'espejo', a: 5.2, y: 4.5, ax: 0.62, ay: 0.4, r: 0.3, fondo: 0.9, labio: 0.13, rodillos: true },
+];
+const f = v => v.toFixed(3);
+OPCIONES.huecos = HUECOS.map(h => `q = ${h.cara === 'costado' ? `abs(p.xy-vec2(${f(h.a)},${f(h.y)}))` : `(p.x > -70.1 ? vec2(9.) : abs(vec2(abs(p.z)-${f(h.a)}, p.y-${f(h.y)})))`}-vec2(${f(h.ax - h.r)},${f(h.ay - h.r)}); if (length(max(q,0.))+min(max(q.x,q.y),0.) < ${f(h.r)}) return true;`).join(' ');
+
+// El hueco por dentro: paredes y fondo. Con el casco abierto no se ven, porque miran hacia fuera.
+export function nicho(punto, sentido, { a, y, ax, ay, r, fondo }) {
+  const M = marcoEn(punto, sentido, a, y), n = new THREE.Vector3().setFromMatrixColumn(M, 2), c = new THREE.Vector3().setFromMatrixPosition(M), borde = [];
+  for (const [sx, sy, g] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i < 6; i++) { const t = (g + i / 5) * Math.PI / 2; borde.push(new THREE.Vector3(...punto(a + sx * (ax - r) + Math.cos(t) * r, y + sy * (ay - r) + Math.sin(t) * r))); }
+  const dentro = borde.map(p => p.clone().sub(c).multiplyScalar(0.9).add(c).addScaledVector(n, -fondo)), eje = c.clone().addScaledVector(n, -fondo * 0.5), P = [], F = [];
+  const tri = (A, x, z, w, hacia) => { const m = x.clone().add(z).add(w).divideScalar(3), k = new THREE.Vector3().subVectors(z, x).cross(new THREE.Vector3().subVectors(w, x)); A.push(...(k.dot(hacia.clone().sub(m)) < 0 ? [x, w, z] : [x, z, w])); };
+  borde.forEach((p, i) => { const j = (i + 1) % borde.length; tri(P, p, borde[j], dentro[j], eje); tri(P, p, dentro[j], dentro[i], eje); if (i > 0 && j > 0) tri(F, dentro[0], dentro[i], dentro[j], c); });
+  const geo = v => { const o = []; for (const q of v) o.push(q.x, q.y, q.z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); return g; };
+  return { paredes: geo(P), fondo: geo(F), borde: borde.map(p => p.toArray()), normal: n.toArray() };
+}
+
+// Amurada: a proa, el costado sigue subiendo por encima de la cubierta para parar los rociones.
+export function amurada(lado) {
+  const N = 26, F = 3, u0 = 0.918, fuera = [], dentro = [], borde = [], alto = u => { const t = lim((u - u0) / 0.035, 0, 1); return 0.02 + 1.03 * t * t * (3 - 2 * t); };
+  for (let i = 0; i <= N; i++) {
+    const u = u0 + (1 - u0) * i / N, y0 = cubiertaAlta(-70 + 142 * u); let z = 0, x = 0, y = 0;
+    for (let j = 0; j <= F; j++) { y = y0 + alto(u) * j / F; x = equis(u, y); z = mangaU(u, y, x); fuera.push(x, y, lado * z); dentro.push(x - (u > 0.97 ? 0.09 * (u - 0.97) / 0.03 : 0), y, lado * max(0, z - 0.07)); }
+    borde.push([x - 0.02, y + 0.02, lado * max(0, z - 0.075)]);
+  }
+  const malla = (pos, dir) => { const idx = []; for (let i = 0; i < N; i++) for (let j = 0; j < F; j++) { const a = i * (F + 1) + j, b = a + F + 1; if (dir > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g.toNonIndexed(); };
+  return { chapa: mergeGeometries([malla(fuera, lado), malla(dentro, -lado)]), borde };
 }
 
 // Losa horizontal con la forma del casco a esa altura (cubiertas y suelos).
@@ -133,7 +170,7 @@ export function crearCasco(numeral, nombre) {
   const fuera = new THREE.Mesh(g, new Pintura({ color: '#ffffff', roughness: 0.55, marcas: { CASCO: 1 } })), gd = g.clone(); teñir(gd, TINTA.interior);
   const dentro = new THREE.Mesh(gd, new Pintura({ color: '#ffffff', roughness: 0.9, side: THREE.BackSide, marcas: { SECO: 1 } })); dentro.material.name = 'interior';
   for (const m of [fuera, dentro]) { m.userData = { pieza: 'casco', corta: true, mat: 'casco' }; m.receiveShadow = true; grupo.add(m); }
-  fuera.castShadow = true; dentro.userData.sinTocar = true; dentro.receiveShadow = false;
+  fuera.castShadow = true; dentro.userData.sinTocar = dentro.userData.soloAbierto = true; dentro.receiveShadow = false;
   grupo.add(rotulos(numeral, nombre));
   return grupo;
 }
@@ -148,6 +185,7 @@ function rotulos(numeral, nombre) {
     c.pegar('nombre', costado, -61.5, 4.75, 6.4, 0.95, { lado });
     // El óxido solo baja de donde sale agua: imbornales de cubierta y descargas del costado.
     IMBORNALES.forEach((x, i) => { const y = cubiertaAlta(x) - 0.32; c.pegar('chorro' + (i * 3 + (lado > 0 ? 0 : 2)) % 5, costado, x, y - 1.1 - azar(i) * 0.5, 0.32 + azar(i + 7) * 0.3, 2.2 + azar(i + 3) * 1.6, { lado }); });
+    c.pegar('chorro1', costado, 62.4, 2.35, 1.7, 2.0, { lado });   // el ancla sube mojada y chorrea
     DESCARGAS.forEach(([x, y, r], i) => c.pegar('chorro' + (i * 2 + (lado > 0 ? 1 : 0)) % 5, costado, x, y - r - 0.55, r * 2.6, Math.max(0.6, y * 0.9), { lado }));
   }
   c.pegar('nombre', (z, y) => [espejo(y), y, z], 0, 4.1, 6.0, 0.9, { lado: -1, eje: 'x' });

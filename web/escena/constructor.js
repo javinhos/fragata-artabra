@@ -46,7 +46,7 @@ export class Pieza3D {
   }
   // Cuerpo convexo cualquiera, con las aristas matadas.
   poliedro(mat, v, polis, o = {}) {
-    const lisa = caras(v, polis), b = o.bisel ?? 0.05;
+    const lisa = caras(v, haciaFuera(v, polis)), b = o.bisel ?? 0.05;
     return this.mas(mat, b ? convexo(v, polis, b) : lisa, { ...o, silueta: o.silueta === undefined ? lisa : o.silueta });
   }
   // Perfil [radio, altura] girado alrededor de un eje.
@@ -67,7 +67,8 @@ export class Pieza3D {
   dosBandas(fn) { fn(1); fn(-1); return this; }
 
   // Repite un molde (otra Pieza3D) en muchos sitios sin repetir la geometría. sitios: matrices o { pos, rot, esc }.
-  sembrar(molde, sitios, { corta = false } = {}) { if (sitios.length) this.siembras.push({ molde, sitios: sitios.map(aMatriz), corta }); return this; }
+  // soloAbierto: está dentro del casco y no hace falta dibujarlo mientras no se abre.
+  sembrar(molde, sitios, { corta = false, soloAbierto = false } = {}) { if (sitios.length) this.siembras.push({ molde, sitios: sitios.map(aMatriz), corta, soloAbierto }); return this; }
 
   fin() {
     const grupo = new THREE.Group();
@@ -81,10 +82,10 @@ export class Pieza3D {
       const [mat, corta] = k.split('|');
       poner(mat, new THREE.Mesh(mergeGeometries(geos), material(mat)), !!corta, siluetas.map(g => g.attributes.position.array));
     }
-    for (const { molde, sitios, corta } of this.siembras) for (const [k, { geos }] of molde.partes) {
+    for (const { molde, sitios, corta, soloAbierto } of this.siembras) for (const [k, { geos }] of molde.partes) {
       const mat = k.split('|')[0], malla = new THREE.InstancedMesh(molde.unida?.get(k) ?? (molde.unida ??= new Map()).set(k, mergeGeometries(geos)).get(k), material(mat), sitios.length);
       sitios.forEach((m, i) => malla.setMatrixAt(i, m)); malla.computeBoundingBox(); malla.computeBoundingSphere();
-      poner(mat, malla, corta, null); malla.userData.sinBordes = true;
+      poner(mat, malla, corta, null); malla.userData.sinBordes = true; if (soloAbierto) malla.userData.soloAbierto = true;
     }
     return grupo;
   }
@@ -123,6 +124,39 @@ export function teñir(g, t, ao = 1, relieve = 1) {
 }
 
 export const CARAS_CAJA = [[3, 2, 6, 7], [1, 0, 4, 5], [2, 1, 5, 6], [0, 3, 7, 4], [7, 6, 5, 4], [0, 1, 2, 3]];
+
+// Sitio y orientación sobre una pared: X va a lo largo (hacia la derecha, visto desde fuera), Y sube por ella y Z sale.
+// «punto(a, b)» da el punto 3D; «sentido» es 1 o -1, para que Z salga hacia fuera.
+export function marcoEn(punto, sentido, a, b, sep = 0) {
+  const e = 0.02, V = q => new THREE.Vector3(...q), X = V(punto(a + e, b)).sub(V(punto(a - e, b))).multiplyScalar(sentido).normalize(), Z = X.clone().cross(V(punto(a, b + e)).sub(V(punto(a, b - e)))).normalize();
+  return new THREE.Matrix4().makeBasis(X, Z.clone().cross(X), Z).setPosition(V(punto(a, b)).addScaledVector(Z, sep));
+}
+// Las cuatro paredes de un tronco de pirámide, como funciones para marcoEn.
+export function enTronco([x0, x1, z0, z1, y0], [X0, X1, Z0, Z1, y1]) {
+  const m = (a, b, y) => a + (b - a) * (y - y0) / (y1 - y0);
+  return { estribor: (x, y) => [x, y, m(z1, Z1, y)], babor: (x, y) => [x, y, m(z0, Z0, y)], proa: (z, y) => [m(x1, X1, y), y, z], popa: (z, y) => [m(x0, X0, y), y, z] };
+}
+// Cordón redondo u ovalado que sigue una línea: regalas, labios de los escobenes, pasamanos.
+// Con «pletina», en vez de redondo es una llanta plana de [ancho, alto] apoyada en la chapa: la cara de abajo no se dibuja.
+export function cordon(puntos, r, { alto = r, lados: n = 6, cerrado = false, arriba = [0, 1, 0], pletina = null } = {}) {
+  const P = puntos.map(q => new THREE.Vector3(...q)), N = P.length, U = new THREE.Vector3(...arriba), aros = [], pos = [], nor = [];
+  let perfil = Array.from({ length: n }, (_, k) => { const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), l = Math.hypot(c * alto, s * r) || 1; return [c * r, s * alto, c * alto / l, s * r / l]; });
+  if (pletina) { const [w, h] = [pletina[0] / 2, pletina[1] / 2], b = Math.min(w, h) * 0.45, d = Math.SQRT1_2; perfil = [[w, h - b, 1, 0], [w - b, h, 0, 1], [b - w, h, 0, 1], [-w, h - b, -1, 0], [-w, -h - 0.02, -1, 0], [w, -h - 0.02, 1, 0]]; n = 6; }
+  P.forEach((p, i) => {
+    const A = P[cerrado ? (i + N - 1) % N : Math.max(0, i - 1)], B = P[cerrado ? (i + 1) % N : Math.min(N - 1, i + 1)], t = new THREE.Vector3().subVectors(B, A).normalize(), s = new THREE.Vector3().crossVectors(t, U).normalize(), u = new THREE.Vector3().crossVectors(s, t);
+    const inglete = A === p || B === p ? 1 : 1 / Math.max(0.6, Math.abs(t.dot(B.clone().sub(p).normalize())));   // en las esquinas, el corte a inglete no adelgaza la llanta
+    aros.push(perfil.map(([a, b, na, nb]) => ({ p: p.clone().addScaledVector(s, a * inglete).addScaledVector(u, b), n: s.clone().multiplyScalar(na).addScaledVector(u, nb) })));
+  });
+  const tri = (...v) => { const f = new THREE.Vector3().subVectors(v[1].p, v[0].p).cross(new THREE.Vector3().subVectors(v[2].p, v[0].p)); if (f.dot(v[0].n) + f.dot(v[1].n) + f.dot(v[2].n) < 0) v = [v[0], v[2], v[1]]; for (const q of v) { pos.push(...q.p); nor.push(...q.n); } };
+  for (let i = 0; i < (cerrado ? N : N - 1); i++) for (let k = 0; k < n; k++) { if (pletina && k === 4) continue; const a = aros[i], b = aros[(i + 1) % N], l = (k + 1) % n; tri(a[k], b[k], b[l]); tri(a[k], b[l], a[l]); }
+  if (!cerrado) for (const [i, j] of [[0, 1], [N - 1, N - 2]]) { const d = P[i].clone().sub(P[j]).normalize(), c = aros[i].map(q => ({ p: q.p, n: d })); for (let k = 1; k < n - 1; k++) tri(c[0], c[k], c[k + 1]); }
+  return conNormales(pos, nor);
+}
+// Gira los polígonos de un cuerpo convexo para que todos miren hacia fuera.
+function haciaFuera(v, polis) {
+  const c = [0, 1, 2].map(i => v.reduce((a, q) => a + q[i], 0) / v.length);
+  return polis.map(p => { const n = [0, 0, 0]; p.forEach((q, i) => { const a = v[q], b = v[p[(i + 1) % p.length]]; n[0] += (a[1] - b[1]) * (a[2] + b[2]); n[1] += (a[2] - b[2]) * (a[0] + b[0]); n[2] += (a[0] - b[0]) * (a[1] + b[1]); }); return n.reduce((s, k, i) => s + k * (v[p[0]][i] - c[i]), 0) < 0 ? [...p].reverse() : p; });
+}
 
 // Geometría de caras planas a partir de vértices y polígonos convexos (sentido antihorario visto desde fuera).
 export function caras(v, polis) {

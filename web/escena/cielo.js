@@ -6,10 +6,10 @@ import { VERTICE_PANTALLA, pasada } from './sombreado.js';
 const GIRO = 0.0523; // vueltas que se gira la foto para que su sol quede donde está la luz de Mundo (17,5° + lo que ya traía)
 const RUTA = new URL('../texturas/', import.meta.url).href;
 const TEMAS = {
-  dia:   { archivo: 'cielo-dia',   bruma: '#a6c3d4', suelo: '#c3ced1', mar: '#223a40', gana: 1.75, luz: 1, viveza: 1.15, vivezaLuz: 0.16, tinte: [0.9, 1, 1.0], filo: [-2.2, 0.5], brillo: 0.35 },
-  noche: { archivo: 'cielo-noche', bruma: '#1c2d36', suelo: '#0a1519', mar: '#04090c', gana: 0.05, luz: 0.13, viveza: 0.7, vivezaLuz: 0.5, tinte: [0.62, 0.95, 1.2], filo: [-16, 14], brillo: 0.25 },
+  dia:   { archivo: 'cielo-dia',   bruma: '#a6c3d4', suelo: '#c3ced1', mar: '#223a40', gana: 1.75, luz: 1, viveza: 1.15, vivezaLuz: 0.16, tinte: [0.9, 1, 1.0], filo: [-2.5, 0.8], brillo: 0.35, calima: 1 },
+  noche: { archivo: 'cielo-noche', bruma: '#1c2d36', suelo: '#0a1519', mar: '#04090c', gana: 0.05, luz: 0.13, viveza: 0.7, vivezaLuz: 0.5, tinte: [0.62, 0.95, 1.2], filo: [-16, 14], brillo: 0.25, calima: 0 },
 };
-export const UC = { uCieloLuz: { value: null }, uFoto: { value: null }, uBruma: { value: new THREE.Color() }, uSuelo: { value: new THREE.Color() }, uGana: { value: 1 }, uViveza: { value: 1 }, uTinte: { value: new THREE.Vector3(1, 1, 1) }, uFilo: { value: new THREE.Vector2(-1, 2) }, uBrilloSuelo: { value: 0.5 } };
+export const UC = { uCieloLuz: { value: null }, uFoto: { value: null }, uBruma: { value: new THREE.Color() }, uSuelo: { value: new THREE.Color() }, uGana: { value: 1 }, uViveza: { value: 1 }, uTinte: { value: new THREE.Vector3(1, 1, 1) }, uFilo: { value: new THREE.Vector2(-1, 2) }, uBrilloSuelo: { value: 0.5 }, uCalima: { value: 1 } };
 
 // Dirección → color del cielo. «borroso» es el nivel de desenfoque.
 export const GLSL_CIELO = /* glsl */`
@@ -26,12 +26,13 @@ export class Cielo {
         float e = (vUv.y-.5)*3.14159; vec3 bajo = uMar*(1.+.6*smoothstep(-.5,0.,e)); c = mix(bajo, c*uLuz, smoothstep(-.03,.015,e)); gl_FragColor = vec4(c,1.); }` });
     this.cupula = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: UC, vertexShader: /* glsl */`
       varying vec3 vD; void main(){ vD = position; vec4 p = projectionMatrix*mat4(mat3(viewMatrix))*vec4(position*50.,1.); gl_Position = p.xyww; }`, fragmentShader: /* glsl */`
-      uniform sampler2D uFoto; uniform vec3 uBruma, uSuelo, uTinte; uniform vec2 uFilo; uniform float uGana, uViveza, uBrilloSuelo; varying vec3 vD;
+      uniform sampler2D uFoto; uniform vec3 uBruma, uSuelo, uTinte; uniform vec2 uFilo; uniform float uGana, uViveza, uBrilloSuelo, uCalima; varying vec3 vD;
       ${GLSL_CIELO}
       void main(){ vec3 d = normalize(vD); float el = degrees(asin(clamp(d.y,-1.,1.)));
         vec2 uv = vec2(atan(d.z,d.x)*.15915494+.5+${GIRO}, clamp((el+3.)/42., .002, .998));
         vec3 c = textureLod(uFoto, uv, 0.).rgb; float g = dot(c, vec3(.2126,.7152,.0722)); c = mix(vec3(g), c, uViveza)*uGana*uTinte; c *= 1.+.35*smoothstep(.35,1.1,g);
-        c = mix(uBruma, c, smoothstep(uFilo.x, uFilo.y, el)*.96);
+        // Cerca del horizonte la bruma se come el color, pero no la forma de las nubes.
+        c = mix(uBruma*clamp(dot(c, vec3(.2126,.7152,.0722))/dot(uBruma, vec3(.2126,.7152,.0722)), .8, 1.7), c, smoothstep(0., 15., el)*uCalima+1.-uCalima); c = mix(uBruma, c, smoothstep(uFilo.x, uFilo.y, el)*.96);
         // Bajo el horizonte, la mesa pulida donde se apoya la peana: refleja el cielo, borroso.
         vec3 mesa = mix(uSuelo, cieloDe(normalize(vec3(d.x, abs(d.y)+.05, d.z)), 4.2)*uTinte, uBrilloSuelo); c = mix(mesa, c, smoothstep(-20., -.5, el));
         gl_FragColor = vec4(c, 1.);
@@ -55,7 +56,7 @@ export class Cielo {
       u.t.value = f.luz; u.uLuz.value = t.luz; u.uMar.value.set(t.mar); u.uViv.value = t.vivezaLuz; pasada(this.render, this.despliega, rt); rt.texture.mapping = THREE.EquirectangularReflectionMapping;
       this.entornos[t.archivo]?.rt.dispose(); this.entornos[t.archivo]?.pm.dispose(); this.entornos[t.archivo] = { rt, pm: this.pm.fromEquirectangular(rt.texture), bueno: f !== this.liso };
     }
-    const e = this.entornos[t.archivo]; UC.uCieloLuz.value = e.rt.texture; UC.uFoto.value = f.foto; UC.uBruma.value.set(t.bruma); UC.uSuelo.value.set(t.suelo); UC.uGana.value = t.gana; UC.uViveza.value = t.viveza; UC.uTinte.value.set(...t.tinte); UC.uFilo.value.set(...t.filo); UC.uBrilloSuelo.value = t.brillo;
+    const e = this.entornos[t.archivo]; UC.uCieloLuz.value = e.rt.texture; UC.uFoto.value = f.foto; UC.uBruma.value.set(t.bruma); UC.uSuelo.value.set(t.suelo); UC.uGana.value = t.gana; UC.uViveza.value = t.viveza; UC.uTinte.value.set(...t.tinte); UC.uFilo.value.set(...t.filo); UC.uBrilloSuelo.value = t.brillo; UC.uCalima.value = t.calima;
     return e.pm.texture;
   }
 }
