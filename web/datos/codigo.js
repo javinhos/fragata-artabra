@@ -7,6 +7,12 @@ export const CODIGO = {
    "web/datos/escenarios.js"
   ]
  },
+ "pruebas/calidad.test.mjs": {
+  "lineas": 41,
+  "usa": [
+   "web/escena/calidad.js"
+  ]
+ },
  "pruebas/consola.test.mjs": {
   "lineas": 56,
   "usa": [
@@ -97,7 +103,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/calidad.js": {
-  "lineas": 13,
+  "lineas": 41,
   "usa": []
  },
  "web/escena/casco.js": {
@@ -220,7 +226,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/mundo.js": {
-  "lineas": 190,
+  "lineas": 196,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",

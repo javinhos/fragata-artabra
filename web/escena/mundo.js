@@ -12,7 +12,7 @@ import { OPCIONES } from './materiales.js';
 import { FINO } from './constructor.js';
 import { Cielo } from './cielo.js';
 import { Posproceso } from './posproceso.js';
-import { elegirCalidad } from './calidad.js';
+import { elegirCalidad, Ritmo } from './calidad.js';
 import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
@@ -36,7 +36,8 @@ export class Mundo {
     r.localClippingEnabled = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     r.toneMapping = THREE.CustomToneMapping;
     const cal = this.calidad = elegirCalidad(r.getContext()); OPCIONES.detalle = cal.detalle; FINO.nivel = cal.detalle; crearTexturas(r, cal.media);
-    if (cal.efectos) this.pos = new Posproceso(r);
+    if (cal.efectos) this.pos = this.efectos = new Posproceso(r);
+    this.ritmo = new Ritmo(cal.nombre); this.escala = 1;
     this.escena = new THREE.Scene();
     this.camara = new THREE.PerspectiveCamera(32, 1, 1, 1400); this.camara.position.set(...VISTAS.exterior.pos);
     const c = this.control = new OrbitControls(this.camara, lienzo);
@@ -90,7 +91,7 @@ export class Mundo {
     if (!this.cielo.tiene(oscuro)) this.cielo.cargar(oscuro).then(f => { if (f && this.oscuro === oscuro) { this.escena.environment = this.cielo.poner(oscuro); this.sucio = true; } });
     this.sol.color.set(t.sol); this.sol.intensity = t.solI; this.hemis.color.set(t.cielo); this.hemis.groundColor.set(t.sueloH); this.hemisBase = t.cieloI; this.frenteBase = t.frente;
     const u = this.mar.u; u.uAguaCol.value.set(t.agua); u.uCuerpo.value.set(t.cuerpo); u.uEspuma.value.set(t.espuma); u.uAguaLuz.value = t.aguaLuz; u.uSolCol.value.set(t.sol).multiplyScalar(t.solI / 4.6); U.uNoche.value = oscuro ? 1 : 0; this.mar.chapa.material.emissiveIntensity = oscuro ? 0.09 : 0;
-    this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo; if (this.pos) this.pos.revelado.uniforms.uResplandor.value = t.resplandor;
+    this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo; if (this.efectos) this.efectos.revelado.uniforms.uResplandor.value = t.resplandor;
     // De noche se encienden las luces de navegación y los portillos.
     const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
@@ -124,7 +125,7 @@ export class Mundo {
 
   medir() {
     const p = this.lienzo.parentElement, w = Math.max(1, p.clientWidth), h = Math.max(1, p.clientHeight);
-    this.render.setPixelRatio(Math.min(devicePixelRatio || 1, this.calidad.maxPx)); this.render.setSize(w, h, false);
+    this.render.setPixelRatio(Math.min(devicePixelRatio || 1, this.calidad.maxPx) * this.escala); this.render.setSize(w, h, false);
     const px = this.render.getPixelRatio(); this.pos?.medir(Math.round(w * px), Math.round(h * px));
     U.uPx.value = 2 * Math.tan(this.camara.fov * Math.PI / 360) / (h * px);
     this.ancho = w; this.alto = h; this.camara.aspect = w / h; this.margen(this.margenArriba ?? 0);
@@ -185,6 +186,11 @@ export class Mundo {
     // El primer fotograma va sin reflejo: hasta que se dibuja el buque no existe el mapa de sombras.
     this.mar.reflejar(this.render, this.escena, this.camara, this.pos.w, this.pos.h, this.corte < 0.5 && !!this.sol.shadow.map); this.pos.dibujar(this.escena, this.camara);
   }
-  empezar() { this.render.setAnimationLoop(() => this.fotograma()); }
+  empezar() {
+    let antes = 0; this.ritmo.reiniciar(45);
+    this.render.setAnimationLoop(ahora => { const paso = antes && this.buque.visible ? this.ritmo.mirar((ahora - antes) / 1000) : null; antes = ahora; if (paso) this.aflojar(paso); this.fotograma(); });
+  }
+  // Cambia de escalón de calidad sin volver a cargar nada: nitidez y efectos de imagen.
+  aflojar({ escala, efectos }) { this.escala = escala; this.pos = efectos ? this.efectos : undefined; if (!efectos) this.mar.u.uHayReflejo.value = 0; this.medir(); }
   parar() { this.render.setAnimationLoop(null); }
 }
