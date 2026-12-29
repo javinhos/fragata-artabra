@@ -84,10 +84,12 @@ export function crearSuperestructura(P) {
   e.tronco('gris', TECHO_B, TECHO_T, { ...T, caras: CARAS_CAJA.slice(0, 5) });   // sin suelo: por dentro, el puente llega hasta arriba
   cerco(e, 'gris', [16.8, 29.62, -7.32, 7.32, 14.0], [16.8, 29.5, -7.24, 7.24, 14.17], 0.95, C);   // visera
   e.tronco('gris', CASETA_B, CASETA_T, T);
-  // Forro interior de los bloques, para que con el casco abierto se vean paredes y no el revés de lo que cuelga fuera
+  // Forro interior de los bloques, para que con el casco abierto se vean paredes y no el revés de lo que cuelga fuera.
+  // Va en seco para que lo alumbren las lámparas; el del puente no, porque también se ve desde fuera por los cristales.
+  const fo = new Pieza3D('casco', { seco: true });
   for (const [[a, b, c, d, y], [A, B, G, D, Y], n = 5] of [[[3, 33, -7.74, 7.74, 6], [3, 31, -7.3, 7.3, 11.8]], [CASETA_B, CASETA_T], [HANGAR_B, HANGAR_T], [PUENTE_B, PUENTE_T, 4], [TECHO_B, TECHO_T]]) {
     const q = 0.07, v = [[a + q, y, c + q], [b - q, y, c + q], [b - q, y, d - q], [a + q, y, d - q], [A + q, Y - q, G + q], [B - q, Y - q, G + q], [B - q, Y - q, D - q], [A + q, Y - q, D - q]];
-    e.mas('interior', caras(v, CARAS_CAJA.slice(0, n).map(p => [...p].reverse())), { ...C, ...SIN, relieve: 0 });
+    (y < 10 ? fo : e).mas('interior', caras(v, CARAS_CAJA.slice(0, n).map(p => [...p].reverse())), { ...C, ...SIN, relieve: 0 });
   }
   // Trancanil: la llanta plana que remata el encuentro del costado con la cubierta. Da la vuelta al buque de una pieza;
   // a proa se mete por dentro de la amurada, así que por fuera el costado sube liso hasta el borde.
@@ -123,7 +125,7 @@ export function crearSuperestructura(P) {
     e.mas('gris', cordon(q.borde, 0, { pletina: [h.labio, 0.07], cerrado: true, arriba: q.normal }), { ...C, silueta: null, relieve: 0 });
     if (h.rodillos) for (const k of [-0.62, 0.62]) e.cil('acero', 0.07, h.ay * 1.8, [k * h.ax, 0, -0.16], 'y', { marco: marcoEn(fn, sg, a, h.y), seg: 10, ...C, silueta: null });
   }
-  g.casco = e.fin();
+  g.casco = e.fin(); { const q = fo.fin(); for (const o of q.children) o.userData.soloAbierto = true; g.casco.add(...q.children); }
 
   // ── Puente: cristales y alerones ──
   const pu = P('puente');

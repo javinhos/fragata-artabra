@@ -74,24 +74,32 @@
 
 **De noche, las luces de costado se reflejan en su sector.** La verde solo se ve desde estribor y la roja desde babor, como en un buque de verdad.
 
+**El interior se alumbra con sus lámparas.** El sol entraba por el corte y dejaba las salas planas. Ahora dentro casi no llega: la luz sale de las lámparas del techo, cae hacia el suelo y se pierde en los rincones. No son luces de verdad, que costarían demasiado, sino una lámina calculada al arrancar que dice cuánta luz recibe cada punto de cada sala.
+
+**Lo cortado lleva un perfil rojo.** Suelos, mamparos y casco se remarcan donde los corta el plano, como en un dibujo técnico. Se dibuja liso y mate: con la textura de chapa soltaba puntos blancos al verlo de lejos.
+
+**El equipo de estribor se quita si solo estorba.** Los soportes, las bancadas y las tuberías de la banda cortada colgaban en el aire por delante del corte. El motor eléctrico y la línea de eje de estribor sí se dejan enteros, a propósito: son piezas que se pueden elegir y tienen su ficha. Por eso el motor azul tapa un trozo de la cubierta.
+
+**En las salas hay gente y pertrechos.** Taquillas, carretes, estantes y marineros llenan los huecos y dan la escala. No son piezas: no se señalan, no se averían y no tienen ficha.
+
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 
-| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) | Fase 4 | Fase 5 |
-|---|---|---|---|---|---|
-| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 | 7 | 7,5 |
-| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 | 8 | 8 |
-| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 | 8 | 8 |
-| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 |
-| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 | 7,5 | 7,5 |
-| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 |
-| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 | 8 | 8 |
-| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 | 8 | 8 |
-| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 | 8 | 8,5 |
-| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 | 8 | 8 |
-| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 | 7 | 7,5 |
-| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 | 5,5 | 5,5 |
-| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 | 6,5 | 7 |
-| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** | **7,4** | **7,6** |
+| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) | Fase 4 | Fase 5 | Fase 6 |
+|---|---|---|---|---|---|---|
+| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 | 7 | 7,5 | 7,5 |
+| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 | 8 | 8 | 8 |
+| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 | 8 | 8 | 8 |
+| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 | 7,5 |
+| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 | 7,5 | 7,5 | 7,5 |
+| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 | 7,5 |
+| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 | 8 | 8 | 8 |
+| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 | 8 | 8 | 8 |
+| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 | 8 | 8,5 | 8,5 |
+| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 | 8 | 8 | 8 |
+| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 | 7 | 7,5 | 7,5 |
+| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 | 5,5 | 5,5 | 7 · 7,5 |
+| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 | 6,5 | 7 | 7,5 |
+| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** | **7,4** | **7,6** | **7,8** |
 
 En la fase 1 casi ninguna vista llega a 7, y el motivo es el mismo en todas: lo que falta es forma, no pintura. El ancla no tiene escobén, las puertas son rectángulos y el helicóptero son elipsoides. Son las fases 2, 3 y 4.
 
@@ -102,3 +110,5 @@ La segunda ronda de la fase 3 ya incluye las piezas de la fase 4, y por eso sube
 La fase 4 casi no mueve las notas porque sus piezas ya se habían puntuado en la segunda ronda de la fase 3. Después de esta ronda se arreglaron sus tres primeros puntos (drizas, noche y rótulos del helicóptero), y también el brazo del arbotante, el bronce de las hélices y las manchas del fondo. Esos cambios los puntúa la ronda de la fase 5.
 
 En la fase 5 solo queda el interior por debajo de 7, que es justo la fase siguiente. Después de la ronda se arreglaron sus tres primeros puntos: la ola de proa, la espuma de los costados y la estela, y la peana con el suelo de noche. También se quitaron una banda oscura delante de la proa, el reflejo rojizo de la obra viva y los puntos blancos que se veían bajo el agua, y las hélices ya dejan burbujas. Esos cambios los puntúa la ronda de la fase 6.
+
+En la fase 6 se puntuaron todas las vistas una vez y el interior, dos. Con las otras doce ya por encima de 7, la segunda ronda fue solo para él. Después de esa ronda se arregló la luz plana de las salas altas y la cuña de sol del hangar: su forro usaba la pintura de fuera. Quedan sin resolver unas marcas claras, de pocos píxeles, en el perfil rojo de la quilla y debajo de él.
