@@ -2,7 +2,7 @@
 // solo necesita saber qué grupos 3D corresponden a cada identificador.
 import * as THREE from 'three';
 
-const AMARILLO = new THREE.Color('#ffc629'), NEUTRO = new THREE.Color('#c4cbc8'), NEUTRO_N = new THREE.Color('#3b4b4e');
+const AMARILLO = new THREE.Color('#ffc629'), MAGENTA = new THREE.Color('#ff2fae'), NEUTRO = new THREE.Color('#c4cbc8'), NEUTRO_N = new THREE.Color('#3b4b4e');
 const ROJO = new THREE.Color('#e02d22'), AMBAR = new THREE.Color('#f0a30a');
 const GRANDES = new Set(['casco', 'mamparos', 'anillo', 'ejes']);          // se ven mejor con el buque entero
 const SUAVES = new Set(['casco', 'mamparos']);                             // ocupan mucho: se iluminan poco
@@ -128,7 +128,7 @@ export class Explorador {
       // Con algo elegido, lo demás pierde color para que se vea dónde está.
       if (this.elegida && id !== this.elegida && !est2(this.estados, id)) { col.lerp(neutro, o.userData.mat === 'casco' ? 0.12 : 0.5); emiI *= 0.5; }
       const fuerte = id === this.elegida ? 0.42 : id === this.encima ? 0.26 : 0;
-      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : id === 'anillo' ? 2.2 : 1; emi.lerp(AMARILLO, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(AMARILLO, Math.min(0.8, 0.3 * suave)); }
+      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : id === 'anillo' ? 2.2 : 1; const luz = id === 'anillo' ? MAGENTA : AMARILLO; emi.lerp(luz, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(luz, Math.min(0.8, 0.3 * suave)); }
       m.color.copy(col); if (emi) { m.emissive.copy(emi); m.emissiveIntensity = emiI; }
     }
     for (const [id, l] of this.bordes) l.visible = id === this.elegida || id === this.encima;
