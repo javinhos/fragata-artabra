@@ -9,7 +9,7 @@ function jugar(esc, resolver, minutos = 60) {
   const s = new Simulacion(); s.cargarEscenario(esc);
   const plan = resolver ? [...esc.solucion] : [], rechazos = [];
   while (s.estado.tiempo < minutos * 60 && s.resultado() === 'en curso') {
-    while (plan.length && plan[0].t <= s.estado.tiempo) { const o = plan.shift(), r = s.orden(o.orden, o.datos); if (!r.ok) rechazos.push(`${o.t}s ${o.orden}: ${r.motivo}`); }
+    while (plan.length && plan[0].t <= s.estado.tiempo) { const o = plan.shift(), r = s.orden(o.orden, typeof o.datos === 'function' ? o.datos(s.estado) : o.datos); if (!r.ok) rechazos.push(`${o.t}s ${o.orden}: ${r.motivo}`); }
     s.paso(1);
   }
   return { resultado: s.resultado(), rechazos, tiempo: s.estado.tiempo };

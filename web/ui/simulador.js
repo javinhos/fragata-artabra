@@ -42,7 +42,7 @@ export function crearSimulador(app) {
       resto = Math.min(resto + dt * vel, 40);
       while (resto >= 1) {
         resto -= 1;
-        while (plan?.length && plan[0].t <= sim.estado.tiempo) { const o = plan.shift(), r = sim.orden(o.orden, o.datos); if (!r.ok) avisar(r.motivo); }
+        while (plan?.length && plan[0].t <= sim.estado.tiempo) { const o = plan.shift(), r = sim.orden(o.orden, typeof o.datos === 'function' ? o.datos(sim.estado) : o.datos); if (!r.ok) avisar(r.motivo); }
         if (piloto && sim.estado.tiempo % 6 === 0) { const o = decidir(sim); if (o) sim.orden(...o); }
         sim.paso(1);
         const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; anotar(); const t = sim.estado.tiempo; if (r === 'logrado') sim.avanzar(4); sim.estado.historia.push([sim.estado.tiempo, sim.estado.general * 100]); sim.estado.tiempo = t; // unos segundos más, para que se vea todo recuperado
@@ -148,6 +148,7 @@ export function crearSimulador(app) {
     }
     const rotos = ENLACES.filter(x => !e.red.enlaces[x.id]);
     if (rotos.length) { const l = NODO[rotos[0].a].local, n = yendo('reparar', l, 'anillo'); r.push({ id: 'fibra', grave: e.red.cobertura < 1, t: 'Fibra cortada', v: `${rotos.length} ${rotos.length === 1 ? 'tramo' : 'tramos'}`, s: n ? 'Empalme en marcha.' : e.red.cobertura < 1 ? 'Hay zonas aisladas del resto de la red.' : 'De momento los datos dan la vuelta por el otro lado.', b: n ? [] : [enviar('reparar', l, 'anillo', 'Empalmar la fibra')], pieza: 'anillo' }); }
+    if (e.red.rastro && !e.red.rastro.aislado) r.push({ id: 'rastro', grave: true, t: 'Equipo sospechoso', v: e.red.rastro.errores ? `${e.red.rastro.errores} de 3 fallos` : '', s: 'Está en la red de administración, pero no se sabe cuál es. El registro de accesos lo dice, si sabes leerlo.', b: [{ txt: 'Ver el registro', fn: () => { consola.alternar(true); consola.correr('show access-log'); } }], pieza: 'cortafuegos' });
     for (const [id, s] of Object.entries(e.red.segmentos)) {
       if (!s.detectado) { if (s.aislado) r.push({ id: 'r' + id, t: `Red de ${SEGMENTOS[id].nombre.toLowerCase()} aislada`, v: '', s: 'Lo que depende de ella no recibe datos.', b: [{ txt: 'Volver a conectar', fn: () => mandar('aislar', { segmento: id, valor: false }) }], pieza: 'cortafuegos' }); continue; }
       const n = yendo('limpiar', null, id), b = [];

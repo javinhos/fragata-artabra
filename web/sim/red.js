@@ -38,6 +38,7 @@ export function crearRed() {
     apagados: {},                                                // tramos cerrados a mano desde la consola
     vivos: Object.fromEntries(NODOS.map(n => [n.id, true])),
     llega: Object.fromEntries(NODOS.map(n => [n.id, true])), // llega a algún servidor vivo
+    rastro: null,              // registro de accesos del escenario «Sigue el rastro»
     grupos: 1,
     segmentada: true,
     segmentos: Object.fromEntries(Object.keys(SEGMENTOS).map(s => [s, { infectados: 0, aislado: false, detectado: false, fiable: true }])),

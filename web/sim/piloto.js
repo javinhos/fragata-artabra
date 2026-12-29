@@ -8,6 +8,12 @@ import { ENLACES, NODO, activo } from './red.js';
 
 const URGENTES = ['bombas-incendio', 'cuadro-proa', 'cuadro-popa', 'enfriadoras', 'bombas-achique', 'generador-1', 'generador-3'];
 
+// El que recibe más negativas de direcciones distintas.
+function sospechoso(r) {
+  const n = {}; for (const f of r.filas) if (f.accion === 'deny') (n[f.de] ??= new Set()).add(f.a);
+  return Object.keys(n).sort((a, b) => n[b].size - n[a].size)[0];
+}
+
 export function decidir(sim) {
   const e = sim.estado, libres = e.equipos.filter(q => q.estado === 'libre').length;
   const van = (tipo, f) => e.equipos.filter(q => q.tarea?.tipo === tipo && f(q.tarea)).length;
@@ -20,6 +26,7 @@ export function decidir(sim) {
     if (s.detectado && !s.aislado && (id !== 'mando' || !s.fiable)) return ['aislar', { segmento: id, valor: true }];
     if (!s.detectado && s.aislado) return ['aislar', { segmento: id, valor: false }];
   }
+  if (e.red.rastro && !e.red.rastro.aislado && e.tiempo > 30) return ['cuarentena', { ip: sospechoso(e.red.rastro) }];
   const g = e.electrica.generadores, arrancando = Object.values(g).some(x => x.estado === 'arrancando');
   if (!arrancando && (!e.electrica.vivo.proa || !e.electrica.vivo.popa || Object.keys(e.electrica.cortadas).length)) {
     const id = Object.keys(g).find(x => g[x].estado === 'parado' && !e.danos['cuadro-' + (x < 'generador-3' ? 'proa' : 'popa')]);

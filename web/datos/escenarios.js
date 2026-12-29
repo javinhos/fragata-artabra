@@ -5,7 +5,7 @@
 // objetivo  función que dice si está resuelto
 // fallo     cuándo ya no tiene remedio (si) y qué ha pasado (texto, o función que lo devuelve)
 // solucion  una forma de resolverlo; la usan el botón «Resolver solo» y las pruebas,
-//           que comprueban que cada escenario se puede ganar
+//           que comprueban que cada escenario se puede ganar. «datos» puede ser una función del estado
 
 const sinFuego = e => Object.values(e.fuego).every(f => !f.arde);
 const agua = (e, max) => e.flotacion.aguaTotal < max;
@@ -107,6 +107,16 @@ export const ESCENARIOS = [
       { t: 159, orden: 'enviar', datos: { tipo: 'limpiar', local: 'cpd-popa', objetivo: 'mando' } },
       { t: 900, orden: 'aislar', datos: { segmento: 'administracion', valor: false } },
     ] },
+
+  { id: 'rastro', nombre: 'Sigue el rastro', dificultad: 2,
+    resumen: 'Un equipo de administración se porta raro. Aislar la red entera deja sin datos a la enfermería: encuentra cuál es.',
+    aprende: 'A leer un registro. El que más tráfico hace no es el sospechoso: lo es el que llama a muchas puertas que no son suyas y se las encuentra cerradas.',
+    meta: 'Pon en cuarentena solo al equipo infectado, antes de que contagie a los demás.',
+    pista: 'Abre la consola y escribe «show access-log | include deny». Mira quién lo intenta con muchas direcciones distintas, no quién insiste con una.',
+    guion: [{ t: 5, tipo: 'rastro' }, { t: 420, tipo: 'rastro-crece' }],
+    objetivo: e => !!e.red.rastro?.aislado && e.red.segmentos.administracion.infectados === 0 && !e.red.segmentos.administracion.aislado, minimo: 6,
+    fallo: { si: e => e.red.segmentos.administracion.infectados > 30 || e.red.rastro?.errores > 2, texto: e => e.red.rastro.errores > 2 ? 'Has desconectado a tres personas que no tenían nada que ver. Hay que mirar antes de cortar.' : 'La infección se ha extendido por la red de administración antes de que dieras con el equipo.' },
+    solucion: [{ t: 40, orden: 'cuarentena', datos: e => ({ ip: e.red.rastro.culpable }) }] },
 
   { id: 'calor', nombre: 'Sin agua fría', dificultad: 1,
     resumen: 'Se paran las enfriadoras. De momento parece que no pasa nada.',

@@ -30,7 +30,7 @@ const plan = arg.includes('--resolver') ? [...(esc.solucion ?? [])] : [];
 const limite = Number(valor('minutos') ?? 30) * 60;
 while (sim.estado.tiempo < limite && sim.resultado() === 'en curso') {
   while (plan.length && plan[0].t <= sim.estado.tiempo) {
-    const o = plan.shift(), r = sim.orden(o.orden, o.datos);
+    const o = plan.shift(), r = sim.orden(o.orden, typeof o.datos === 'function' ? o.datos(sim.estado) : o.datos);
     if (!r.ok && !json) console.log(`${hora(sim.estado.tiempo)}  ${pinta(33, 'No se puede: ' + r.motivo)}`);
   }
   sim.paso(1);

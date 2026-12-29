@@ -8,7 +8,7 @@ export function crearConsola(app) {
   const salida = h('div', { class: 'salida', role: 'log', 'aria-label': 'Respuestas de la consola', tabindex: 0 });
   const campo = h('input', { id: 'consola-orden', 'aria-label': 'Orden para la consola', autocomplete: 'off', autocapitalize: 'none', spellcheck: 'false', placeholder: 'help' });
   const forma = h('form', { onsubmit: e => { e.preventDefault(); const l = campo.value; campo.value = ''; correr(l); } }, h('label', { for: 'consola-orden' }, 'artabra#'), campo, h('button', { class: 'boton' }, 'Enviar'));
-  const rapidas = h('div', { class: 'rapidas' }, ['show topology', 'show interfaces', 'show vlan', 'ping sw-puente', 'traceroute sw-puente', 'help'].map(c => h('button', { type: 'button', onclick: () => correr(c) }, c)));
+  const rapidas = h('div', { class: 'rapidas' }, ['show topology', 'show interfaces', 'show vlan', 'show access-log summary', 'ping sw-puente', 'traceroute sw-puente', 'help'].map(c => h('button', { type: 'button', onclick: () => correr(c) }, c)));
   const nodo = h('section', { id: 'consola', 'aria-label': 'Consola de red', hidden: true }, h('header', {}, h('b', {}, 'Consola de red'), h('button', { type: 'button', onclick: () => alternar(false) }, 'Cerrar')), salida, rapidas, forma);
   $('escena').append(nodo);
 

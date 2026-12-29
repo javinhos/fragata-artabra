@@ -2,6 +2,7 @@
 // Es una función pura: recibe el simulador y una línea de texto, y devuelve líneas de texto.
 // Así funciona igual en la web, en la terminal y en las pruebas.
 
+import { lineaRegistro, resumenRegistro } from './registros.js';
 import { NODOS, NODO, ENLACES, SEGMENTOS, activo, camino } from './red.js';
 
 const IP = Object.fromEntries(NODOS.map((n, i) => [n.id, `10.40.0.${i + 1}`]));
@@ -18,6 +19,10 @@ export const AYUDA = [
   'show interfaces            estado de cada tramo de fibra',
   'show vlan                  las tres redes y sus equipos infectados',
   'show logging               últimos avisos de la red',
+  'show access-log            quién ha llamado a quién (si hay un caso abierto)',
+  'show access-log summary    lo mismo, contado por equipo',
+  'quarantine <ip>            desconecta un solo equipo',
+  '<orden> | include <texto>  deja solo las líneas que contengan ese texto',
   'ping <nodo>                comprueba si se llega (nombre o IP)',
   'traceroute <nodo>          por dónde pasan los datos',
   'interface <tramo> shutdown | no shutdown',
@@ -26,9 +31,11 @@ export const AYUDA = [
   'clear                      limpia la pantalla',
 ];
 
-export const SUGERENCIAS = ['show topology', 'show interfaces', 'show vlan', 'show logging', 'ping ', 'traceroute ', 'interface ', 'vlan ', 'firewall on', 'firewall off', 'help', 'clear'];
+export const SUGERENCIAS = ['show topology', 'show interfaces', 'show vlan', 'show logging', 'show access-log', 'show access-log summary', 'quarantine ', 'ping ', 'traceroute ', 'interface ', 'vlan ', 'firewall on', 'firewall off', 'help', 'clear'];
 
 export function ejecutar(sim, linea) {
+  const tubo = linea.match(/^(.*?)\|\s*(?:include|inc|i)\s+(.+)$/i);
+  if (tubo) { const q = llano(tubo[2].trim()), l = ejecutar(sim, tubo[1]).filter(x => llano(x).includes(q)); return l.length ? l : ['Ninguna línea contiene ese texto.']; }
   const p = llano(linea.trim()).split(/\s+/), r = sim.estado.red, [o, a, ...resto] = p;
   const es = (x, larga, min = 2) => x && x.length >= min && larga.startsWith(x);        // admite abreviaturas: «sh int»
   if (!o) return [];
@@ -39,7 +46,8 @@ export function ejecutar(sim, linea) {
     if (es(a, 'interfaces')) return [col('Tramo', 9) + col('Entre', 38) + 'Estado', ...ENLACES.map(e => col(e.id, 9) + col(`${NODO[e.a].nombre} y ${NODO[e.b].nombre}`, 38) + (!r.enlaces[e.id] ? 'down (fibra cortada)' : r.apagados[e.id] ? 'administratively down' : r.vivos[e.a] && r.vivos[e.b] ? 'up' : 'down (nodo sin servicio)'))];
     if (es(a, 'vlan')) return [col('VLAN', 6) + col('Nombre', 17) + col('Equipos', 9) + col('Infectados', 12) + 'Estado', ...Object.entries(SEGMENTOS).map(([id, s], i) => col((i + 1) * 10, 6) + col(s.nombre, 17) + col(s.equipos, 9) + col(r.segmentos[id].detectado ? Math.round(r.segmentos[id].infectados) : 0, 12) + (r.segmentos[id].aislado ? 'aislada' : 'activa')), '', `Cortafuegos entre redes: ${r.segmentada ? 'activo' : 'DESACTIVADO, todo ve a todo'}`];
     if (es(a, 'logging')) { const s = sim.estado.sucesos.filter(x => /red|fibra|conexi|infect|servidor|segment/i.test(x.texto)).slice(-10); return s.length ? s.map(x => `${reloj(x.t)}  ${x.texto}`) : ['No hay avisos de red.']; }
-    return ['Uso: show topology | interfaces | vlan | logging'];
+    if (es(a, 'access-log')) { if (!r.rastro) return ['No hay ningún caso abierto. Empieza el escenario «Sigue el rastro».']; return es(resto[0], 'summary') ? resumenRegistro(r.rastro) : r.rastro.filas.map(lineaRegistro); }
+    return ['Uso: show topology | interfaces | vlan | logging | access-log'];
   }
 
   if (es(o, 'ping') || es(o, 'traceroute', 3) || o === 'tracert') {
@@ -65,6 +73,11 @@ export function ejecutar(sim, linea) {
     if (!s || !(es(q, 'isolate') || es(q, 'aislar') || es(q, 'connect') || es(q, 'conectar'))) return ['Uso: vlan mando | plataforma | administracion  isolate | connect'];
     const valor = es(q, 'isolate') || es(q, 'aislar'); sim.orden('aislar', { segmento: s, valor });
     return [`Red de ${SEGMENTOS[s].nombre.toLowerCase()}: ${valor ? 'aislada' : 'conectada'}`];
+  }
+  if (es(o, 'quarantine', 4) || es(o, 'cuarentena', 4)) {
+    if (!a) return ['Uso: quarantine <ip>'];
+    const antes = r.rastro?.errores, x = sim.orden('cuarentena', { ip: a });
+    return [!x.ok ? x.motivo : r.rastro.errores > antes ? `${a}: desconectado… y estaba limpio. Se vuelve a conectar. Busca otra pista.` : `${a}: en cuarentena. Lo has encontrado.`];
   }
   if (es(o, 'firewall', 4)) {
     if (!['on', 'off'].includes(a)) return ['Uso: firewall on | off'];

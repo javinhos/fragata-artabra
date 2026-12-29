@@ -18,6 +18,7 @@ import { crearPropulsion, pedirPotencia, pasoPropulsion, VELOCIDAD_MAXIMA } from
 import { crearFlotacion, pasoFlotacion, abrirBrecha } from './flotabilidad.js';
 import { crearFuego, pasoFuego, prender, CON_CO2 } from './incendio.js';
 import { crearFrio, pasoFrio } from './frio.js';
+import { crearRastro } from './registros.js';
 import { crearRed, pasoRed, activo, ENLACES, NODO, SEGMENTOS } from './red.js';
 
 const PASO = 1; // s
@@ -290,6 +291,15 @@ export class Simulacion {
         if (a.valor) delete e.red.apagados[a.id]; else e.red.apagados[a.id] = true;
         this.avisar('info', `Tramo de fibra ${a.id} ${a.valor ? 'abierto' : 'cerrado'} desde la consola.`, 'anillo'); return si;
       }
+      case 'cuarentena': {
+        const r = e.red.rastro;
+        if (!r) return no('Ahora mismo no hay ningún equipo bajo sospecha.');
+        if (r.aislado) return no('Ese equipo ya está en cuarentena.');
+        if (!r.ips.includes(a.ip)) return no(`No hay ningún equipo de administración con la dirección ${a.ip || 'vacía'}.`);
+        if (a.ip !== r.culpable) { r.errores++; this.avisar('mal', `${a.ip} estaba limpio: has dejado sin red a alguien que trabajaba.`, 'cortafuegos'); return si; }
+        r.aislado = a.ip; e.red.segmentos.administracion.infectados = Math.max(0, e.red.segmentos.administracion.infectados - 1);
+        this.avisar('bien', `${a.ip} en cuarentena. Era el que llamaba a las puertas de la red de plataforma.`, 'cortafuegos'); return si;
+      }
       case 'niebla': {
         if (e.servicios.niebla === 'caido') return no('Sin presión: las bombas contraincendios no funcionan.');
         e.fuego[a.local].niebla = a.valor; this.avisar('info', a.valor ? `Niebla abierta en ${LOCAL[a.local].nombre.toLowerCase()}.` : 'Niebla cerrada.', 'niebla', a.local); return si;
@@ -350,6 +360,12 @@ export class Simulacion {
           this.avisar('aviso', `Fibra cortada entre ${NODO[x.a].nombre} y ${NODO[x.b].nombre}.`, 'anillo');
         }
         return;
+      case 'rastro':
+        this.estado.red.rastro = crearRastro(this.azar);
+        return this.avisar('aviso', 'El cortafuegos ha bloqueado llamadas extrañas desde la red de administración.', 'cortafuegos');
+      case 'rastro-crece': // si nadie lo ha encontrado, empieza a contagiar
+        if (!this.estado.red.rastro.aislado) this.suceso({ tipo: 'intrusion', segmento: 'administracion' });
+        return;
       case 'intrusion':
         this.estado.red.segmentos[s.segmento].infectados = Math.max(1, this.estado.red.segmentos[s.segmento].infectados);
         return;
@@ -378,7 +394,7 @@ export class Simulacion {
     const esc = this.escenario;
     if (!esc?.objetivo) return 'en curso';
     if (esc.fallo?.si(this.estado)) return 'fallado';
-    return this.estado.guion.length === 0 && this.estado.tiempo > (esc.minimo ?? 60) && esc.objetivo(this.estado) ? 'logrado' : 'en curso';
+    return (this.estado.guion.length === 0 || (esc.id === 'rastro' && this.estado.red.rastro?.aislado)) && this.estado.tiempo > (esc.minimo ?? 60) && esc.objetivo(this.estado) ? 'logrado' : 'en curso';
   }
 }
 

@@ -36,3 +36,21 @@ test('nada de lo que se escriba rompe la consola', () => {
 test('el dibujo del anillo no se descuadra', () => {
   const s = nueva(), t = ejecutar(s, 'show topology').slice(0, 9).filter((_, i) => i % 2 === 0); assert.equal(new Set(t.map(x => x.length)).size, 1, t.join('\n'));
 });
+
+test('en «Sigue el rastro» el registro señala al culpable, y se puede filtrar con | include', async () => {
+  const { ESCENARIO } = await import('../web/datos/escenarios.js');
+  for (let semilla = 1; semilla <= 50; semilla++) {
+    const s = nueva(); s.cargarEscenario(ESCENARIO.rastro, { semilla }); s.avanzar(10); const r = s.estado.red.rastro;
+    const negadas = ejecutar(s, 'show access-log | include deny'), de = {};
+    for (const l of negadas) { const ip = l.split(/\s+/)[1]; (de[ip] ??= new Set()).add(l.split(/\s+/)[3]); }
+    assert.equal(Object.keys(de).sort((a, b) => de[b].size - de[a].size)[0], r.culpable); assert.equal(Object.keys(de).length, 2);
+    assert.match(di(s, 'quarantine ' + r.despistado), /estaba limpio/); assert.equal(s.resultado(), 'en curso');
+    assert.match(di(s, 'quarantine ' + r.culpable), /encontrado/); s.avanzar(2); assert.equal(s.resultado(), 'logrado');
+  }
+});
+test('tres equipos inocentes desconectados son una partida perdida', async () => {
+  const { ESCENARIO } = await import('../web/datos/escenarios.js');
+  const s = nueva(); s.cargarEscenario(ESCENARIO.rastro, { semilla: 4 }); s.avanzar(10);
+  for (const ip of s.estado.red.rastro.ips.slice(1, 4)) di(s, 'quarantine ' + ip); assert.equal(s.resultado(), 'fallado');
+  assert.match(di(s, 'quarantine 1.2.3.4'), /No hay ningún equipo/);
+});
