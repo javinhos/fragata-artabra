@@ -106,7 +106,7 @@ export function crearSimulador(app) {
     pon('luz', e.electrica.capacidad ? `${num(carga * 100)} %` : 'Apagón', !e.electrica.capacidad ? 'mal' : carga > 0.95 ? 'ojo' : '', e.electrica.capacidad ? ' en uso' : '');
     pon('agua', `${num(f.aguaTotal)} t`, f.aguaTotal > 300 ? 'mal' : f.aguaTotal > 5 ? 'ojo' : '', ' a bordo');
     const es = Math.abs(f.escora); pon('escora', es < 0.05 ? '0°' : `${num(es, 1)}°`, es > 8 ? 'mal' : es > 2 ? 'ojo' : '', es < 0.05 ? '' : ` a ${f.escora > 0 ? 'estribor' : 'babor'}`);
-    pon('red', `${num(e.red.cobertura * 100)} %`, e.red.cobertura < 0.5 ? 'mal' : e.red.cobertura < 1 ? 'ojo' : '', ' en línea');
+    pon('red', `${num(e.red.cobertura * 100)} %`, e.red.cobertura < 0.5 ? 'mal' : e.red.cobertura < 1 ? 'ojo' : '');
     for (const k of Object.keys(CAPACIDADES)) { const v = e.capacidades[k], i = refs['c-' + k]; i.style.width = `${Math.max(2, v * 100)}%`; i.style.setProperty('--c', v > 0.8 ? '#2f9566' : v > 0.45 ? '#e0a100' : '#c92a1c'); }
   }
 
@@ -126,7 +126,7 @@ export function crearSimulador(app) {
     for (const [id, c] of Object.entries(e.flotacion.comps)) {
       if (c.brecha <= 0 && c.agua < 15) continue;
       const l = localDeComp(id), n = yendo('taponar', l);
-      r.push({ id: 'a' + id, grave: c.brecha > 0.01, t: `Agua: compartimento ${id}`, v: `${num(c.agua * 1.025)} t`, s: c.brecha > 0.01 ? `Entran ${num(Math.max(0, Math.round(c.entra / 10) * 10))} toneladas por hora.${n ? ` ${n === 1 ? 'Un equipo asignado' : n + ' equipos asignados'}.` : ''}` : c.sale > 0 ? 'Taponada. Se está achicando.' : 'Taponada. Las bombas no achican.', b: c.brecha > 0 ? [enviar('taponar', l, null, n ? 'Enviar otro equipo' : 'Taponar')] : [], ver: l });
+      r.push({ id: 'a' + id, grave: c.brecha > 0.01, t: `Agua: compartimento ${id}`, v: `${num(c.agua * 1.025)} t`, s: c.brecha > 0.01 ? `Entran ${num(Math.max(0, Math.round(c.entra / 10) * 10))} toneladas por hora.${n ? ` ${n === 1 ? 'Un equipo asignado' : n + ' equipos asignados'}.` : ''}` : `${c.taponado ? 'Taponada.' : c.brecha > 0 ? 'Casi no entra.' : 'El agua ha llegado de otro compartimento o de las mangueras.'} ${c.sale > 0 ? 'Se está achicando.' : 'Las bombas no achican.'}`, b: c.brecha > 0 ? [enviar('taponar', l, null, n ? 'Enviar otro equipo' : 'Taponar')] : [], ver: l });
     }
     const el = e.electrica, parados = Object.keys(el.generadores).filter(id => el.generadores[id].estado === 'parado'), arrancando = Object.values(el.generadores).some(g => g.estado === 'arrancando');
     const muertos = ['proa', 'popa'].filter(c => !el.vivo[c] && !e.danos['cuadro-' + c]), cortadas = Object.keys(el.cortadas).length;

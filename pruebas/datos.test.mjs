@@ -40,7 +40,6 @@ test('ninguna pieza depende de sí misma, ni dando un rodeo por «todas»', () =
 test('«depende de» y «de ella dependen» cuentan lo mismo visto desde los dos lados', () => {
   for (const p of PIEZAS) for (const f of fuentesDe(p.id)) {
     if (f.startsWith('cuadro-') && f !== 'cuadro-' + p.necesita?.cuadro) continue; // el cuadro de reserva no se lista
-    if (p.id.startsWith('cuadro-') || p.id.startsWith('generador-')) continue;
     if (p.id.startsWith('motor-') && f.startsWith('cuadro-')) continue;
     assert.ok(dependientesDe(f).includes(p.id), `${p.id} depende de ${f}, pero ${f} no lo sabe`);
   }

@@ -30,6 +30,11 @@ try {
   });
   await paso('el buscador no distingue tildes', async () => { await p.fill('#buscar', 'sonar'); assert.ok(await p.locator('#riel li button').count() >= 2); await p.fill('#buscar', ''); });
   await paso('el recorrido llega al final', async () => { await p.evaluate(() => app.recorrido(0)); for (let i = 0; i < 14; i++) await p.click('#panel >> text=Siguiente'); await p.waitForSelector('text=Probar el simulador'); });
+  await paso('el examen llega hasta la nota', async () => {
+    const r = await p.evaluate(async () => { const espera = () => new Promise(r => setTimeout(r)); app.elegir(null); app.examen.empezar(); for (let i = 0; i < 10; i++) { const b = document.querySelector('.opcion') ?? [...document.querySelectorAll('#panel button')].find(x => /No lo encuentro/.test(x.textContent)); b.click(); await espera(); [...document.querySelectorAll('#correccion button')].at(-1).click(); await espera(); } return document.querySelector('#panel h2').textContent; });
+    assert.match(r, /^\d+ de 10$/);
+  });
+  await p.evaluate(() => app.recorrido(14));
   await paso('un escenario se gana desde la interfaz', async () => {
     await p.click('text=Probar el simulador'); await p.click('#esc-apagon'); await p.click('text=Pausa'); const correr = s => p.evaluate(s => { for (let i = 0; i < s; i++) app.simulador.sim.paso(1); app.simulador.refrescar(); }, s);
     await correr(12); await p.waitForSelector('text=Apagón general'); await p.click('text=Arrancar el 2'); await correr(1); await p.click('#m-generador-3'); await correr(45); await p.click('text=Seguir'); await p.waitForSelector('text=Buque a salvo', { timeout: 30000 });

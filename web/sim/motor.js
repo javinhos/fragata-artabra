@@ -13,7 +13,7 @@ import { PIEZAS, PIEZA } from '../datos/piezas.js';
 import { LOCAL, LOCALES, CUBIERTAS } from '../datos/locales.js';
 import { P } from './parametros.js';
 import { crearAzar } from './azar.js';
-import { crearElectrica, pasoElectrica, arrancarOtro, GENERADORES } from './electrica.js';
+import { crearElectrica, pasoElectrica, arrancarOtro, impedimento, GENERADORES } from './electrica.js';
 import { crearPropulsion, pedirPotencia, pasoPropulsion, VELOCIDAD_MAXIMA } from './propulsion.js';
 import { crearFlotacion, pasoFlotacion, abrirBrecha } from './flotabilidad.js';
 import { crearFuego, pasoFuego, prender, CON_CO2 } from './incendio.js';
@@ -197,7 +197,7 @@ export class Simulacion {
     const e = this.estado, n = p.necesita, caido = motivo => ({ estado: 'caido', motivo });
     if (e.danos[p.id]) return caido(e.danos[p.id]);
     if (p.id.startsWith('generador-')) {
-      if (s.combustible === 'caido' || e.propulsion.combustible <= 0) return caido('No le llega combustible.');
+      const freno = impedimento(this); if (freno) return caido(freno);
       return { estado: 'bien', motivo: e.electrica.generadores[p.id].estado === 'parado' ? 'Parado y listo para arrancar.' : null };
     }
     if (p.id.startsWith('cuadro-')) return e.electrica.vivo[p.id.slice(7)] ? OK : caido('No recibe corriente de ningún generador.');
@@ -270,6 +270,7 @@ export class Simulacion {
         const s = g[a.id];
         if (s.estado === 'averiado') return no('Está averiado. Hay que repararlo antes.');
         if (s.estado !== 'parado') return no('Ya está en marcha.');
+        const freno = impedimento(this); if (freno) return no(freno);
         s.estado = 'arrancando'; s.t = 0; this.avisar('info', `Arrancando ${PIEZA[a.id].nombre.toLowerCase()}.`, a.id); return si;
       }
       case 'parar-generador': {

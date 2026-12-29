@@ -13,7 +13,7 @@ export function bienvenida(app) {
   return [
     h('h2', {}, tactil ? 'Toca cualquier parte del buque' : 'Pasa el cursor por el buque'),
     h('p', { class: 'entrada' }, tactil ? 'Te digo qué es y de qué se encarga. También puedes abrir el casco y mirar dentro.' : 'Verás qué es cada cosa. Haz clic y te cuento de qué se encarga, qué pasa si falla y de qué depende.'),
-    h('div', { class: 'botones' }, h('button', { class: 'boton', onclick: () => app.recorrido(0) }, 'Empezar el recorrido guiado'), h('button', { class: 'boton dos', onclick: () => app.vista('interior') }, 'Abrir el casco')),
+    h('div', { class: 'botones' }, h('button', { class: 'boton', onclick: () => app.recorrido(0) }, 'Empezar el recorrido guiado'), h('button', { class: 'boton dos', onclick: () => app.vista('interior') }, 'Abrir el casco'), h('button', { class: 'boton dos', onclick: () => app.examen.empezar() }, 'Ponerme a prueba')),
     h('section', {}, h('h3', {}, 'Por dónde empezar'), fichas(['radar-aire', 'cic', 'generador-1', 'anillo', 'enfriadoras', 'helices'], app)),
     h('section', {}, h('h3', {}, 'Cómo se mueve'), h('ul', { class: 'ayuda' },
       tactil ? [h('li', {}, h('b', {}, 'Un dedo'), ' para girar'), h('li', {}, h('b', {}, 'Dos dedos'), ' para acercar y desplazar')]

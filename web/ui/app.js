@@ -8,8 +8,8 @@ try {
   // El numeral del casco y los rótulos se pintan con la letra de la web: hay que esperarla.
   await Promise.race([Promise.all([document.fonts.load('800 60px "Sofia Sans Extra Condensed"'), document.fonts.load('500 16px "Sofia Sans"')]), new Promise(r => setTimeout(r, 2500))]);
   await avance(20);
-  const [{ Mundo }, { Explorador }, { Marcas }, { Efectos }, { PIEZA, PIEZAS, fuentesDe, dependientesDe }, { SISTEMAS }, { RECORRIDO }, ficha, { crearLista }, { crearSimulador }, { crearVistaCodigo }] = await Promise.all([
-    import('../escena/mundo.js'), import('../escena/explorador.js'), import('../escena/marcas.js'), import('../escena/efectos.js'), import('../datos/piezas.js'), import('../datos/sistemas.js'), import('../datos/recorrido.js'), import('./ficha.js'), import('./lista.js'), import('./simulador.js'), import('./codigo.js')]);
+  const [{ Mundo }, { Explorador }, { Marcas }, { Efectos }, { PIEZA, PIEZAS, fuentesDe, dependientesDe }, { SISTEMAS }, { RECORRIDO }, ficha, { crearLista }, { crearSimulador }, { crearVistaCodigo }, { crearExamen }] = await Promise.all([
+    import('../escena/mundo.js'), import('../escena/explorador.js'), import('../escena/marcas.js'), import('../escena/efectos.js'), import('../datos/piezas.js'), import('../datos/sistemas.js'), import('../datos/recorrido.js'), import('./ficha.js'), import('./lista.js'), import('./simulador.js'), import('./codigo.js'), import('./examen.js')]);
   await avance(55);
 
   const oscuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
@@ -26,7 +26,7 @@ try {
 
   // ── Señalar ──
   function alPasar(id, x, y) {
-    const d = id && (app.modoActual === 'codigo' ? app.codigo.datos(id) : { nombre: PIEZA[id].nombre, resumen: PIEZA[id].resumen, color: color[id].color });
+    const d = id && !app.examen?.activo && (app.modoActual === 'codigo' ? app.codigo.datos(id) : { nombre: PIEZA[id].nombre, resumen: PIEZA[id].resumen, color: color[id].color });
     if (!d) { etiqueta.hidden = true; return; }
     if (etiqueta.dataset.id !== id || etiqueta.hidden) {
       const st = app.modoActual === 'simular' && app.simulador.sim?.estado.servicios[id];
@@ -46,12 +46,13 @@ try {
   const exp = app.exp = new Explorador(mundo, { alPasar, alElegir: (id, o) => app.elegir(id, o) });
   exp.usar(mundo.piezas, color);
   app.marcas = new Marcas($('marcas'), mundo); app.efectos = new Efectos(mundo);
-  app.lista = crearLista(app); app.simulador = crearSimulador(app); app.codigo = crearVistaCodigo(app);
+  app.lista = crearLista(app); app.simulador = crearSimulador(app); app.codigo = crearVistaCodigo(app); app.examen = crearExamen(app);
 
   // ── Elegir ──
   app.elegir = (id, { desde3d = false } = {}) => {
     if (id && app.modoActual !== 'codigo' && !PIEZA[id]) return;
     if (id && id === app.elegida && desde3d) return;
+    if (app.examen.activo) { if (desde3d) { app.examen.tocada(id); return; } app.examen.terminar(); }
     app.elegida = id; etiqueta.hidden = true; app.cerrarRiel();
     if (app.modoActual === 'codigo') { app.codigo.elegir(id, desde3d); marcarHash(id); return; }
     exp.elegir(id); app.efectos.veFibra = id === 'anillo' || exp.filtro === 'mando';
@@ -63,6 +64,7 @@ try {
   const marcarHash = id => { const v = id ?? (app.modoActual === 'explorar' ? '' : app.modoActual === 'simular' ? 'simulador' : 'codigo'); if (location.hash.slice(1) !== v) history.replaceState(null, '', v ? '#' + v : location.pathname + location.search); };
 
   app.filtrar = sistema => {
+    app.examen.terminar();
     exp.filtro = sistema; if (app.elegida || app.parada != null) { app.elegida = null; app.parada = null; exp.elegir(null); marcarHash(null); }
     poner(panel, sistema ? ficha.fichaSistema(sistema, app) : ficha.bienvenida(app)); panel.scrollTop = 0;
     app.efectos.veFibra = sistema === 'mando' || app.elegida === 'anillo'; exp.pintar();
@@ -77,6 +79,7 @@ try {
 
   // ── Recorrido ──
   app.recorrido = i => {
+    app.examen.terminar();
     if (app.modoActual !== 'explorar') app.modo('explorar');
     const p = RECORRIDO[i]; app.elegida = p.pieza; exp.filtro = null; exp.elegir(p.pieza); exp.conectar(fuentesDe(p.pieza), dependientesDe(p.pieza)); exp.enfocar(p.pieza, 1.8);
     app.efectos.veFibra = p.pieza === 'anillo'; app.lista.marcar(p.pieza); app.parada = i; etiqueta.hidden = true;
@@ -86,6 +89,7 @@ try {
   // ── Modos ──
   app.modo = m => {
     if (m === app.modoActual && app.listo) return;
+    app.examen.terminar();
     if (app.listo) ({ simular: () => app.simulador.salir(), codigo: () => app.codigo.salir(), explorar: () => { app.lista.cerrar(); exp.filtro = null; } })[app.modoActual]();
     app.modoActual = m; app.elegida = null; app.parada = null; $('app').dataset.modo = m; exp.elegir(null); etiqueta.hidden = true;
     for (const b of $('modos').children) b.dataset.modo === m ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');

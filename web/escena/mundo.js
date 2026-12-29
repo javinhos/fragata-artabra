@@ -15,8 +15,8 @@ const TEMAS = {
 export const VISTAS = {
   exterior: { pos: [104, 42, 140], mira: [3, 4, 0], corte: 0 },
   interior: { pos: [12, 30, 186], mira: [0, 6, 0], corte: 1 },
-  cubierta: { pos: [-30, 150, 60], mira: [0, 5, 0], corte: 0 },
-  agua:     { pos: [-112, -4, 62], mira: [-48, -2, 0], corte: 0 },
+  cubierta: { pos: [-8, 172, 62], mira: [0, 5, 0], corte: 0 },
+  agua:     { pos: [-116, -5, 84], mira: [-30, -1, 0], corte: 0 },
 };
 
 export class Mundo {

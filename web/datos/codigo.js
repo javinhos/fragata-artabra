@@ -15,7 +15,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/datos.test.mjs": {
-  "lineas": 73,
+  "lineas": 72,
   "usa": [
    "web/datos/piezas.js",
    "web/datos/sistemas.js",
@@ -35,7 +35,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/sim.test.mjs": {
-  "lineas": 193,
+  "lineas": 201,
   "usa": [
    "web/sim/motor.js",
    "web/sim/propulsion.js",
@@ -44,7 +44,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/web.e2e.mjs": {
-  "lineas": 42,
+  "lineas": 47,
   "usa": []
  },
  "servidor.mjs": {
@@ -60,11 +60,11 @@ export const CODIGO = {
   "usa": []
  },
  "web/datos/modulos.js": {
-  "lineas": 63,
+  "lineas": 64,
   "usa": []
  },
  "web/datos/piezas.js": {
-  "lineas": 485,
+  "lineas": 486,
   "usa": []
  },
  "web/datos/recorrido.js": {
@@ -154,7 +154,7 @@ export const CODIGO = {
   ]
  },
  "web/sim/electrica.js": {
-  "lineas": 189,
+  "lineas": 202,
   "usa": [
    "web/sim/parametros.js",
    "web/datos/piezas.js"
@@ -181,7 +181,7 @@ export const CODIGO = {
   ]
  },
  "web/sim/motor.js": {
-  "lineas": 383,
+  "lineas": 384,
   "usa": [
    "web/datos/piezas.js",
    "web/datos/locales.js",
@@ -220,7 +220,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/app.js": {
-  "lineas": 128,
+  "lineas": 132,
   "usa": [
    "web/ui/dom.js",
    "web/escena/mundo.js",
@@ -233,7 +233,8 @@ export const CODIGO = {
    "web/ui/ficha.js",
    "web/ui/lista.js",
    "web/ui/simulador.js",
-   "web/ui/codigo.js"
+   "web/ui/codigo.js",
+   "web/ui/examen.js"
   ]
  },
  "web/ui/codigo.js": {
@@ -247,6 +248,15 @@ export const CODIGO = {
  "web/ui/dom.js": {
   "lineas": 28,
   "usa": []
+ },
+ "web/ui/examen.js": {
+  "lineas": 64,
+  "usa": [
+   "web/ui/dom.js",
+   "web/ui/ficha.js",
+   "web/datos/piezas.js",
+   "web/sim/motor.js"
+  ]
  },
  "web/ui/ficha.js": {
   "lineas": 66,

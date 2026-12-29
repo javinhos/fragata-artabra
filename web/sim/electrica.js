@@ -52,8 +52,12 @@ export function pasoElectrica(sim, dt) {
   const automatico = sim.estado.automatico && sim.estado.servicios['central-plataforma'] !== 'caido';
 
   // 1. Generadores
+  const freno = impedimento(sim);
+  if (freno && !e.freno) sim.avisar('mal', `Se paran los generadores: ${freno.toLowerCase()}`, 'cuadro-proa');
+  e.freno = freno;
   for (const g of GENERADORES) {
     const s = e.generadores[g.id];
+    if (freno && s.estado !== 'averiado') { s.estado = 'parado'; s.t = 0; }
     if (danada(g.id)) { s.estado = 'averiado'; s.t = 0; continue; }
     if (s.estado === 'averiado') s.estado = 'parado';
     if (s.estado === 'arrancando' && (s.t += dt) >= E.arranque) {
@@ -174,7 +178,16 @@ export function pasoElectrica(sim, dt) {
   e.saiEnUso = sai > 0;
 }
 
+// Lo que deja sin funcionar a los cuatro generadores a la vez, o null.
+export function impedimento(sim) {
+  const { danos, propulsion } = sim.estado;
+  if (danos.combustible || propulsion.combustible <= 0) return 'No les llega combustible.';
+  if (danos.chimenea) return 'No pueden echar los humos: la chimenea está fuera de servicio.';
+  return null;
+}
+
 export function arrancarOtro(sim, cuadros) {
+  if (impedimento(sim)) return false;
   const g = sim.estado.electrica.generadores;
   if (GENERADORES.some(x => cuadros.includes(x.cuadro) && g[x.id].estado === 'arrancando')) return false;
   const libre = GENERADORES.find(x => cuadros.includes(x.cuadro) && g[x.id].estado === 'parado' && !sim.estado.danos['cuadro-' + x.cuadro]);

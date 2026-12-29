@@ -85,6 +85,14 @@ test('al perder un cuadro, lo vital se pasa al otro y lo demás se apaga', () =>
   assert.equal(s.estado.servicios.servotimon, 'tocado');
   assert.equal(s.estado.servicios.alojamientos, 'caido');
 });
+test('sin chimenea o sin combustible no funciona ningún generador, y al arreglarlo vuelve la luz', () => {
+  for (const id of ['chimenea', 'combustible']) {
+    const s = nueva(); averia(s, id); s.avanzar(5);
+    assert.equal(s.estado.electrica.capacidad, 0, id); assert.equal(s.orden('arrancar-generador', { id: 'generador-2' }).ok, false);
+    s.orden('arreglar', { id }); s.avanzar(300);
+    assert.deepEqual(Object.entries(s.estado.servicios).filter(([, v]) => v !== 'bien'), [], id);
+  }
+});
 test('la planta nunca reparte más de lo que genera, pase lo que pase', () => {
   const s = nueva(); const ids = ['generador-1', 'cuadro-popa', 'generador-4', 'turbina', 'generador-2'];
   s.orden('velocidad', { nudos: 28 });

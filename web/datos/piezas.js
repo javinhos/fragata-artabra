@@ -456,6 +456,7 @@ export const PIEZA = Object.fromEntries(PIEZAS.map(p => [p.id, p]));
 // Quién depende directamente de cada pieza (al revés que «necesita»).
 export function dependientesDe(id) {
   return PIEZAS.filter(p => {
+    if (/^(generador|cuadro)-/.test(p.id)) return fuentesDe(p.id).includes(id);
     const n = p.necesita;
     if (!n) return false;
     if (n.todas?.includes(id) || n.alguna?.includes(id)) return true;
