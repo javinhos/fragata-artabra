@@ -89,7 +89,7 @@ export class Mundo {
     this.escena.environment = this.cielo.poner(oscuro); this.escena.environmentIntensity = t.env;
     if (!this.cielo.tiene(oscuro)) this.cielo.cargar(oscuro).then(f => { if (f && this.oscuro === oscuro) { this.escena.environment = this.cielo.poner(oscuro); this.sucio = true; } });
     this.sol.color.set(t.sol); this.sol.intensity = t.solI; this.hemis.color.set(t.cielo); this.hemis.groundColor.set(t.sueloH); this.hemisBase = t.cieloI; this.frenteBase = t.frente;
-    const u = this.mar.u; u.uAguaCol.value.set(t.agua); u.uCuerpo.value.set(t.cuerpo); u.uEspuma.value.set(t.espuma); u.uAguaLuz.value = t.aguaLuz; u.uSolCol.value.set(t.sol).multiplyScalar(t.solI / 4.6); U.uNoche.value = oscuro ? 1 : 0;
+    const u = this.mar.u; u.uAguaCol.value.set(t.agua); u.uCuerpo.value.set(t.cuerpo); u.uEspuma.value.set(t.espuma); u.uAguaLuz.value = t.aguaLuz; u.uSolCol.value.set(t.sol).multiplyScalar(t.solI / 4.6); U.uNoche.value = oscuro ? 1 : 0; this.mar.chapa.material.emissiveIntensity = oscuro ? 0.09 : 0;
     this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo; if (this.pos) this.pos.revelado.uniforms.uResplandor.value = t.resplandor;
     // De noche se encienden las luces de navegación y los portillos.
     const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };

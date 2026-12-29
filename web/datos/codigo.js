@@ -175,7 +175,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/mar.js": {
-  "lineas": 288,
+  "lineas": 322,
   "usa": [
    "web/escena/casco.js",
    "web/escena/sombreado.js",

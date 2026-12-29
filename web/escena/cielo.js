@@ -7,7 +7,7 @@ const GIRO = 0.0523; // vueltas que se gira la foto para que su sol quede donde 
 const RUTA = new URL('../texturas/', import.meta.url).href;
 const TEMAS = {
   dia:   { archivo: 'cielo-dia',   bruma: '#a6c3d4', suelo: '#c3ced1', mar: '#223a40', gana: 1.75, luz: 1, viveza: 1.15, vivezaLuz: 0.16, tinte: [0.9, 1, 1.0], filo: [-2.5, 0.8], brillo: 0.35, calima: 1 },
-  noche: { archivo: 'cielo-noche', bruma: '#1c2d36', suelo: '#0a1519', mar: '#04090c', gana: 0.05, luz: 0.13, viveza: 0.7, vivezaLuz: 0.5, tinte: [0.62, 0.95, 1.2], filo: [-16, 14], brillo: 0.25, calima: 0 },
+  noche: { archivo: 'cielo-noche', bruma: '#1c2d36', suelo: '#0a1519', mar: '#04090c', gana: 0.05, luz: 0.13, viveza: 0.7, vivezaLuz: 0.5, tinte: [0.62, 0.95, 1.2], filo: [-16, 14], brillo: 0.06, calima: 0 },
 };
 export const UC = { uCieloLuz: { value: null }, uFoto: { value: null }, uBruma: { value: new THREE.Color() }, uSuelo: { value: new THREE.Color() }, uGana: { value: 1 }, uViveza: { value: 1 }, uTinte: { value: new THREE.Vector3(1, 1, 1) }, uFilo: { value: new THREE.Vector2(-1, 2) }, uBrilloSuelo: { value: 0.5 }, uCalima: { value: 1 } };
 
@@ -34,7 +34,7 @@ export class Cielo {
         // Cerca del horizonte la bruma se come el color, pero no la forma de las nubes.
         c = mix(uBruma*clamp(dot(c, vec3(.2126,.7152,.0722))/dot(uBruma, vec3(.2126,.7152,.0722)), .8, 1.7), c, smoothstep(0., 15., el)*uCalima+1.-uCalima); c = mix(uBruma, c, smoothstep(uFilo.x, uFilo.y, el)*.96);
         // Bajo el horizonte, la mesa pulida donde se apoya la peana: refleja el cielo, borroso.
-        vec3 mesa = mix(uSuelo, cieloDe(normalize(vec3(d.x, abs(d.y)+.05, d.z)), 4.2)*uTinte, uBrilloSuelo); c = mix(mesa, c, smoothstep(-20., -.5, el));
+        vec3 mesa = mix(uSuelo, cieloDe(normalize(vec3(d.x, abs(d.y)+.05, d.z)), 4.2)*uTinte, uBrilloSuelo); c = mix(mesa, c, smoothstep(mix(-6., -20., uCalima), -.5, el));
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

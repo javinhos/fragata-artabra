@@ -36,7 +36,7 @@ const comun = /* glsl */`
     float k = uVel/28., s = 66.-p.x, az = abs(p.y), d = az-max(0.,mangaFlot(p.x)), po = -69.6-p.x; if (k < .02) return 0.;
     float h = min(1.1, 1.75*k*k)*kelvin(vec2(s+3., max(0.,az-3.2*smoothstep(0.,26.,s)))).x + .55*k*k*kelvin(vec2(po+6., az)).x*smoothstep(-6.,4.,po);
     h += 1.15*k*k*exp(-max(0.,d)/1.5)*smoothstep(-2.4,1.2,s)*exp(-max(0.,s-1.)/5.);
-    if (po > -1.) { float q = az/(7.+5.5*smoothstep(0.,20.,po)); h += k*(.5*exp(-pow((po-11.)/6.,2.))*exp(-q*q*2.6)-.2*exp(-max(0.,po)/3.2)*smoothstep(1.1,.7,q)*smoothstep(-1.,.2,po)+.2*exp(-pow((q-1.02)/.13,2.))*smoothstep(0.,5.,po)); }
+    if (po > -1.) { float q = az/(7.+5.5*smoothstep(0.,20.,po)); h += k*(.5*exp(-pow((po-11.)/6.,2.))*exp(-q*q*2.6)-.2*exp(-max(0.,po)/3.2)*smoothstep(1.1,.7,q)*smoothstep(-1.,.2,po)+.12*exp(-pow((q-.93)/.16,2.))*smoothstep(0.,5.,po)); }
     return h;
   }
   float ola(vec2 p){ return olasLargas(p).x + barco(p); }
@@ -76,6 +76,9 @@ export function crearMar(calidad) {
       const mat2 G1 = mat2(.906,.423,-.423,.906), G2 = mat2(.45,-.893,.893,.45);
       // Dibujo de la espuma: celdas anchas de lado a lado, otras menores y burbujas. De 0 (hueco) a 1 (borde).
       float encaje(vec2 w, out vec4 a){ a = texture2D(uEspumaTex, w*vec2(1.,.62)/24.); vec4 b = texture2D(uEspumaTex, G2*w/8.3+.3); return clamp(a.r*.5+b.r*.34+a.a*.3+b.a*.16-.12, 0., 1.); }
+      // Reflejo de una luz pequeña en agua rizada.
+      float destello(vec3 L, vec3 v, vec2 g, float var, float cn){ vec3 l = L-vP; float r2 = dot(l,l); vec3 h = normalize(v+l/sqrt(r2)); vec2 z = -h.xz/max(.05,h.y)-g; float va = var+.0022;
+        return min(.75, 50./r2*exp(-dot(z,z)/(2.*va))/(6.2832*va)*(.02+.98*pow(1.-max(0.,dot(v,h)),5.))/(4.*max(.12,cn)*pow(max(.3,h.y),4.))); }
       void main(){
         vec3 b = (uInv*vec4(vP,1.)).xyz; float media = mangaEn(b.x, b.y), d = abs(b.z)-max(0.,media);  // d: distancia al costado
         if (d < -.12) discard;                                                                         // dentro del buque no hay mar
@@ -99,29 +102,31 @@ export function crearMar(calidad) {
         float s0 = 66.-b.x, po = -69.6-b.x, az = abs(b.z), lado = sign(b.z), cubre = 0., burbujas = 0., borde = 0.;
         float m1 = texture2D(uMancha, w/41.).b, m2 = texture2D(uMancha, w/11.+.37).b;
         if (k > .02) {
-          // Lengua de la roda: corta, pegada al casco. Detrás, el costado queda limpio.
-          { float an = (.45+1.5*k)*smoothstep(-.8,2.,s0)*mix(1.,.35,smoothstep(3.,11.,s0)); cubre = max(cubre, 1.25*smoothstep(an*1.25+.02,an*.3,d+(m2-.5)*.4)*smoothstep(-1.,.2,s0)*smoothstep(13.,5.,s0)*smoothstep(0.,.35,k)); }
-          // Hilo del costado, desde media eslora hasta popa: cada vez más ancho y con cortes.
-          { float an = .16+(.2+1.7*k)*smoothstep(34.,132.,s0)*(.35+1.1*m1), hay = smoothstep(.34,.5,texture2D(uMancha, vec2(w.x/31.,lado*.31)).b+.5*smoothstep(70.,130.,s0)); if (po < 0.) cubre = max(cubre, (.3+.75*k)*smoothstep(an*1.9,an*.1,d+(m2-.5)*.7*an)*(.7+.6*m2)*hay*smoothstep(26.,46.,s0)); }
+          // Lengua de la roda: nace en el filo, se abre hacia fuera y se deshace hacia popa.
+          { float an = .2+(.5+1.9*k)*smoothstep(-.5,7.,s0); cubre = max(cubre, 1.35*smoothstep(-.9,.3,s0)*exp(-max(0.,s0-2.5)/(3.5+6.*k))*smoothstep(0.,.3,k)*smoothstep(an*1.6,an*.2,d+(m2-.5)*.7*an)); }
+          // Hilo del costado: casi nada a proa, cada vez más ancho hacia popa, con calvas y sin un borde fijo.
+          { float an = .2+(.3+2.3*k)*smoothstep(12.,132.,s0)*(.25+1.2*m1)*(.6+.8*m2), hay = smoothstep(.25,.6,texture2D(uMancha, vec2(w.x/31.,lado*.31)).b+.4*smoothstep(60.,130.,s0)+.08); if (po < 0.) cubre = max(cubre, (.45+.75*k)*smoothstep(an*1.8,0.,d)*(.5+1.*m2)*mix(.4,1.,hay)*smoothstep(4.,22.,s0)); }
           // La ola de proa rompe suelta, lejos del casco: dos o tres manchas en diagonal.
-          { vec2 q = kelvin(vec2(s0+3., max(0.,az-3.2*smoothstep(0.,26.,s0)))); float rompe = smoothstep(.16,.36,q.y)*smoothstep(11.,17.,s0)*smoothstep(74.,46.,s0)*smoothstep(.30,.62,m1*.6+m2*.4);
-            cubre = max(cubre, rompe*(.25+1.35*k)); burbujas = max(burbujas, rompe*k); }
+          { vec2 q = kelvin(vec2(s0+3., max(0.,az-3.2*smoothstep(0.,26.,s0)))); float rompe = smoothstep(-.12,.42,q.y)*smoothstep(9.,17.,s0)*smoothstep(78.,40.,s0)*smoothstep(.36,.74,m1*.5+m2*.5);
+            cubre = max(cubre, rompe*(.2+1.1*k)); burbujas = max(burbujas, rompe*k); }
           // Rastro de lo que ya rompió: vetas sueltas que se quedan atrás.
           { float resto = smoothstep(1.2,.0,abs(az-(6.+.27*s0))/(2.+.05*s0))*smoothstep(30.,55.,s0)*smoothstep(135.,80.,s0); cubre = max(cubre, k*.62*resto*smoothstep(.42,.75,m1)); }
           // Estela: se abre de golpe en los primeros veinte metros y luego casi nada.
-          if (po > -.8) { float an = 8.1+5.6*smoothstep(-2.,21.,po)*(.55+.45*smoothstep(.1,.5,k))+.03*po, q = az/an+(m2-.5)*.22+(m1-.5)*.12, dentro = smoothstep(1.08,.94,q), carril = exp(-pow((az-3.9-.06*po)/2.1,2.));
+          if (po > -.8) { float an = 8.1+5.6*smoothstep(-2.,21.,po)*(.55+.45*smoothstep(.1,.5,k))+.03*po, q = az/an+(m2-.5)*.3+(m1-.5)*.2, dentro = smoothstep(1.22,.86,q), carril = exp(-pow((az-3.9-.06*po)/2.1,2.));
             float vida = exp(-max(0.,po-4.)/(10.+38.*k)); borde = smoothstep(.8,.97,q)*dentro; burbujas = max(burbujas, dentro*exp(-max(0.,po)/70.)*smoothstep(0.,.3,k));
             cubre = max(cubre, dentro*(vida*(.62+.5*carril)+.28*borde+.1)*(.55+1.05*min(1.,k*1.6))); }
         }
         // Con mala mar rompen también las olas del viento.
         cubre = max(cubre, smoothstep(1.25,2.6,uOla)*.8*smoothstep(.12,.4,vP.y/max(1.,uOla)+(o1.b-.5)*.5)*smoothstep(.45,.75,m1));
-        vec4 f1; float dib = encaje(w, f1), umbral = 1.-cubre, masa = smoothstep(umbral-.02, umbral+.3, dib)*smoothstep(.02,.14,cubre);
-        float densa = smoothstep(.75,1.25,cubre); masa = max(masa, densa*.92);
+        vec4 f1; float dib = encaje(w, f1), roce = smoothstep(5.,0.,d)*step(po,0.)*step(4.,s0); // pegada al casco la espuma se estira en hebras
+        if (roce > 0.) dib = mix(dib, clamp(texture2D(uEspumaTex, vec2(w.x/9.,d/2.6)+.13).r*.75+texture2D(uEspumaTex, vec2(w.x/3.7,d/1.3)+.57).a*.55-.08,0.,1.), roce*.7);
+        float umbral = 1.-cubre, masa = smoothstep(umbral-.02, umbral+.34, dib)*smoothstep(.02,.2,cubre);
+        float densa = smoothstep(.85,1.3,cubre), fresca = smoothstep(.35,1.1,cubre); masa = max(masa, densa*.92);
         g = mix(g, g*.5, clamp(burbujas*.8,0.,.7)); // la estela aplana el rizo
 
         vec3 nn = normalize(vec3(-g.x, 1., -g.y)); vec3 col; float alfa, sombra = getShadowMask();
         if (abajo) { vec2 vh0 = normalize(v.xz+1e-5); // la superficie vista desde el agua: una ventana de luz arriba y espejo en los bordes
-          float c0 = max(0., dot(nn, -v)), luz = smoothstep(.5,.8,c0+(o1.b-.5)*.3); col = mix(uAguaCol*uAguaLuz*1.25, cieloDe(normalize(vec3(-v.x,max(.25,-v.y),-v.z)), 5.)*.95+uAguaCol*.4, luz); col *= 1.+1.6*dot(g, vh0); float nube = smoothstep(0.,1.1,cubre)*(.45+.55*dib)*(.7+.6*m2); col = mix(col, uEspuma*uAguaLuz*(.5+.35*dib), min(.8,nube*.8)); alfa = 1.; col = conAgua(col, vP, cameraPosition);
+          float c0 = max(0., dot(nn, -v)), luz = smoothstep(.5,.8,c0+(o1.b-.5)*.3); col = mix(uAguaCol*uAguaLuz*1.25, cieloDe(normalize(vec3(-v.x,max(.25,-v.y),-v.z)), 5.)*1.15+uAguaCol*.4, luz); col *= 1.+1.6*dot(g, vh0); float nube = smoothstep(0.,1.1,cubre)*(.45+.55*dib)*(.7+.6*m2); col = mix(col, uEspuma*uAguaLuz*(.5+.35*dib), min(.8,nube*.8)); alfa = 1.; col = conAgua(col, vP, cameraPosition);
         } else {
           // Reflejo medio de una superficie rizada (Bruneton): con viento, el agua lejana refleja menos que un espejo.
           vec2 vh = normalize(v.xz+1e-5); float cn = max(.015, dot(nn,v)), sg = sqrt(var), F = .02+.98*pow(1.-cn, 5.*exp(-2.69*sg))/(1.+22.7*pow(sg,1.5)); F = min(F,1.);
@@ -129,8 +134,8 @@ export function crearMar(calidad) {
           #if REFLEJO
             // El costado reflejado se deshace en jirones: más cuanto más alto está lo que se refleja.
             vec4 q = uMatReflejo*vec4(vP.x, 0., vP.z, 1.); vec2 uvr = q.xy/q.w, tuerce = vec2(g.x*.5-g.y*.25, -abs(g.y)*.9-abs(g.x)*.5)*min(1.,55./lejos); vec4 bq = vec4(0.);
-            for (int i=0;i<4;i++){ float fi = float(i); bq += textureLod(tReflejo, clamp(uvr+tuerce*vec2(.13,.34)*(.4+.4*fi)-vec2(0.,sg*.16*fi*min(1.,60./lejos)),.001,.999), 1.2+.7*fi)*.25; }
-            ref = mix(ref, bq.rgb/max(.05,bq.a), bq.a*uHayReflejo*.95);
+            for (int i=0;i<4;i++){ float fi = float(i); bq += textureLod(tReflejo, clamp(uvr+tuerce*vec2(.2,.34)*(.4+.4*fi)-vec2(0.,sg*.16*fi*min(1.,60./lejos)),.001,.999), 1.2+.7*fi)*.25; }
+            ref = mix(ref, bq.rgb/max(.05,bq.a), bq.a*uHayReflejo*.75);
           #endif
           // Brillos del sol, repartidos según la rugosidad que no se dibuja.
           vec3 h = normalize(v+uSol); vec2 zeta = -h.xz/max(.05,h.y)-g; float va = var+.0008, bri = exp(-dot(zeta,zeta)/(2.*va))/(6.2832*va)*(.02+.98*pow(1.-max(0.,dot(v,h)),5.))/(4.*max(.12,cn)*pow(max(.3,h.y),4.)); bri = min(bri*.9, 9.)*sombra;
@@ -138,11 +143,16 @@ export function crearMar(calidad) {
           float cresta = smoothstep(-.12,.5, vP.y+(o1.b-.5)*.25), contra = pow(max(0.,dot(v,-normalize(vec3(uSol.x,0.,uSol.z)))*.5+.5),2.);
           vec3 cuerpo = uCuerpo*uAguaLuz*(.42+.55*cresta+.45*contra*cresta)*(.72+.28*sombra);
           float turq = clamp(burbujas*(.35+.5*f1.b)+.22*masa+.3*k*smoothstep(2.5,0.,d)*step(0.,media)*smoothstep(40.,120.,s0),0.,.85); cuerpo = mix(cuerpo, (uAguaCol*1.15+uEspuma*.05)*uAguaLuz*(.7+.3*sombra), turq);
-          float tapa = mix(.7, .93, clamp(cresta*.3+burbujas+cubre*.4,0.,1.)); tapa = mix(max(tapa,.985), tapa, smoothstep(1.5,8.,d));
+          float tapa = mix(.7, .93, clamp(cresta*.3+burbujas+cubre*.4,0.,1.)); tapa = mix(max(tapa,.985), tapa, smoothstep(1.5,9.,length(vec2(max(0.,max(-s0,po)), max(0.,d)))));
           col = cuerpo*tapa*(1.-F)+ref*F*(1.-.5*turq)+uSolCol*bri*(1.-masa); alfa = 1.-(1.-tapa)*(1.-F);
+          #if FINO
+            // De noche, las luces de costado y de popa se alargan en el agua. Cada una solo alumbra su sector.
+            if (uNoche > .5) col += (vec3(.05,1.,.42)*destello(vec3(23.,14.6,7.6), v, g, var, cn)*step(0.,vP.z)*smoothstep(-.42,-.3,normalize(vP.xz-vec2(23.,7.6)).x)
+              +vec3(1.,.1,.06)*destello(vec3(23.,14.6,-7.6), v, g, var, cn)*step(vP.z,0.)*smoothstep(-.42,-.3,normalize(vP.xz-vec2(23.,-7.6)).x)+vec3(1.,.86,.6)*destello(vec3(-71.,5.4,0.), v, g, var, cn)*smoothstep(-71.,-73.,vP.x))*(1.-masa);
+          #endif
           // La espuma es mate y tiene cuerpo: se ilumina por la cara que mira al sol.
           vec4 f2; float lee = encaje(w+normalize(uSol.xz)*.22, f2), cara = clamp(.62+(dib-lee)*1.5+.35*(dot(nn,uSol)-uSol.y), .2, 1.15);
-          vec3 blanca = luzEspuma(cara, sombra)*(.8+.2*smoothstep(.2,.8,dib))*mix(.86,1.,densa); float opaca = masa*mix(.78,.97,densa);
+          vec3 blanca = luzEspuma(cara, sombra)*(.8+.2*smoothstep(.2,.8,dib))*mix(vec3(.70,.80,.83),vec3(1.),fresca); float opaca = masa*mix(.5,.97,max(densa,fresca*.75)); // la vieja es gris y deja ver el agua
           col = mix(col, blanca, opaca); alfa = mix(alfa, 1., opaca);
         }
         gl_FragColor = vec4(col, alfa);
@@ -154,23 +164,27 @@ export function crearMar(calidad) {
   grupo.add(superficie);
 
   // Espuma con cuerpo a lo largo de la flotación: el agua que sube por la roda y el cordón del costado.
-  const tira = new THREE.Mesh(cordonFlotacion(calidad.detalle ? 220 : 90, calidad.detalle ? 6 : 3), new THREE.ShaderMaterial({
+  const tira = new THREE.Mesh(cordonFlotacion(calidad.detalle ? 220 : 90, calidad.detalle ? 7 : 4), new THREE.ShaderMaterial({
     uniforms: conSombra, lights: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: `${VARIA} ${comun}` + /* glsl */`
-      uniform mat4 uBuque; uniform sampler2D uMancha, uEspumaTex; varying vec3 vC;
+      uniform mat4 uBuque, uInv; uniform sampler2D uMancha, uEspumaTex; varying vec4 vC;
       void main(){ // position: x en la eslora, y de 0 (casco) a 1 (fuera), z la banda
-        float k = uVel/28., s = 66.-position.x, u = position.y, lado = position.z, media = max(0., mangaFlot(position.x)); media = max(0., mangaEn(position.x, clamp(ola((uBuque*vec4(position.x,0.,lado*media,1.)).xz),-.6,1.5))); vec2 w = vec2(position.x+uAvance, lado*7.);
-        float r1 = texture2D(uMancha, w/vec2(23.,30.)).b, r2 = texture2D(uEspumaTex, w/6.).a, hay = smoothstep(.34,.52,texture2D(uMancha, vec2(w.x/31.,lado*.31)).b+.5*smoothstep(70.,130.,s));
-        float lengua = smoothstep(-.6,3.2,s)*exp(-max(0.,s-3.2)/(1.8+4.*k))*smoothstep(0.,.3,k), hilo = smoothstep(26.,60.,s)*hay*smoothstep(0.,.25,k);
-        float ancho = .1+lengua*(.5+1.7*k)+hilo*(.16+(.12+.75*k)*smoothstep(40.,132.,s)), alto = lengua*(.12+2.5*k*k)*(.55+.9*r1)+hilo*(.05+.32*k*k)*(.4+1.2*r2);
-        float perfil = pow(max(0.,1.-u),1.35)*(1.+.35*sin(u*9.+r1*6.)*u); vec3 b = vec3(position.x+lengua*.25*u, 0., lado*(media-.03+ancho*u*(1.+.2*r2)));
-        vec3 p = (uBuque*vec4(b,1.)).xyz; p.y = ola(p.xz)+alto*perfil+.015-.05*u*u; vC = vec3(s, u, max(lengua, hilo*.8)); vG = vec2(0., lado*alto/max(.2,ancho)); alMundo(p); }`,
+        float k = uVel/28., s = 66.-position.x, u = position.y, lado = position.z; vec2 w = vec2(position.x+uAvance, lado*7.);
+        float r1 = texture2D(uMancha, w/vec2(23.,30.)).b, r2 = texture2D(uEspumaTex, w/6.).a, r3 = texture2D(uMancha, vec2(w.x/4.3, lado*.3+u*.05)).b, hay = smoothstep(.25,.6,texture2D(uMancha, vec2(w.x/31.,lado*.31)).b+.4*smoothstep(60.,130.,s)+.08);
+        // La ola nace en el filo de la roda, sube pegada al casco y cae redonda, sin quiebros.
+        float t = max(0.,s+.55)/(1.7+2.6*k), lengua = t*exp(1.-t)*smoothstep(0.,.3,k), hilo = smoothstep(8.,60.,s)*mix(.35,1.,hay)*smoothstep(0.,.25,k);
+        float ancho = .12+lengua*(.5+1.9*k)+hilo*(.16+(.2+.9*k)*smoothstep(30.,132.,s)*(.4+1.2*r3)), alto = lengua*(.14+2.5*k*k)*(.6+.45*r1+.45*r3)+hilo*(.04+.3*k*k)*(.3+.8*r2+.6*r3);
+        // Primera fila: gotas que saltan por encima de la cresta. Las demás: lomo y lámina que se extiende.
+        float salto = max(0., 1.-u*7.), c = max(0., (u-.143)/.857), perfil = 1.-smoothstep(0.,.8,c)+salto*(.12+.3*r2+.3*r3)*lengua;
+        float m0 = max(0., mangaFlot(position.x)); vec2 pie = (uBuque*vec4(position.x,0.,lado*m0,1.)).xz; float media = max(0., mangaEn(position.x, clamp((uInv*vec4(pie.x, ola(pie)+alto*perfil, pie.y, 1.)).y, -4., 6.)));
+        vec3 p = (uBuque*vec4(position.x+lengua*.25*c, 0., lado*(media-.02+ancho*c*(.85+.4*r3)), 1.)).xyz; p.y = ola(p.xz)+alto*perfil+.07-.045*c; vC = vec4(s, u, max(lengua, hilo*.8), lengua); vG = vec2(0., lado*alto/max(.2,ancho)); alMundo(p); }`,
     fragmentShader: SOMBRA + /* glsl */`
-      uniform float uAguaLuz, uNoche, uAvance, uFrente; uniform vec3 uSolCol, uEspuma, uSol; uniform sampler2D uEspumaTex, uMancha; varying vec3 vP, vC; varying vec2 vG;
+      uniform float uAguaLuz, uNoche, uAvance, uFrente; uniform vec3 uSolCol, uEspuma, uSol; uniform sampler2D uEspumaTex, uMancha; varying vec3 vP; varying vec4 vC; varying vec2 vG;
       ${LUZ_ESPUMA}
-      void main(){ if (vP.z > uFrente) discard; vec2 w = vP.xz+vec2(uAvance,0.); float sube = vC.y*2.6+vC.x*.1; vec2 q = vec2(w.x, sube); vec4 a = texture2D(uEspumaTex, q/5.2), c = texture2D(uEspumaTex, vec2(q.x+q.y*.5, q.y)/1.7+.4), e = texture2D(uEspumaTex, q/.71+.2);
+      void main(){ if (vP.z > uFrente || cameraPosition.y < 0.) discard; vec2 w = vP.xz+vec2(uAvance,0.); float sube = vC.y*2.6+vC.x*.1; vec2 q = vec2(w.x, sube); vec4 a = texture2D(uEspumaTex, q/5.2), c = texture2D(uEspumaTex, vec2(q.x+q.y*.5, q.y)/1.7+.4), e = texture2D(uEspumaTex, q/.71+.2);
         // El agua sube lisa y se rompe en encaje por el borde de arriba y por el de fuera.
-        float dib = clamp(a.r*.30+c.r*.30+a.a*.42+c.a*.24+e.a*.16-.2,0.,1.), filo = smoothstep(0.,.14,vC.y)*(1.-vC.y*vC.y), hay = vC.z*(.35+1.25*filo), m = smoothstep(1.-hay, 1.42-hay, dib+.12)*smoothstep(0.,.12,vC.z); if (m < .02) discard;
+        float dib = clamp(a.r*.30+c.r*.30+a.a*.42+c.a*.24+e.a*.16-.2,0.,1.), filo = smoothstep(0.,.17,vC.y)*(1.-vC.y*vC.y), suelta = 1.-vC.w, hay = vC.z*(.3+1.25*filo)*mix(1., .45+.9*c.g, suelta), m = smoothstep(1.-hay, 1.45-hay, dib+.12)*smoothstep(0.,.12,vC.z);
+        m = max(m, .5*vC.w*filo*smoothstep(.1,.5,vC.w)); m *= mix(1., .8, suelta); if (m < .02) discard; // un velo de agua blanca entre el encaje
         float bulto = (a.a-.5)*.9+(c.a-.5)*.9+(e.a-.5)*.5; vec3 n = normalize(vec3((c.g-.35)*.8, .9, sign(vG.y)*min(1.3,abs(vG.y))+(c.a-.5)*1.4)); float cara = clamp(.12+.85*max(0.,dot(n,uSol))+bulto*.75, .1, 1.12);
         gl_FragColor = vec4(luzEspuma(cara, getShadowMask())*(.74+.26*dib)*mix(vec3(.80,.90,.92),vec3(1.),smoothstep(.2,.8,m)), m*.94);
         #include <tonemapping_fragment>
@@ -180,14 +194,26 @@ export function crearMar(calidad) {
 
   // El agua del fondo: las caras del bloque vistas por dentro. Lo que no tape el buque se pierde en el azul.
   const caja = new THREE.BoxGeometry(BLOQUE.x * 2, -BLOQUE.fondo, 1).translate(0, BLOQUE.fondo / 2, 0);
-  const fondo = new THREE.Mesh(caja, new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, vertexShader: `uniform float uFrente; varying vec3 vP; varying vec3 vN; void main(){ vec3 p = position; vN = normal; p.z = mix(-${BLOQUE.z.toFixed(1)}, uFrente, p.z+.5); vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
-    fragmentShader: `${GLSL_AGUA} uniform float uT; uniform sampler2D uEspumaTex; varying vec3 vP, vN; void main(){ if (vN.y > .5) discard; float h = max(0., -vP.y), suelo = step(vN.y,-.5);
+  const fondo = new THREE.Mesh(caja, new THREE.ShaderMaterial({ uniforms: u, side: THREE.BackSide, vertexShader: `uniform float uFrente; varying vec3 vP; varying vec3 vN; void main(){ vec3 p = position; vN = normal; if (p.y > -.5) p.y = 2.5; p.z = mix(-${BLOQUE.z.toFixed(1)}, uFrente, p.z+.5); vP = p; gl_Position = projectionMatrix*modelViewMatrix*vec4(p,1.); }`,
+    fragmentShader: `${GLSL_AGUA} ${comun} uniform sampler2D uEspumaTex; varying vec3 vP, vN; void main(){ if (vN.y > .5 || (vP.y > -1.5 && vP.y > ola(vP.xz))) discard; // las paredes llegan justo hasta la ola
+      float h = max(0., -vP.y), suelo = step(vN.y,-.5);
       // Red de luz que las olas dibujan en el suelo del bloque.
       float ca = texture2D(uEspumaTex, vP.xz/34.+uT*.004).r*texture2D(uEspumaTex, vP.zx/27.-uT*.005).a;
       vec3 c = uAguaCol*uAguaLuz*exp(-APAGA*h)*mix(.95, 1.25+1.1*ca, suelo)*(abs(vN.x) > .5 ? .82 : 1.); gl_FragColor = vec4(conAgua(c, vP, cameraPosition), 1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }` })); fondo.frustumCulled = false; fondo.raycast = () => {}; fondo.renderOrder = -5; grupo.add(fondo);
+
+  // Lo que remueven las hélices: dos mangas de burbujas que se retuercen y se abren hacia popa.
+  const mangas = new THREE.Mesh(mangasDeHelice(calidad.detalle ? 20 : 10), new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.FrontSide,
+    vertexShader: `uniform mat4 uBuque; varying vec3 vP, vN, vQ; void main(){ vQ = vec3(uv, position.x); vP = (uBuque*vec4(position,1.)).xyz; vN = mat3(uBuque)*normal; gl_Position = projectionMatrix*viewMatrix*vec4(vP,1.); }`,
+    fragmentShader: `${GLSL_AGUA} uniform float uVel, uAvance, uT; uniform sampler2D uMancha, uEspumaTex; uniform vec3 uEspuma; varying vec3 vP, vN, vQ; void main(){ if (vP.z > uFrente || vP.y > .1) discard; float k = uVel/28., x = -vQ.z-62.4, giro = vQ.x+vQ.y*x*.05;
+      vec2 q = vec2((vQ.z+uAvance*.75)/13., giro*2.); float nu = texture2D(uMancha,q).b*.55+texture2D(uMancha,q*vec2(2.7,2.)+.4).b*.45, fina = texture2D(uEspumaTex,q*vec2(4.,3.)).a, canto = pow(abs(dot(normalize(vN),normalize(cameraPosition-vP))),2.2);
+      float a = canto*smoothstep(.34,.95,nu+.3*fina)*smoothstep(0.,3.,x)*exp(-x/(9.+16.*k))*smoothstep(.05,.6,k)*.34; if (a < .01) discard;
+      gl_FragColor = vec4(conAgua((uEspuma*.62+uAguaCol*.6)*uAguaLuz*(.75+.5*fina), vP, cameraPosition), a);
+      #include <tonemapping_fragment>
+      #include <colorspace_fragment>
+    }` })); mangas.renderOrder = 1; mangas.frustumCulled = false; mangas.raycast = () => {}; grupo.add(mangas);
 
   // Paredes del bloque, como resina pulida: reflejo del cielo, filo del agua, aristas y la nube de burbujas de la estela.
   const mPared = new THREE.ShaderMaterial({
@@ -231,9 +257,11 @@ export function crearMar(calidad) {
   }
 
   // Peana de moldura, lacada y satinada, con su placa.
-  const y0 = BLOQUE.fondo, peana = new THREE.Mesh(moldura(X, BLOQUE.z, [[-0.02, 0], [0.5, 0], [0.58, -0.07], [0.58, -0.3], [0.66, -0.38], [1, -0.42], [1.35, -0.58], [1.55, -0.84], [1.62, -1.02], [2.1, -1.08], [2.22, -1.18], [2.22, -3.1], [2.16, -3.2], [-1, -3.2]].map(([s, y]) => [s, y0 + y])), new THREE.MeshPhysicalMaterial({ color: '#123b40', roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.18 }));
+  const y0 = BLOQUE.fondo, peana = new THREE.Mesh(moldura(X, BLOQUE.z, [[0.01, -0.03], [0.05, 0], [0.5, 0], [0.58, -0.07], [0.58, -0.3], [0.66, -0.38], [1, -0.42], [1.35, -0.58], [1.55, -0.84], [1.62, -1.02], [2.1, -1.08], [2.22, -1.18], [2.22, -3.1], [2.16, -3.2], [-1, -3.2]].map(([s, y]) => [s, y0 + y])), new THREE.MeshPhysicalMaterial({ color: '#123b40', roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.18 }));
   peana.receiveShadow = true; peana.name = 'peana'; grupo.add(peana);
-  const chapa = new THREE.Mesh(new THREE.PlaneGeometry(42, 1.6), new THREE.MeshStandardMaterial({ map: letrero(), roughness: 0.32, metalness: 0.85 }));
+  // La tapa: solo se ve al abrir el casco, cuando se retira medio bloque de mar
+  const tapa = new THREE.Mesh(new THREE.PlaneGeometry(X * 2 + 0.04, BLOQUE.z * 2 + 0.04).rotateX(-Math.PI / 2).translate(0, y0 - 0.02, 0), new THREE.MeshStandardMaterial({ color: '#0f3035', roughness: 0.9, envMapIntensity: 0.4 })); tapa.receiveShadow = true; peana.add(tapa);
+  const rotulo = letrero(), chapa = new THREE.Mesh(new THREE.PlaneGeometry(42, 1.6), new THREE.MeshStandardMaterial({ map: rotulo, emissiveMap: rotulo, emissive: '#ffe2b0', emissiveIntensity: 0, roughness: 0.32, metalness: 0.85 }));
   chapa.position.set(0, y0 - 2.14, BLOQUE.z + 2.24); grupo.add(chapa);
 
   // Sombra suave bajo la peana
@@ -242,15 +270,21 @@ export function crearMar(calidad) {
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(X * 2.75, BLOQUE.z * 3.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, opacity: 0.5 }));
   sombra.rotation.x = -Math.PI / 2; sombra.position.y = y0 - 3.25; sombra.renderOrder = -6; grupo.add(sombra);
 
-  return { grupo, u, peana, sombra, reflejar: calidad.reflejo ? crearReflejo(u) : () => {} };
+  return { grupo, u, peana, chapa, sombra, reflejar: calidad.reflejo ? crearReflejo(u) : () => {} };
 }
 
 // Tira que recorre la flotación por las dos bandas, con más puntos hacia proa.
 function cordonFlotacion(n, m) {
   const pos = [], idx = [];
   for (const lado of [1, -1]) { const base = pos.length / 3;
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n; pos.push(66.5 - 136 * (0.45 * t + 0.55 * t * t), j / m, lado); if (i < n && j < m) { const a = base + i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } } }
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n; pos.push(66.9 - 136.4 * (0.3 * t + 0.7 * t * t), j / m, lado); if (i < n && j < m) { const a = base + i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
+}
+// Dos tubos que se abren hacia popa desde cada hélice. En uv van la vuelta y el sentido de giro.
+function mangasDeHelice(n) {
+  const pos = [], nor = [], uv = [], idx = [], X0 = -62.4, X1 = -97;
+  for (const s of [1, -1]) { const base = pos.length / 3; for (let i = 0; i <= n; i++) for (let j = 0; j <= 16; j++) { const t = i / n, a = j / 16 * 2 * Math.PI, r = 1.55 + 1.5 * t; pos.push(X0 + (X1 - X0) * t, -4.13 + 1.3 * t + r * Math.sin(a) * 0.95, s * (3.8 + 0.6 * t) + r * Math.cos(a)); nor.push(0, Math.sin(a), Math.cos(a)); uv.push(j / 16, s); if (i < n && j < 16) { const k = base + i * 17 + j; idx.push(k, k + 1, k + 17, k + 1, k + 18, k + 17); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return g;
 }
 // Moldura en marco: un perfil [cuánto sobresale, altura] que da la vuelta al bloque con las esquinas a inglete.
 function moldura(x, z, perfil) {
@@ -271,7 +305,7 @@ function crearReflejo(u) {
     cam.position.set(p.x, -p.y, p.z); cam.up.set(up.x, -up.y, up.z); cam.lookAt(m.x, -m.y, m.z); cam.near = camara.near; cam.far = camara.far; cam.updateMatrixWorld(); cam.projectionMatrix.copy(camara.projectionMatrix); cam.projectionMatrixInverse.copy(camara.projectionMatrixInverse);
     u.uMatReflejo.value.multiplyMatrices(sesgo, cam.projectionMatrix).multiply(cam.matrixWorldInverse);
     // El plano cercano se inclina hasta la superficie: así no se cuela la obra viva (Lengyel).
-    plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, -0.02, 0)).applyMatrix4(cam.matrixWorldInverse); corte.set(plano.normal.x, plano.normal.y, plano.normal.z, plano.constant);
+    plano.setFromNormalAndCoplanarPoint(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0.3, 0)).applyMatrix4(cam.matrixWorldInverse); corte.set(plano.normal.x, plano.normal.y, plano.normal.z, plano.constant);
     const P = cam.projectionMatrix, e = P.elements; q.set((Math.sign(corte.x) + e[8]) / e[0], (Math.sign(corte.y) + e[9]) / e[5], -1, (1 + e[10]) / e[14]); corte.multiplyScalar(2 / corte.dot(q)); e[2] = corte.x; e[6] = corte.y; e[10] = corte.z + 1; e[14] = corte.w;
     const turbio = U.uTurbio.value, antes = render.getRenderTarget(), alfa = render.getClearAlpha(); render.getClearColor(claro); U.uTurbio.value = 0;
     // Sin sombras nuevas en esta pasada: esta cámara solo ve las formas grandes, y lo demás se quedaría sin la suya.
