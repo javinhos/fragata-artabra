@@ -1,0 +1,13 @@
+{
+  "name": "fragata-artabra",
+  "version": "1.0.0",
+  "description": "Gemelo digital de una fragata ficticia: simulador de plataforma y web 3D explicada pieza a pieza",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node servidor.mjs",
+    "test": "node --test pruebas/*.test.mjs",
+    "simular": "node cli/simular.mjs"
+  },
+  "engines": { "node": ">=20" }
+}
