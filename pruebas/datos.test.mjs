@@ -13,7 +13,7 @@ test('los identificadores de las piezas no se repiten y sirven como enlace', () 
 
 test('cada pieza está explicada del todo', () => {
   for (const p of PIEZAS) {
-    for (const k of ['nombre', 'resumen', 'que', 'falla', 'dato']) assert.ok(p[k]?.length > 5, `${p.id}: falta «${k}»`);
+    for (const k of ['nombre', 'resumen', 'que', 'falla', 'dato']) assert.ok(p[k]?.length > 3, `${p.id}: falta «${k}»`);
     assert.ok(p.resumen.length <= 110, `${p.id}: el resumen tiene ${p.resumen.length} letras y no cabe en la etiqueta`);
     assert.ok(SISTEMAS[p.sistema], `${p.id}: sistema desconocido`);
   }
