@@ -164,20 +164,22 @@ export function crearMar(calidad) {
   grupo.add(superficie);
 
   // Espuma con cuerpo a lo largo de la flotación: el agua que sube por la roda y el cordón del costado.
-  const tira = new THREE.Mesh(cordonFlotacion(calidad.detalle ? 220 : 90, calidad.detalle ? 7 : 4), new THREE.ShaderMaterial({
+  const tira = new THREE.Mesh(cordonFlotacion(calidad.detalle ? 290 : 100, calidad.detalle ? 7 : 4), new THREE.ShaderMaterial({
     uniforms: conSombra, lights: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
     vertexShader: `${VARIA} ${comun}` + /* glsl */`
       uniform mat4 uBuque, uInv; uniform sampler2D uMancha, uEspumaTex; varying vec4 vC;
       void main(){ // position: x en la eslora, y de 0 (casco) a 1 (fuera), z la banda
         float k = uVel/28., s = 66.-position.x, u = position.y, lado = position.z; vec2 w = vec2(position.x+uAvance, lado*7.);
-        float r1 = texture2D(uMancha, w/vec2(23.,30.)).b, r2 = texture2D(uEspumaTex, w/6.).a, r3 = texture2D(uMancha, vec2(w.x/4.3, lado*.3+u*.05)).b, hay = smoothstep(.25,.6,texture2D(uMancha, vec2(w.x/31.,lado*.31)).b+.4*smoothstep(60.,130.,s)+.08);
+        // Texturas desenfocadas: con todo su detalle, la cresta salía a picos.
+        float r1 = textureLod(uMancha, w/vec2(23.,30.), 3.).b, r2 = textureLod(uEspumaTex, w/6., 5.).a, r3 = textureLod(uMancha, vec2(w.x/4.3, lado*.3+u*.05), 4.).b, hay = smoothstep(.25,.6,texture2D(uMancha, vec2(w.x/31.,lado*.31)).b+.4*smoothstep(60.,130.,s)+.08);
         // La ola nace en el filo de la roda, sube pegada al casco y cae redonda, sin quiebros.
         float t = max(0.,s+.55)/(1.7+2.6*k), lengua = t*exp(1.-t)*smoothstep(0.,.3,k), hilo = smoothstep(8.,60.,s)*mix(.35,1.,hay)*smoothstep(0.,.25,k);
         float ancho = .12+lengua*(.5+1.9*k)+hilo*(.16+(.2+.9*k)*smoothstep(30.,132.,s)*(.4+1.2*r3)), alto = lengua*(.14+2.5*k*k)*(.6+.45*r1+.45*r3)+hilo*(.04+.3*k*k)*(.3+.8*r2+.6*r3);
         // Primera fila: gotas que saltan por encima de la cresta. Las demás: lomo y lámina que se extiende.
         float salto = max(0., 1.-u*7.), c = max(0., (u-.143)/.857), perfil = 1.-smoothstep(0.,.8,c)+salto*(.12+.3*r2+.3*r3)*lengua;
         float m0 = max(0., mangaFlot(position.x)); vec2 pie = (uBuque*vec4(position.x,0.,lado*m0,1.)).xz; float media = max(0., mangaEn(position.x, clamp((uInv*vec4(pie.x, ola(pie)+alto*perfil, pie.y, 1.)).y, -4., 6.)));
-        vec3 p = (uBuque*vec4(position.x+lengua*.25*c, 0., lado*(media-.02+ancho*c*(.85+.4*r3)), 1.)).xyz; p.y = ola(p.xz)+alto*perfil+.07-.045*c; vC = vec4(s, u, max(lengua, hilo*.8), lengua); vG = vec2(0., lado*alto/max(.2,ancho)); alMundo(p); }`,
+        vec3 p = (uBuque*vec4(position.x+lengua*.25*c, 0., lado*(media-.02+ancho*c*(.85+.4*r3)), 1.)).xyz; p.y = ola(p.xz)+alto*perfil+.07-.045*c; vC = vec4(s, u, max(lengua, hilo*.8), lengua); vG = vec2(0., lado*alto/max(.2,ancho)); alMundo(p);
+        vec4 cerca = projectionMatrix*viewMatrix*vec4(p+normalize(cameraPosition-p)*.45, 1.); gl_Position.z = cerca.z/cerca.w*gl_Position.w; } // un poco por delante: el mar tiene la malla más basta y la mordía a triángulos`,
     fragmentShader: SOMBRA + /* glsl */`
       uniform float uAguaLuz, uNoche, uAvance, uFrente; uniform vec3 uSolCol, uEspuma, uSol; uniform sampler2D uEspumaTex, uMancha; varying vec3 vP; varying vec4 vC; varying vec2 vG;
       ${LUZ_ESPUMA}
@@ -277,7 +279,7 @@ export function crearMar(calidad) {
 function cordonFlotacion(n, m) {
   const pos = [], idx = [];
   for (const lado of [1, -1]) { const base = pos.length / 3;
-    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n; pos.push(66.9 - 136.4 * (0.3 * t + 0.7 * t * t), j / m, lado); if (i < n && j < m) { const a = base + i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } } }
+    for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { const t = i / n; pos.push(66.9 - 136.4 * (0.12 * t + 0.88 * t * t), j / m, lado); if (i < n && j < m) { const a = base + i * (m + 1) + j, b = a + m + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); } } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); return g;
 }
 // Dos tubos que se abren hacia popa desde cada hélice. En uv van la vuelta y el sentido de giro.

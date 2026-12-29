@@ -82,7 +82,8 @@ export function crearInterior() {
   for (const [y, a, b] of SUELOS) cinta([[a, y - 0.07], [b, y - 0.07]], 0.16);
   for (const x of MAMPAROS) cinta([[x, fondoEn(x) + 0.1], [x, cubiertaAlta(x)]], 0.2);
   for (const [r, ...p] of [[0.2, [33, 6], [31, 11.8], [3, 11.8], [3, 6]], [0.14, [3.2, 8.83], [32, 8.83]], [0.14, [17, 6], [17, 14.8]], [0.18, [31, 11.8], [30.4, 11.9], [30, 12.9]], [0.08, [30, 12.9], [28.9, 14]], [0.18, [28.9, 14], [28.6, 14.8], [17, 14.8]], [0.18, [-40, 6], [-39.6, 12.7], [-19, 12.7], [-19, 6]], [0.18, [-19, 9.4], [3, 9.4]]]) cinta(p, r);
-  g.corte = pf.fin(); g.corte.userData.pieza = 'casco'; for (const x of g.corte.children) { x.userData.pieza = 'casco'; x.castShadow = false; }
+  // Se adelanta solo en profundidad: el forro y los mamparos se ven casi de canto, y ahí el cálculo es tan basto que asomaban por delante a puntos blancos.
+  g.corte = pf.fin(); g.corte.userData.pieza = 'casco'; for (const x of g.corte.children) { x.userData.pieza = 'casco'; x.castShadow = false; Object.assign(x.material, { polygonOffset: true, polygonOffsetFactor: 0, polygonOffsetUnits: -200 }); }
 
   Object.assign(g, crearMaquinas(P), crearHabitaculos(P));
 
@@ -108,7 +109,7 @@ export function rutaAnillo() {
     ['f1', 'nucleo-proa', [], 'sw-cic'],
     ['f2', 'sw-cic', [[30.6, 5.5], [30.6, 11.4], [29, 11.4], [29, 12.4]], 'sw-puente'],
     ['f3', 'sw-puente', [[16.4, 12.4], [16.4, 11.3]], 'sw-mastil'],
-    ['f4', 'sw-mastil', [[2.2, 11.3], [2.2, 7.2]], 'sw-hangar'],
+    ['f4', 'sw-mastil', [[3.6, 11.3], [3.6, 7.2]], 'sw-hangar'],
     ['f5', 'sw-hangar', [], 'nucleo-popa'],
     ['f6', 'nucleo-popa', [[-37.6, 5.5], [-37.6, 2.7]], 'sw-maq-popa'],
     ['f7', 'sw-maq-popa', [[-24.4, 2.7], [-24.4, 3.5]], 'sw-central'],

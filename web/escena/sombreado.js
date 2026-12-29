@@ -6,6 +6,10 @@ import * as THREE from 'three';
 THREE.ShaderChunk.tonemapping_pars_fragment = THREE.ShaderChunk.tonemapping_pars_fragment.replace(/vec3 CustomToneMapping\( vec3 color \) \{ return color; \}/, /* glsl */`
   vec3 CustomToneMapping(vec3 color){ vec3 c = pow(AgXToneMapping(color), vec3(1.32))*1.16; float l = dot(c, vec3(.2126,.7152,.0722)); return clamp(mix(vec3(l), c, 1.34), 0., 1.); }`);
 
+// El corte del casco se comprueba dentro de lo que de verdad se ve de cada triángulo. Si no, al suavizar los bordes,
+// lo que está casi de canto se saltaba el plano y salpicaba de puntos blancos el perfil rojo.
+for (const k of ['clipping_planes_pars_vertex', 'clipping_planes_pars_fragment']) THREE.ShaderChunk[k] = THREE.ShaderChunk[k].replace('varying vec3 vClipPosition', 'centroid varying vec3 vClipPosition');
+
 export const BLOQUE = { x: 98, z: 33, fondo: -11 };
 
 // Un solo objeto para todos los materiales: se cambia aquí y se enteran todos.

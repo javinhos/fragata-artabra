@@ -163,12 +163,20 @@ export class Pintura extends THREE.MeshStandardMaterial {
     for (const k of ['uChapa', 'uGrano', 'uCubierta', 'uMancha', 'uFrente', 'uTurbio', 'uAguaLuz', 'uAguaCol', 'uT', 'uPx', 'uNoche', 'uFaro', 'uFaroCol', 'uLocales', 'uLampara']) s.uniforms[k] = U[k];
     s.uniforms.uSuma = this.suma;
     const D = Object.keys(this.marcas).map(k => `#define ${k}\n`).join('') + `#define DETALLE ${OPCIONES.detalle}\n`;
-    s.vertexShader = D + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE).replace('#include <project_vertex>', /* glsl */`
+    s.vertexShader = D + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE).replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+      #ifdef PAREJA // la misma luz en todo el cabo: con la de cada cara, uno de un píxel alternaría puntos claros y oscuros
+        objectNormal = vec3(.35, .2, .9);
+      #endif`).replace('#include <project_vertex>', /* glsl */`
+      #ifdef PAREJA
+        #define ENGORDE .3
+      #else
+        #define ENGORDE .45
+      #endif
       #ifdef MENUDO // cables, barandillas y escalas: nunca más finos que un píxel, para que de lejos no se rompan en puntos
         #ifdef USE_INSTANCING
-          transformed += normal*uPx*.45*max(0., -(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).z);
+          transformed += normal*uPx*ENGORDE*max(0., -(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).z);
         #else
-          transformed += normal*uPx*.45*max(0., -(modelViewMatrix*vec4(transformed,1.)).z);
+          transformed += normal*uPx*ENGORDE*max(0., -(modelViewMatrix*vec4(transformed,1.)).z);
         #endif
       #endif
       #include <project_vertex>

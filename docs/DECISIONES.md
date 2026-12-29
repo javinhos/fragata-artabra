@@ -90,24 +90,32 @@
 
 **En calidad baja, las luces de noche se suman aparte.** Sin efectos de imagen, los halos se oscurecían y el buque parecía apagado en el móvil. Ahora se ven, aunque los faroles siguen sin alumbrar la chapa: eso solo pasa en la alta.
 
+**Cada luz de navegación se ve solo desde su lado.** La verde, por estribor; la roja, por babor; la del palo, por delante, y la de popa, por detrás. Es así en los barcos de verdad: por los colores se sabe hacia dónde va el otro. Antes los halos se veían desde cualquier sitio, también a través del casco.
+
+**La noche no tiene línea de horizonte.** El bloque de mar está en una sala, no en el océano. El cielo se funde poco a poco con el suelo, y la peana deja una sombra más oscura que el fondo. Con un corte seco salía una banda negra detrás del buque.
+
+**El perfil rojo se dibuja un pelo por delante de lo que remarca.** Los dos ocupan el mismo plano, y la gráfica dudaba entre uno y otro: de ahí salían puntos blancos.
+
+**La espera de los sombreadores tiene un tope de cinco segundos.** Si la gráfica está muy ocupada, la web arranca igual y termina de prepararlos sobre la marcha. Sin ese tope, al abrir muchas páginas a la vez alguna se quedaba en la pantalla de carga.
+
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 
-| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) | Fase 4 | Fase 5 | Fase 6 |
-|---|---|---|---|---|---|---|
-| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 | 7 | 7,5 | 7,5 |
-| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 | 8 | 8 | 8 |
-| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 | 8 | 8 | 8 |
-| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 | 7,5 |
-| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 | 7,5 | 7,5 | 7,5 |
-| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 | 7,5 |
-| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 | 8 | 8 | 8 |
-| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 | 8 | 8 | 8 |
-| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 | 8 | 8,5 | 8,5 |
-| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 | 8 | 8 | 8 |
-| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 | 7 | 7,5 | 7,5 |
-| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 | 5,5 | 5,5 | 7 · 7,5 |
-| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 | 6,5 | 7 | 7,5 |
-| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** | **7,4** | **7,6** | **7,8** |
+| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) | Fase 4 | Fase 5 | Fase 6 | Final |
+|---|---|---|---|---|---|---|---|
+| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 | 7 | 7,5 | 7,5 | 7,5 |
+| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 | 8 | 8 | 8 | 8 |
+| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 | 8 | 8 | 8 | 8 |
+| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 | 7,5 | 7 |
+| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 | 7,5 | 7,5 | 7,5 | 7,5 |
+| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 | 7,5 | 7,5 | 7,5 | 7,5 |
+| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 | 8 | 8 | 8 | 8 |
+| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 | 8 | 8 | 8 | 8 |
+| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 | 8 | 8,5 | 8,5 | 8,5 |
+| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 | 8 | 8 | 8 | 8 |
+| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 | 7 | 7,5 | 7,5 | 7 |
+| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 | 5,5 | 5,5 | 7 · 7,5 | 7,5 |
+| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 | 6,5 | 7 | 7,5 | 7 |
+| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** | **7,4** | **7,6** | **7,8** | **7,7** |
 
 En la fase 1 casi ninguna vista llega a 7, y el motivo es el mismo en todas: lo que falta es forma, no pintura. El ancla no tiene escobén, las puertas son rectángulos y el helicóptero son elipsoides. Son las fases 2, 3 y 4.
 
@@ -119,4 +127,15 @@ La fase 4 casi no mueve las notas porque sus piezas ya se habían puntuado en la
 
 En la fase 5 solo queda el interior por debajo de 7, que es justo la fase siguiente. Después de la ronda se arreglaron sus tres primeros puntos: la ola de proa, la espuma de los costados y la estela, y la peana con el suelo de noche. También se quitaron una banda oscura delante de la proa, el reflejo rojizo de la obra viva y los puntos blancos que se veían bajo el agua, y las hélices ya dejan burbujas. Esos cambios los puntúa la ronda de la fase 6.
 
-En la fase 6 se puntuaron todas las vistas una vez y el interior, dos. Con las otras doce ya por encima de 7, la segunda ronda fue solo para él. Después de esa ronda se arregló la luz plana de las salas altas y la cuña de sol del hangar: su forro usaba la pintura de fuera. Quedan sin resolver unas marcas claras, de pocos píxeles, en el perfil rojo de la quilla y debajo de él.
+En la fase 6 se puntuaron todas las vistas una vez y el interior, dos. Con las otras doce ya por encima de 7, la segunda ronda fue solo para él. Después de esa ronda se arregló la luz plana de las salas altas y la cuña de sol del hangar: su forro usaba la pintura de fuera. Quedaron para la revisión final unas marcas claras, de pocos píxeles, en el perfil rojo de la quilla y debajo de él.
+
+La revisión final puntúa todas las vistas una vez y ninguna baja de 7. La media queda una décima por debajo de la fase 6: ancla, helices y noche pierden medio punto cada una por los fallos que se cuentan aquí debajo. Las notas son de antes de los últimos arreglos, y no se ha hecho otra ronda para subirlas. Después se corrigieron estos fallos:
+
+- La banda negra del horizonte y las franjas del suelo, de noche.
+- Los halos de las luces de navegación, que se veían desde el lado contrario o cortados por la cubierta.
+- La espuma de la proa, con picos, y el mar que la tapaba a trozos.
+- Las drizas, que se veían a puntos, y la sombra hueca de los hongos de ventilación.
+- Los puntos blancos del perfil rojo, que quedaban pendientes de la fase 6.
+- Un tramo de fibra óptica que salía al aire libre, un tirante de la verga que no llegaba a la torre y una cuña blanca en la caja del ancla.
+
+Quedan sin arreglar, por pequeños: una mota de luz en la sombra del alerón del puente, la línea blanca discontinua en el borde del bloque de agua y un tono rojizo muy leve en el agua junto a la proa. Tampoco se ha resuelto que el gris sea muy uniforme en las superficies grandes, que los marineros parezcan muñecos de cerca ni que la espuma se vea plana desde debajo del agua. La vista general está en 343.480 triángulos de 350.000, así que no cabe más detalle por fuera sin quitar otro.

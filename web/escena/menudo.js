@@ -49,7 +49,7 @@ function escotilla(p) { // el molde está de pie: se siembra tumbado, con Z haci
   for (const x of [-0.3, 0.3]) { p.caja('grisClaro', [0.05, 0.9, 0.03], [x, 0, 0.36], S); p.cil('gris', 0.035, 0.22, [x, -0.59, 0.33], 'x', { seg: 8, ...S }); }
   volante(p, 0.17, [0, 0.05, 0.46], 'oscuro'); for (const [x, y] of [[-0.5, 0.2], [0.5, 0.2], [0, 0.52]]) p.caja('oscuro', [0.09, 0.09, 0.1], [x, y, 0.32], S);
 }
-function seta(p) { p.torno('gris', [[0.24, 0], [0.24, 0.05], [0.16, 0.08], [0.16, 0.52]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('gris', [[0.3, 0.5], [0.34, 0.54], [0.33, 0.66], [0.2, 0.75], [0, 0.77]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('negro', [[0.3, 0.51], [0, 0.51]], [0, 0, 0], 'y', { seg: 14, ...S }); } // cerrada por abajo, o la sombra saldría hueca
+function seta(p) { p.torno('gris', [[0.24, 0], [0.24, 0.05], [0.16, 0.08], [0.16, 0.52]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('gris', [[0.3, 0.5], [0.34, 0.54], [0.33, 0.66], [0.2, 0.75], [0, 0.77]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('negro', [[0, 0.51], [0.3, 0.51]], [0, 0, 0], 'y', { seg: 14, ...S }); } // cerrada por abajo, o la sombra saldría hueca
 function rejilla(p) { p.mas('gris', chapa(0.86, 0.62, 0.05, 0.09, 0.012, [0.72, 0.48, 0.02]), S); p.caja('lamasFinas', [0.72, 0.48, 0.02], [0, 0, 0.025], { ao: 0.85, bisel: 0, ...S }); }
 // Cuadro eléctrico: los cables suben y entran en la pared por su pasamuros
 function cajetin(p) { p.mas('gris', chapa(0.42, 0.56, 0.04, 0.17, 0.015), S); p.caja('grisClaro', [0.34, 0.47, 0.015], [0, 0, 0.18], S); p.caja('oscuro', [0.05, 0.1, 0.03], [0.13, 0, 0.19], S); for (const x of [-0.1, 0.08]) p.cil('gris', 0.022, 0.86, [x, 0.7, 0.07], 'y', { seg: 6, ...S }); p.caja('gris', [0.34, 0.16, 0.13], [-0.01, 1.18, 0.06], S); p.caja('blanco', [0.16, 0.05, 0.01], [0, 0.17, 0.19], S); }
@@ -209,7 +209,6 @@ export function crearMenudo(P) {
 
   for (const p of [casco, hangar, puente, mastil, vuelo, chimenea]) { const q = engordar(p.fin()); for (const o of q.children) o.userData.sinBordes = o.userData.menudo = true; g['menudo-' + p.id] = q; }
   if (fino) { const d = engordar(drizas.fin()); for (const o of d.children) {
-    o.castShadow = false; o.userData.sinBordes = true; // luz pareja: con la de cada cara del tubo, un cabo de un píxel alternaría puntos claros y oscuros
-    const n = o.geometry.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0.35, 0.2, 0.9); } g['menudo-drizas'] = d; }
+    o.castShadow = false; o.userData.sinBordes = true; o.material.marcas.PAREJA = 1; } g['menudo-drizas'] = d; }
   return { grupos: g, luces, faros };
 }

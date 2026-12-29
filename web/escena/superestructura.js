@@ -121,7 +121,7 @@ export function crearSuperestructura(P) {
   porton(e, marcoEn(enEspejo, 1, -2, 2.15, 0.01), 3.0, 2.0, { lamas: 6, marco: 0.18, o: C });
   for (const h of HUECOS) for (const s of [1, -1]) {
     const fn = h.cara === 'costado' ? enCostado(s) : enEspejo, sg = h.cara === 'costado' ? s : 1, a = h.cara === 'costado' ? h.a : h.a * s, q = nicho(fn, sg, { ...h, a });
-    e.mas('gris', q.paredes, { ...C, silueta: null, ao: 0.62, relieve: 0 }); e.mas('gris', q.fondo, { ...C, silueta: null, ao: 0.4, relieve: 0 }); if (!h.rodillos) e.mas('interior', q.reves, { ...C, silueta: null, relieve: 0 });
+    e.mas('gris', q.paredes, { ...C, silueta: null, ao: 0.62, relieve: 0 }); e.mas('gris', q.fondo, { ...C, silueta: null, ao: 0.4, relieve: 0 }); if (!h.rodillos) fo.mas('interior', q.reves, { ...C, silueta: null, relieve: 0 });
     e.mas('gris', cordon(q.borde, 0, { pletina: [h.labio, 0.07], cerrado: true, arriba: q.normal }), { ...C, silueta: null, relieve: 0 });
     if (h.rodillos) for (const k of [-0.62, 0.62]) e.cil('acero', 0.07, h.ay * 1.8, [k * h.ax, 0, -0.16], 'y', { marco: marcoEn(fn, sg, a, h.y), seg: 10, ...C, silueta: null });
   }
@@ -160,7 +160,7 @@ export function crearSuperestructura(P) {
   for (const [y, l, r] of [[29.3, 2.5, 0.075], [31, 1.4, 0.055]]) { m.tubo('grisClaro', [[11, y, -l], [11, y, l]], r, { seg: 8 }); m.tubo('grisClaro', [[11, y - 0.75, 0], [11, y, l * 0.62]], r * 0.6, { seg: 6 }); m.tubo('grisClaro', [[11, y - 0.75, 0], [11, y, -l * 0.62]], r * 0.6, { seg: 6 }); }
   // Vergas: brazos para las antenas que tienen que ver el horizonte
   m.dosBandas(s => {
-    m.tubo('grisClaro', [[11, 24.5, s * 3.1], [11, 24.85, s * 6.0]], 0.1, { seg: 8 }); m.tubo('grisClaro', [[9.4, 24.5, s * 3.1], [11, 24.8, s * 5.6]], 0.055, { seg: 6 }); m.tubo('grisClaro', [[12.6, 24.5, s * 3.1], [11, 24.8, s * 5.6]], 0.055, { seg: 6 }); m.tubo('grisClaro', [[11, 23.0, s * 2.75], [11, 24.75, s * 5.0]], 0.055, { seg: 6 });
+    m.tubo('grisClaro', [[11, 24.5, s * 3.1], [11, 24.85, s * 6.0]], 0.1, { seg: 8 }); m.tubo('grisClaro', [[9.4, 24.5, s * 3.1], [11, 24.8, s * 5.6]], 0.055, { seg: 6 }); m.tubo('grisClaro', [[12.6, 24.5, s * 3.1], [11, 24.8, s * 5.6]], 0.055, { seg: 6 }); m.tubo('grisClaro', [[11, 22.8, s * 2.5], [11, 24.75, s * 5.0]], 0.055, { seg: 6 });
     m.cil('blanco', 0.16, 0.42, [11, 25.13, s * 5.9], 'y', { seg: 14 }); m.cil('grisClaro', 0.035, 1.5, [11, 25.5, s * 4.7], 'y', { seg: 6 }); m.cil('blanco', 0.11, 0.6, [11, 25.1, s * 4.0], 'y', { seg: 12 });
   });
   g.mastil = m.fin();
