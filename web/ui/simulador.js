@@ -18,11 +18,14 @@ export function crearSimulador(app) {
   const riel = h('div'), zonaInst = $('instrumentos'), refs = {};
 
   // ── Órdenes ──
-  const mandar = (tipo, datos) => { const r = sim.orden(tipo, datos); if (!r.ok) avisar(r.motivo); refrescar(true); return r.ok; };
+  const mandar = (tipo, datos) => { if (final) { avisar('La partida ha terminado. Repítela o elige otra.'); return false; } const r = sim.orden(tipo, datos); if (!r.ok) avisar(r.motivo); else if (pausa && (tipo === 'averiar' || tipo === 'arreglar')) sim.paso(1); refrescar(true); return r.ok; };
+  // Mientras se pulsa un botón o se arrastra un mando no se repinta: el elemento desaparecería bajo el dedo.
+  let pulsado = false; for (const z of ['panel', 'riel']) $(z).addEventListener('pointerdown', () => { pulsado = true; });
+  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => setTimeout(() => { pulsado = false; }, 80), true);
 
   function cargar(id, { resolver = false } = {}) {
     esc = ESCENARIO[id]; sim = new Simulacion(); sim.cargarEscenario(esc); resto = 0; final = null; plan = resolver ? [...(esc.solucion ?? [])] : null; pausa = false; firma = firmaMandos = '';
-    app.elegida = null; app.exp.elegir(null); zonaInst.hidden = false; app.margen(); app.efectos.poner(sim.estado); app.cerrarRiel();
+    app.elegida = null; app.exp.elegir(null); app.exp.pasar(null); app.marcarHash(null); zonaInst.hidden = false; app.margen(); app.efectos.poner(sim.estado); app.cerrarRiel();
     if (app.mundo.vistaActual !== 'interior' || app.mundo.corteMeta !== 1) app.vista('interior');
     refrescar(true);
   }
@@ -36,7 +39,7 @@ export function crearSimulador(app) {
         resto -= 1;
         while (plan?.length && plan[0].t <= sim.estado.tiempo) { const o = plan.shift(), r = sim.orden(o.orden, o.datos); if (!r.ok) avisar(r.motivo); }
         sim.paso(1);
-        const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; break; }
+        const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; if (app.elegida) app.elegir(null); break; }
       }
     }
     if (++veces % 12 === 0) refrescar();
@@ -46,8 +49,9 @@ export function crearSimulador(app) {
     if (!sim || app.modoActual !== 'simular') return;
     const e = sim.estado; app.exp.estados = e.servicios;
     const f1 = JSON.stringify([e.servicios, app.elegida]); if (f1 !== refrescar.antes || forzar) { refrescar.antes = f1; app.exp.pintar(); }
-    instrumentos(); pintarRiel(forzar); if (!app.elegida) panelSituacion(forzar); else if (forzar || refrescar.pieza !== e.servicios[app.elegida] + e.motivos[app.elegida]) { refrescar.pieza = e.servicios[app.elegida] + e.motivos[app.elegida]; poner($('panel'), fichaEstado(app.elegida)); }
-    app.marcas.poner(marcas());
+    instrumentos(); app.marcas.poner(marcas()); if (pulsado && !forzar) return; pintarRiel(forzar); if (!app.elegida) { panelSituacion(forzar); return; }
+    const id = app.elegida, clave = JSON.stringify([id, e.motivos[id], [id, ...fuentesDe(id), ...dependientesDe(id)].map(x => e.servicios[x])]);
+    if (forzar || refrescar.pieza !== clave) { refrescar.pieza = clave; const P = $('panel'), i = [...P.querySelectorAll('button')].indexOf(document.activeElement); poner(P, fichaEstado(id)); if (i >= 0) P.querySelectorAll('button')[i]?.focus({ preventScroll: true }); }
   }
 
   // ── Barra izquierda ──
@@ -115,8 +119,9 @@ export function crearSimulador(app) {
     for (const [id, c] of Object.entries(e.flotacion.comps)) {
       if (c.brecha <= 0 && c.agua < 15) continue;
       const l = localDeComp(id), n = yendo('taponar', l);
-      r.push({ id: 'a' + id, grave: c.brecha > 0.01, t: `Agua: compartimento ${id}`, v: `${num(c.agua * 1.025)} t`, s: c.brecha > 0.01 ? `Entran ${num(Math.max(0, Math.round(c.entra / 10) * 10))} toneladas por hora.${n ? ` ${n === 1 ? 'Un equipo asignado' : n + ' equipos asignados'}.` : ''}` : c.sale > 0 ? 'Taponada. Se está achicando.' : 'Taponada. Las bombas no achican.', b: c.brecha > 0 ? [enviar('taponar', l, null, n ? 'Enviar otro equipo' : 'Taponar')] : [], ver: l });
+      r.push({ id: 'a' + id, grave: c.brecha > 0.01, t: `Agua: compartimento ${id}`, v: `${num(c.agua * 1.025)} t`, s: c.brecha > 0.01 ? `Entran ${num(Math.max(0, Math.round(c.entra / 10) * 10))} toneladas por hora.${n ? ` ${n === 1 ? 'Un equipo asignado' : n + ' equipos asignados'}.` : ''}` : c.sale > 0 ? 'Taponada. Se está achicando.' : 'Taponada. Las bombas no achican.', b: c.brecha > 0 || c.sale === 0 || n ? [enviar('taponar', l, null, n ? 'Enviar otro equipo' : c.brecha > 0 ? 'Taponar' : 'Achicar con bomba portátil')] : [], ver: l });
     }
+    if (e.flotacion.puertas === 'abiertas') r.push({ id: 'puertas', grave: e.flotacion.aguaTotal > 1, t: 'Puertas estancas abiertas', v: '', s: 'Si entra agua, pasará de un compartimento a otro.', b: [{ txt: 'Cerrar las puertas', fn: () => mandar('puertas', { valor: 'cerradas' }) }], pieza: 'mamparos' });
     const el = e.electrica, parados = Object.keys(el.generadores).filter(id => el.generadores[id].estado === 'parado'), arrancando = Object.values(el.generadores).some(g => g.estado === 'arrancando');
     const muertos = ['proa', 'popa'].filter(c => !el.vivo[c] && !e.danos['cuadro-' + c]), cortadas = Object.keys(el.cortadas).length;
     if (muertos.length || cortadas) {
@@ -141,19 +146,19 @@ export function crearSimulador(app) {
 
   function panelSituacion(forzar) {
     const e = sim.estado, ps = problemas(), P = $('panel');
-    const nueva = JSON.stringify([final, plan?.length != null, ps.map(p => [p.id, p.s, p.t, p.b.map(b => [b.txt, b.dis])]), e.equipos.map(q => [q.estado, q.tarea]), e.sucesos.length]);
+    const nueva = JSON.stringify([final, plan?.length != null, ps.map(p => [p.id, p.s, p.t, p.b.map(b => [b.txt, b.dis])]), e.equipos.map(q => [q.estado, q.tarea]), e.sucesos.length, e.sucesos.at(-1)]);
     for (const p of ps) { const v = P.querySelector(`[data-v="${p.id}"]`); if (v && v.textContent !== p.v) v.textContent = p.v; }
-    if (nueva === firma && !forzar) return; firma = nueva;
+    if (nueva === firma && !forzar) return; const otra = firma === ''; firma = nueva;
     const act = document.activeElement?.dataset?.k, desliz = P.scrollTop;
     const TAREA = { fuego: 'fuego en', taponar: 'taponando en', reparar: 'reparando en', limpiar: 'limpiando la red en' };
     poner(P,
       final ? tarjetaFinal() : [
         h('h2', {}, esc.nombre), h('p', { class: 'entrada' }, esc.meta),
         plan && h('p', { class: 'estado tocado' }, 'Se está resolviendo solo. Fíjate en el diario.'),
-        !plan && esc.pista && h('details', { open: P.querySelector('details')?.open && firma ? true : null }, h('summary', {}, 'Dame una pista'), h('p', {}, esc.pista))],
+        !plan && esc.pista && h('details', { open: !otra && P.querySelector('details')?.open ? true : null }, h('summary', {}, 'Dame una pista'), h('p', {}, esc.pista))],
       h('section', {}, h('h3', {}, ps.length ? 'Lo que hay que atender' : 'Todo en orden'),
         ps.length ? h('div', { class: 'problemas' }, ps.map(p => h('div', { class: 'problema' + (p.grave ? ' grave' : '') }, h('h3', {}, p.t, h('span', { 'data-v': p.id }, p.v)), h('p', {}, p.s),
-          h('div', { class: 'botones' }, p.b.map((b, i) => h('button', { class: 'boton', 'data-k': p.id + i, disabled: b.dis, title: b.dis ? 'No queda ningún equipo libre' : null, onclick: b.fn }, b.txt)), p.pieza && h('button', { class: 'boton dos', 'data-k': p.id + 'v', onclick: () => app.elegir(p.pieza) }, 'Qué es'), p.ver && h('button', { class: 'boton dos', 'data-k': p.id + 'z', onclick: () => irA(p.ver) }, 'Ir allí')))))
+          h('div', { class: 'botones' }, p.b.map((b, i) => h('button', { class: 'boton', 'data-k': p.id + i, disabled: b.dis || !!final, title: b.dis ? 'No queda ningún equipo libre' : null, onclick: b.fn }, b.txt)), p.pieza && h('button', { class: 'boton dos', 'data-k': p.id + 'v', onclick: () => app.elegir(p.pieza) }, 'Qué es'), p.ver && h('button', { class: 'boton dos', 'data-k': p.id + 'z', onclick: () => irA(p.ver) }, 'Ir allí')))))
           : h('p', { class: 'tranquilo' }, esc.id === 'calma' ? 'Toca una pieza del buque y averíala: verás en rojo lo que deja de funcionar y en amarillo lo que sigue a medias.' : 'De momento no pasa nada. No tardará.')),
       !final && h('div', { class: 'botones' }, !plan && esc.solucion && h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { resolver: true }) }, 'Ver cómo se resuelve'), h('button', { class: 'boton dos', onclick: () => cargar(esc.id) }, 'Empezar de nuevo')),
       h('section', {}, h('h3', {}, 'Equipos de reparaciones'), h('div', { class: 'equipos' }, e.equipos.map(q => h('div', {}, q.nombre, q.tarea ? h('span', {}, `${q.estado === 'en camino' ? 'de camino a' : TAREA[q.tarea.tipo]} ${minuscula(LOCAL[q.tarea.local].nombre)} `, h('button', { 'data-k': 'q' + q.id, onclick: () => mandar('retirar', { equipo: q.id }) }, 'Retirar')) : h('span', {}, 'libre'))))),
@@ -208,8 +213,8 @@ export function crearSimulador(app) {
   return {
     entrar() { zonaInst.hidden = !sim; app.margen(); if (sim) { app.efectos.poner(sim.estado); refrescar(true); } else { pintarRiel(true); poner($('panel'), presentacion()); } poner($('riel'), riel); },
     salir() { zonaInst.hidden = true; app.margen(); app.efectos.poner(null); app.exp.estados = null; app.marcas.poner([]); app.exp.pintar(); },
-    elegir(id) { if (!sim) { if (id) cargar('calma'); else { poner($('panel'), presentacion()); return; } } if (id) { poner($('panel'), fichaEstado(id)); $('panel').scrollTop = 0; } else firma = ''; refrescar(true); },
-    averiar(id) { if (!sim || esc.id !== 'calma') cargar('calma'); sim.orden('averiar', { id }); },
+    elegir(id) { if (!sim) { if (id) cargar('calma'); else { poner($('panel'), presentacion()); return; } } if (id) { $('panel').scrollTop = 0; poner($('panel'), fichaEstado(id)); $('panel').scrollTop = 0; } else firma = ''; refrescar(true); },
+    averiar(id) { if (!sim || esc.id !== 'calma' || final) cargar('calma'); pausa = false; sim.orden('averiar', { id }); },
     cargar, get sim() { return sim; }, alternarPausa() { if (sim && !final) { pausa = !pausa; instrumentos(); } },
   };
 }

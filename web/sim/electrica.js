@@ -52,10 +52,12 @@ export function pasoElectrica(sim, dt) {
   const automatico = sim.estado.automatico && sim.estado.servicios['central-plataforma'] !== 'caido';
 
   // 1. Generadores
+  const falta = faltaA(sim);
   for (const g of GENERADORES) {
     const s = e.generadores[g.id];
     if (danada(g.id)) { s.estado = 'averiado'; s.t = 0; continue; }
     if (s.estado === 'averiado') s.estado = 'parado';
+    if (falta && s.estado !== 'parado') { s.estado = 'parado'; s.t = 0; sim.avisar('mal', `${nombreGen(g.id)} se para. ${falta}`, g.id); }
     if (s.estado === 'arrancando' && (s.t += dt) >= E.arranque) {
       s.estado = 'en-linea'; s.t = 0;
       sim.avisar('bien', `${nombreGen(g.id)} en línea.`, g.id);
@@ -133,10 +135,10 @@ export function pasoElectrica(sim, dt) {
 
   let conMargen = true;
   for (const i of islas) {
-    if (i.capacidad <= 0) continue;
+    if (i.capacidad <= 0) { if (automatico) arrancarOtro(sim, i.cuadros); continue; }
     const parte = islas.length === 1 ? 1 : 0.5;
     const quiere = i.fija + i.cortada + pedidoMotores * parte;
-    if (quiere > i.capacidad * E.umbralArranqueAuto) {
+    if (quiere > i.capacidad * E.umbralArranqueAuto || (i.cortada && i.fija + i.cortada > i.capacidad * E.umbralReconexion)) {
       conMargen = conMargen && i.fija < i.capacidad * E.umbralReconexion;
       if (automatico) arrancarOtro(sim, i.cuadros);
     }
@@ -176,6 +178,7 @@ export function pasoElectrica(sim, dt) {
 
 export function arrancarOtro(sim, cuadros) {
   const g = sim.estado.electrica.generadores;
+  if (faltaA(sim)) return false;
   if (GENERADORES.some(x => cuadros.includes(x.cuadro) && g[x.id].estado === 'arrancando')) return false;
   const libre = GENERADORES.find(x => cuadros.includes(x.cuadro) && g[x.id].estado === 'parado' && !sim.estado.danos['cuadro-' + x.cuadro]);
   if (!libre) return false;
@@ -184,6 +187,8 @@ export function arrancarOtro(sim, cuadros) {
   return true;
 }
 
+// Sin gasóleo o sin salida de humos no funciona ningún diésel.
+export const faltaA = sim => sim.estado.danos.combustible || sim.estado.propulsion.combustible <= 0 ? 'No le llega combustible.' : sim.estado.danos.chimenea ? 'No puede soltar el humo.' : null;
 const nombreGen = id => 'Generador ' + id.slice(-1);
 const suma = (a, k) => a.reduce((s, x) => s + x[k], 0);
 export const lista = a => a.length <= 3 ? a.join(', ').toLowerCase() : `${a.slice(0, 3).join(', ').toLowerCase()} y ${a.length - 3} más`;

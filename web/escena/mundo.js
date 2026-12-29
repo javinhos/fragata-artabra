@@ -70,7 +70,7 @@ export class Mundo {
     this.sol.color.set(t.sol); this.sol.intensity = t.solI; this.hemis.color.set(t.cielo); this.hemis.groundColor.set(t.sueloH); this.hemisBase = t.cieloI; this.frenteBase = t.frente;
     const u = this.mar.u; u.uSomero.value.set(t.somero); u.uHondo.value.set(t.hondo); u.uCielo.value.set(t.cielo); u.uEspuma.value.set(t.espuma);
     this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo;
-    this.escena.environment?.dispose?.(); this.escena.environment = this.crearEntorno(t); this.escena.environmentIntensity = t.env;
+    this.entorno?.dispose(); this.entorno = this.crearEntorno(t); this.escena.environment = this.entorno.texture; this.escena.environmentIntensity = t.env;
     // De noche se encienden las luces de navegación y los portillos.
     const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
@@ -96,7 +96,7 @@ export class Mundo {
     e.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: new THREE.Color(t.cielo).multiplyScalar(0.75) })));
     const suelo = new THREE.Mesh(new THREE.CircleGeometry(49, 24), new THREE.MeshBasicMaterial({ color: t.hondo })); suelo.rotation.x = -Math.PI / 2; suelo.position.y = -3; e.add(suelo);
     luz('#ffffff', 4, 26, 10, [10, 30, 22]); luz('#ffffff', 2, 12, 18, [-34, 12, 10]); luz('#dfeef0', 1.6, 20, 12, [30, 10, -26]);
-    const tex = pm.fromScene(e, 0.03).texture; pm.dispose(); return tex;
+    const rt = pm.fromScene(e, 0.03); pm.dispose(); e.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return rt;
   }
 
   medir() {

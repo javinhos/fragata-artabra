@@ -12,7 +12,7 @@ const total = MODULOS.reduce((a, m) => a + CODIGO[m.archivo].lineas, 0);
 export function crearVistaCodigo(app) {
   let mapa = null;
   const chips = ids => h('ul', { class: 'fichas' }, ids.map(id => h('li', {}, h('button', { color: color[id].color, onclick: () => app.elegir(id) }, MODULO[id].nombre))));
-  const encuadre = s => { const k = Math.max(0.9, 1.3 / app.mundo.camara.aspect); app.mundo.volar([10 * k, 158 * k, 132 * k], [0, 0, 2], s); };
+  const encuadre = s => { app.mundo.vistaActual = 'codigo'; const k = Math.max(0.9, 1.3 / app.mundo.camara.aspect); app.mundo.volar([10 * k, 158 * k, 132 * k], [0, 0, 2], s); };
 
   function riel() {
     poner($('riel'), Object.entries(CAPAS).map(([id, c]) => { const s = MODULOS.filter(m => m.capa === id); return h('div', { class: 'sistema' }, h('button', { onclick: () => { app.exp.filtro = app.exp.filtro === id ? null : id; app.exp.pintar(); } }, h('i', { color: c.color }), h('span', {}, c.nombre), h('span', {}, s.length)), h('ul', {}, s.map(m => h('li', {}, h('button', { 'aria-current': app.elegida === m.id ? 'true' : null, onclick: () => app.elegir(m.id) }, m.nombre))))); }));

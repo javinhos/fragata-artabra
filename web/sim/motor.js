@@ -13,7 +13,7 @@ import { PIEZAS, PIEZA } from '../datos/piezas.js';
 import { LOCAL, LOCALES, CUBIERTAS } from '../datos/locales.js';
 import { P } from './parametros.js';
 import { crearAzar } from './azar.js';
-import { crearElectrica, pasoElectrica, arrancarOtro, GENERADORES } from './electrica.js';
+import { crearElectrica, pasoElectrica, arrancarOtro, faltaA, GENERADORES } from './electrica.js';
 import { crearPropulsion, pedirPotencia, pasoPropulsion, VELOCIDAD_MAXIMA } from './propulsion.js';
 import { crearFlotacion, pasoFlotacion, abrirBrecha } from './flotabilidad.js';
 import { crearFuego, pasoFuego, prender, CON_CO2 } from './incendio.js';
@@ -120,8 +120,8 @@ export class Simulacion {
       if (tipo === 'fuego' && !e.fuego[local].arde) this.liberar(q);
       if (tipo === 'taponar') {
         const c = e.flotacion.comps[LOCAL[local].comp];
-        if (c.brecha === 0) this.liberar(q);
-        else if (c.brecha > 0.005 && (c.tapon = (c.tapon ?? 0) + dt) >= P.equipos.taponar) {
+        if (c.brecha === 0) { if (c.agua < 2) this.liberar(q); }
+        else if ((c.brecha > 0.005 || !c.taponado) && (c.tapon = (c.tapon ?? 0) + dt) >= P.equipos.taponar) {
           c.brecha *= 1 - P.equipos.eficaciaTapon; c.taponado = true; c.tapon = 0;
           this.avisar('bien', `Vía de agua taponada en ${LOCAL[local].nombre.toLowerCase()}. Entra ya muy poca.`, 'trozos', local);
         }
@@ -196,7 +196,7 @@ export class Simulacion {
     const e = this.estado, n = p.necesita, caido = motivo => ({ estado: 'caido', motivo });
     if (e.danos[p.id]) return caido(e.danos[p.id]);
     if (p.id.startsWith('generador-')) {
-      if (s.combustible === 'caido' || e.propulsion.combustible <= 0) return caido('No le llega combustible.');
+      const falta = faltaA(this); if (falta) return caido(falta);
       return { estado: 'bien', motivo: e.electrica.generadores[p.id].estado === 'parado' ? 'Parado y listo para arrancar.' : null };
     }
     if (p.id.startsWith('cuadro-')) return e.electrica.vivo[p.id.slice(7)] ? OK : caido('No recibe corriente de ningún generador.');
@@ -259,6 +259,7 @@ export class Simulacion {
         const s = g[a.id];
         if (s.estado === 'averiado') return no('Está averiado. Hay que repararlo antes.');
         if (s.estado !== 'parado') return no('Ya está en marcha.');
+        if (faltaA(this)) return no(faltaA(this));
         s.estado = 'arrancando'; s.t = 0; this.avisar('info', `Arrancando ${PIEZA[a.id].nombre.toLowerCase()}.`, a.id); return si;
       }
       case 'parar-generador': {
@@ -282,7 +283,8 @@ export class Simulacion {
         if (!CON_CO2.includes(a.local)) return no('Solo hay CO₂ en las cámaras de máquinas.');
         if (e.co2 <= 0) return no('No quedan descargas.');
         if (f.co2 !== 0) return no('Ya se ha ordenado.');
-        if (this.equiposEn(l => l.id === a.local).length) return no('Hay un equipo dentro. Retíralo antes: el CO₂ también asfixia a las personas.');
+        if (e.danos.co2) return no('El sistema de CO₂ está averiado.');
+        if (e.equipos.some(q => q.tarea?.local === a.local)) return no('Hay un equipo dentro o de camino. Retíralo antes: el CO₂ también asfixia a las personas.');
         e.co2--; f.co2 = P.fuego.avisoCo2; this.avisar('aviso', `Alarma de CO₂ en ${LOCAL[a.local].nombre.toLowerCase()}: evacuando, 30 segundos.`, 'co2', a.local); return si;
       }
       case 'enviar': {
@@ -291,10 +293,10 @@ export class Simulacion {
         const f = e.fuego[a.local];
         if (f && f.co2 !== 0 && LOCAL[a.local].tipo === 'maquinas' && a.tipo !== 'limpiar') {
           if (f.arde || f.co2 > 0) return no('El local está inundado de CO₂. Espera a que se apague.');
-          f.co2 = 0; // apagado: se ventila y se puede entrar
         }
         if (a.tipo === 'fuego' && !f.arde) return no('Ahí no hay fuego.');
-        if (a.tipo === 'taponar' && !(e.flotacion.comps[LOCAL[a.local].comp]?.brecha > 0)) return no('Ahí no hay ninguna vía de agua.');
+        const inundado = e.flotacion.comps[LOCAL[a.local].comp];
+        if (a.tipo === 'taponar' && !(inundado?.brecha > 0 || inundado?.agua > 2)) return no('Ahí no hay ninguna vía de agua.');
         if (a.tipo === 'reparar') {
           if (!e.danos[a.objetivo] && !(a.objetivo === 'anillo' && ENLACES.some(x => !e.red.enlaces[x.id]))) return no('No está averiado.');
           if (f?.arde) return no('Primero hay que apagar el fuego de ese local.');
@@ -302,6 +304,7 @@ export class Simulacion {
           const c = e.flotacion.comps[LOCAL[a.local].comp];
           if (c && c.nivel > LOCAL[a.local].y0 + 0.8) return no('El local está inundado. Primero hay que achicar.');
         }
+        if (f?.co2 === -1) f.co2 = 0; // apagado: se ventila y se puede entrar
         q.estado = 'en camino'; q.t = 0; q.tarea = { tipo: a.tipo, local: a.local, objetivo: a.objetivo ?? null };
         this.avisar('info', `${q.nombre} sale hacia ${LOCAL[a.local].nombre.toLowerCase()}.`, 'trozos', a.local); return si;
       }

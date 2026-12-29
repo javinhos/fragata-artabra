@@ -29,7 +29,8 @@ export function crearLista(app) {
     nodo: h('div', {}, campo, lista), pintar,
     marcar(id) { // abre el sistema de la pieza elegida, sin cambiar los colores del modelo
       const p = PIEZAS.find(x => x.id === id);
-      if (p && !busca && abierto !== p.sistema) { abierto = p.sistema; if (app.exp.filtro) { app.exp.filtro = null; app.exp.pintar(); } }
+      if (p && app.exp.filtro && app.exp.filtro !== p.sistema) { app.exp.filtro = null; app.exp.pintar(); }
+      if (p && !busca) abierto = p.sistema;
       pintar(); lista.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest' });
     },
     cerrar() { abierto = null; pintar(); },

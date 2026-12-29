@@ -61,6 +61,8 @@ export function pasoFlotacion(sim, dt) {
       const a = COMP[i], b = COMP[i + 1], ka = f.comps[a.id], kb = f.comps[b.id];
       const q = caudal(F.pasoPuertas, F.umbralPuertas, ka.nivel, kb.nivel); // de a hacia b
       const v = Math.max(-kb.agua / 2, Math.min(ka.agua / 2, q * dt));
+      if (v > 0 && kb.agua < 1 && !kb.brecha) kb.lado = ka.lado; // el agua que pasa sigue cargando hacia el mismo costado
+      if (v < 0 && ka.agua < 1 && !ka.brecha) ka.lado = kb.lado;
       meter(kb, b, v); meter(ka, a, -v);
     }
   }

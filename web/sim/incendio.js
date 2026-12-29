@@ -56,6 +56,7 @@ export function pasoFuego(sim, dt) {
       if (f.niebla && hayAgua) k += F.kNiebla;
       if (equipos && hayPresion) k += equipos * F.kEquipo;
       if (f.co2 === -1) k += F.kCo2;
+      if (l.comp && sim.estado.flotacion.comps[l.comp].nivel > l.y0 + (l.y1 - l.y0) * 0.6) k += 1 / 20; // bajo el agua no arde nada
       f.q = Math.max(0, f.q + (k > 0 ? -k * (f.q + 60) : crece) * dt);
       if (k > 0) f.t = Math.sqrt(f.q / alfa);   // si se deja de atacar, vuelve a crecer desde aquí
       if (l.comp) {

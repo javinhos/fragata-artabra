@@ -97,6 +97,7 @@ export function pasoRed(sim, dt) {
   const cortafuegos = r.segmentada && serv.cortafuegos !== 'caido';
   for (const [id, s] of Object.entries(r.segmentos)) {
     const N = SEGMENTOS[id].equipos;
+    if (cortafuegos && s.infectados < 0.5) s.infectados = 0;   // menos de medio equipo no es una infección
     if (s.infectados > 0 && !s.aislado) {
       s.infectados = Math.min(N, s.infectados + R.contagio * s.infectados * (1 - s.infectados / N) * dt);
       if (!cortafuegos) {
