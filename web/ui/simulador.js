@@ -45,7 +45,8 @@ export function crearSimulador(app) {
         while (plan?.length && plan[0].t <= sim.estado.tiempo) { const o = plan.shift(), r = sim.orden(o.orden, o.datos); if (!r.ok) avisar(r.motivo); }
         if (piloto && sim.estado.tiempo % 6 === 0) { const o = decidir(sim); if (o) sim.orden(...o); }
         sim.paso(1);
-        const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; anotar(); if (app.elegida) app.elegir(null); break; }
+        const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; anotar(); const t = sim.estado.tiempo; if (r === 'logrado') sim.avanzar(4); sim.estado.historia.push([sim.estado.tiempo, sim.estado.general * 100]); sim.estado.tiempo = t; // unos segundos más, para que se vea todo recuperado
+          if (app.elegida) app.elegir(null); break; }
       }
     }
     if (++veces % 12 === 0) refrescar();
@@ -172,7 +173,7 @@ export function crearSimulador(app) {
       h('section', {}, h('h3', {}, ps.length ? 'Lo que hay que atender' : 'Todo en orden'),
         ps.length ? h('div', { class: 'problemas' }, ps.map(p => h('div', { class: 'problema' + (p.grave ? ' grave' : '') }, h('h3', {}, p.t, h('span', { 'data-v': p.id }, p.v)), h('p', {}, p.s),
           h('div', { class: 'botones' }, p.b.map((b, i) => h('button', { class: 'boton', 'data-k': p.id + i, disabled: b.dis || !!final, title: b.dis ? 'No queda ningún equipo libre' : null, onclick: b.fn }, b.txt)), p.pieza && h('button', { class: 'boton dos', 'data-k': p.id + 'v', onclick: () => app.elegir(p.pieza) }, 'Qué es'), p.ver && h('button', { class: 'boton dos', 'data-k': p.id + 'z', onclick: () => irA(p.ver) }, 'Ir allí')))))
-          : h('p', { class: 'tranquilo' }, esc.id === 'calma' ? 'Toca una pieza del buque y averíala: verás en rojo lo que deja de funcionar y en amarillo lo que sigue a medias.' : 'De momento no pasa nada. No tardará.')),
+          : h('p', { class: 'tranquilo' }, esc.id === 'calma' ? 'Toca una pieza del buque y averíala: verás en rojo lo que deja de funcionar y en amarillo lo que sigue a medias.' : final ? 'No queda nada por atender.' : e.sucesos.some(s => s.tono === 'mal') ? 'Nada pendiente ahora mismo. Vigila el diario.' : 'De momento no pasa nada. No tardará.')),
       !final && h('div', { class: 'botones' }, !plan && !piloto && esc.objetivo && h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { resolver: true, misma: true }) }, 'Ver cómo se resuelve'), h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { misma: true }) }, 'Empezar de nuevo'), esc.azar && h('button', { class: 'boton dos', onclick: () => cargar(esc.id) }, 'Otra guardia distinta')),
       h('section', {}, h('h3', {}, 'Equipos de reparaciones'), h('div', { class: 'equipos' }, e.equipos.map(q => h('div', {}, h('b', {}, q.nombre), q.tarea ? h('span', {}, `${q.estado === 'en camino' ? 'de camino a' : TAREA[q.tarea.tipo]} ${minuscula(LOCAL[q.tarea.local].nombre)} `, h('button', { 'data-k': 'q' + q.id, onclick: () => mandar('retirar', { equipo: q.id }) }, 'Retirar')) : h('span', {}, 'libre'))))),
       h('section', {}, h('h3', {}, 'Diario'), e.sucesos.length ? h('ol', { class: 'diario' }, e.sucesos.slice(-40).reverse().map(s => h('li', {}, h('time', {}, reloj(s.t)), h('span', { class: s.tono }, s.texto)))) : h('p', {}, 'Todavía no hay nada apuntado.')));
@@ -191,11 +192,11 @@ export function crearSimulador(app) {
   // Cómo ha ido el estado general del buque a lo largo de la partida.
   function grafico(datos) {
     if (datos.length < 4) return null;
-    const W = 300, H = 84, fin = datos.at(-1)[0], x = t => t / fin * W, y = v => 6 + (100 - v) / 100 * (H - 12), S = 'http://www.w3.org/2000/svg';
+    const W = 300, H = 84, fin = Math.max(...datos.map(d => d[0])), x = t => t / fin * W, y = v => 6 + (100 - v) / 100 * (H - 12), S = 'http://www.w3.org/2000/svg';
     const s = document.createElementNS(S, 'svg'); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `Estado del buque: empezó al 100 %, bajó hasta el ${Math.round(Math.min(...datos.map(d => d[1])))} % y acabó al ${Math.round(datos.at(-1)[1])} %`);
     const p = 'M' + datos.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join('L');
     for (const [d, a] of [[`${p}L${W},${H}L0,${H}Z`, { fill: '#ffffff30' }], [p, { fill: 'none', stroke: '#fff', 'stroke-width': 2.5, 'vector-effect': 'non-scaling-stroke' }]]) { const q = document.createElementNS(S, 'path'); q.setAttribute('d', d); for (const k in a) q.setAttribute(k, a[k]); s.append(q); }
-    return h('figure', { class: 'curva' }, h('figcaption', {}, 'Estado del buque durante la partida'), s, h('div', {}, h('span', {}, '00:00'), h('span', {}, reloj(fin))));
+    return h('figure', { class: 'curva' }, h('figcaption', {}, 'Estado del buque durante la partida'), s, h('div', {}, h('span', {}, '00:00'), h('span', {}, reloj(sim.estado.tiempo))));
   }
   const siguiente = () => ESCENARIOS[ESCENARIOS.indexOf(esc) + 1];
   const irA = id => { const l = LOCAL[id], a = Efectos.ancla(id), d = Math.max(34, (l.x1 - l.x0) * 2.9) * Math.max(1, 1.1 / app.mundo.camara.aspect); app.mundo.abrir(true); app.mundo.volar([a[0] + 6, (l.y0 + l.y1) / 2 + d * 0.22, d], [a[0], (l.y0 + l.y1) / 2, 0]); };

@@ -277,7 +277,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/simulador.js": {
-  "lineas": 243,
+  "lineas": 244,
   "usa": [
    "web/ui/dom.js",
    "web/sim/motor.js",
