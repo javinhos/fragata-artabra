@@ -8,13 +8,13 @@ import { crearMar, BLOQUE } from './mar.js';
 import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
-  dia:   { arriba: '#f7f8f5', abajo: '#d9dfda', somero: '#4aa5a2', hondo: '#0f5560', cielo: '#eef5f1', espuma: '#ffffff', sol: '#fff3df', solI: 3.3, cieloI: 0.8, sueloH: '#7f938f', frente: 0.6, env: 0.42, expo: 1.0, luces: 1.2, peana: '#123b40', sombra: 0.5 },
+  dia:   { arriba: '#f7f8f5', abajo: '#d9dfda', somero: '#4aa5a2', hondo: '#0f5560', cielo: '#eef5f1', espuma: '#ffffff', sol: '#fff3df', solI: 3.3, cieloI: 0.8, sueloH: '#7f938f', frente: 0.6, env: 0.42, expo: 1.0, luces: 1.2, peana: '#1a4d52', sombra: 0.5 },
   noche: { arriba: '#143036', abajo: '#081519', somero: '#1d6469', hondo: '#062a33', cielo: '#5f8f95', espuma: '#b9d6d6', sol: '#bcd6ff', solI: 0.95, cieloI: 0.42, sueloH: '#0a1c20', frente: 0.75, env: 0.28, expo: 1.05, luces: 3.2, peana: '#0b2226', sombra: 0.8 },
 };
 
 export const VISTAS = {
-  exterior: { pos: [118, 52, 168], mira: [2, 3, 0], corte: 0 },
-  interior: { pos: [16, 44, 236], mira: [0, 5, 0], corte: 1 },
+  exterior: { pos: [104, 42, 140], mira: [3, 4, 0], corte: 0 },
+  interior: { pos: [12, 30, 186], mira: [0, 6, 0], corte: 1 },
   cubierta: { pos: [-30, 150, 60], mira: [0, 5, 0], corte: 0 },
   agua:     { pos: [-112, -4, 62], mira: [-48, -2, 0], corte: 0 },
 };
@@ -55,7 +55,7 @@ export class Mundo {
     this.postura = { inmersion: 0, escora: 0, asiento: 0, velocidad: 15 };
 
     this.mar = crearMar(); this.escena.add(this.mar.grupo);
-    this.corte = 0; this.corteMeta = 0; this.vuelo = null; this.t = 0; this.alPintar = [];
+    this.apagon = 0; this.corte = 0; this.corteMeta = 0; this.vuelo = null; this.t = 0; this.alPintar = [];
     this.tema(oscuro);
     this.reloj = new THREE.Timer();
     new ResizeObserver(() => this.medir()).observe(lienzo.parentElement);
@@ -67,7 +67,7 @@ export class Mundo {
     const c = document.createElement('canvas'); c.width = 4; c.height = 256; const k = c.getContext('2d'), g = k.createLinearGradient(0, 0, 0, 256);
     g.addColorStop(0, t.arriba); g.addColorStop(1, t.abajo); k.fillStyle = g; k.fillRect(0, 0, 4, 256);
     this.escena.background?.dispose?.(); this.escena.background = new THREE.CanvasTexture(c); this.escena.background.colorSpace = THREE.SRGBColorSpace;
-    this.sol.color.set(t.sol); this.sol.intensity = t.solI; this.hemis.color.set(t.cielo); this.hemis.groundColor.set(t.sueloH); this.hemis.intensity = t.cieloI; this.frenteBase = t.frente;
+    this.sol.color.set(t.sol); this.sol.intensity = t.solI; this.hemis.color.set(t.cielo); this.hemis.groundColor.set(t.sueloH); this.hemisBase = t.cieloI; this.frenteBase = t.frente;
     const u = this.mar.u; u.uSomero.value.set(t.somero); u.uHondo.value.set(t.hondo); u.uCielo.value.set(t.cielo); u.uEspuma.value.set(t.espuma);
     this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo;
     this.escena.environment?.dispose?.(); this.escena.environment = this.crearEntorno(t); this.escena.environmentIntensity = t.env;
@@ -93,7 +93,7 @@ export class Mundo {
 
   // En pantallas estrechas hay que alejarse para que quepan los 142 m.
   ajustar(pos, mira) {
-    const k = Math.max(1, Math.min(2.6, 1.5 / this.camara.aspect)), m = new THREE.Vector3(...mira);
+    const k = Math.max(0.94, Math.min(2.8, 1.62 / this.camara.aspect)), m = new THREE.Vector3(...mira);
     return [new THREE.Vector3(...pos).sub(m).multiplyScalar(k).add(m), m];
   }
   volar(pos, mira, s = 1.2) {
@@ -117,7 +117,8 @@ export class Mundo {
     this.planoLocal.constant = zc;
     this.mar.u.uFrente.value = BLOQUE.z + (Z_CORTE - BLOQUE.z) * k;
     this.interior.visible = this.corte > 0.02; this.corteGrupo.visible = this.corte > 0.97;
-    this.frente.intensity = this.frenteBase * (0.12 + 0.88 * k);
+    this.frente.intensity = this.frenteBase * (0.12 + 0.88 * k) * (1 - 0.8 * this.apagon);
+    this.hemis.intensity = this.hemisBase * (1 - 0.45 * this.apagon * k);
 
     // Postura del buque: olas suaves más lo que diga el simulador
     const p = this.postura, t = this.t, ola = this.mar.u.uOla.value, b = this.buque;

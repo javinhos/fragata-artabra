@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Fragata Ártabra</title>
+<meta name="claude:search" content="Una fragata ficticia en 3D que se explora pieza a pieza: al pasar el cursor o tocar un elemento se explica qué hace, qué pasa si falla y de qué depende. Se puede abrir el casco para ver el interior, seguir un recorrido guiado, jugar a un simulador de averías (apagones, incendios, vías de agua, cortes de red) y ver el mapa en 3D del propio código. Gemelo digital, maqueta interactiva de un buque de guerra, simulador de control de averías.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Una fragata ficticia en 3D, explicada pieza a pieza, con simulador de averías.">
+<link rel="stylesheet" href="estilo.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="app" data-modo="explorar">
+
+  <header id="cabecera">
+    <div class="titulo">
+      <h1>Fragata Ártabra</h1>
+      <p>Un buque que no existe, para entender cómo funcionan los de verdad.</p>
+    </div>
+    <nav id="modos" aria-label="Qué quieres hacer">
+      <button data-modo="explorar" aria-current="page">Explorar</button>
+      <button data-modo="simular">Simular</button>
+      <button data-modo="codigo">Código</button>
+    </nav>
+    <button id="abrir-riel" aria-expanded="false" aria-controls="riel">Lista</button>
+  </header>
+
+  <aside id="riel" aria-label="Lista"></aside>
+
+  <main id="escena">
+    <canvas id="lienzo" tabindex="0" aria-label="Modelo 3D. Arrastra para girar, rueda para acercar, toca una pieza para ver qué hace. La misma información está en la lista."></canvas>
+    <div id="marcas" aria-hidden="true"></div>
+    <div id="etiqueta" hidden></div>
+    <div id="vistas" role="group" aria-label="Punto de vista">
+      <button data-vista="exterior" aria-pressed="true">Por fuera</button>
+      <button data-vista="interior" aria-pressed="false">Por dentro</button>
+      <button data-vista="cubierta" aria-pressed="false">Desde arriba</button>
+      <button data-vista="agua" aria-pressed="false">Bajo el agua</button>
+    </div>
+    <div id="zoom" role="group" aria-label="Acercar y alejar">
+      <button id="mas" aria-label="Acercar">+</button>
+      <button id="menos" aria-label="Alejar">−</button>
+    </div>
+    <div id="instrumentos" hidden></div>
+    <div id="cargando"><p>Montando el buque…</p><progress id="avance" max="100" value="8"></progress></div>
+  </main>
+
+  <section id="panel" aria-label="Explicación" tabindex="-1"></section>
+</div>
+<div id="aviso" role="status" aria-live="polite"></div>
+<noscript>Esta web necesita JavaScript para dibujar el modelo 3D.</noscript>
+<script type="module" src="ui/app.js"></script>
+</body>
+</html>

@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node servidor.mjs",
     "test": "node --test pruebas/*.test.mjs",
-    "simular": "node cli/simular.mjs"
+    "simular": "node cli/simular.mjs",
+    "mapa": "node herramientas/analizar-codigo.mjs"
   },
   "engines": { "node": ">=20" }
 }

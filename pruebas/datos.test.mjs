@@ -57,3 +57,16 @@ test('ser vecinos es recíproco, y las dos salas de servidores no lo son', () =>
   assert.ok(!vecinosDe('cpd-proa').includes('cpd-popa'));
   assert.ok(vecinosDe('maq-proa').includes('cpd-proa'));
 });
+
+test('cada archivo del proyecto está explicado en el mapa del código, y al revés', async () => {
+  const { MODULOS } = await import('../web/datos/modulos.js');
+  const { CODIGO } = await import('../web/datos/codigo.js');
+  assert.deepEqual(MODULOS.map(m => m.archivo).sort(), Object.keys(CODIGO).sort(), 'Ejecuta «npm run mapa» y añade o quita la explicación en web/datos/modulos.js');
+  assert.equal(new Set(MODULOS.map(m => m.id)).size, MODULOS.length);
+});
+test('el recorrido y los escenarios solo nombran piezas y locales que existen', async () => {
+  const { RECORRIDO } = await import('../web/datos/recorrido.js');
+  const { ESCENARIOS } = await import('../web/datos/escenarios.js');
+  for (const p of RECORRIDO) assert.ok(PIEZA[p.pieza], p.pieza);
+  for (const e of ESCENARIOS) for (const s of [...e.guion, ...(e.preparar ?? [])]) { if (s.local) assert.ok(LOCAL[s.local]); if (s.id) assert.ok(PIEZA[s.id]); }
+});

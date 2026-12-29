@@ -1,0 +1,207 @@
+/* Astillero: rojo minio en la barra, blanco de mamparo en los paneles, verde de mar para lo activo
+   y amarillo de bandera de señales para lo señalado. De noche, los mismos colores con la luz apagada. */
+@font-face { font-family: "Sofia Sans"; src: url(vendor/fuentes/sofia-sans-latin-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
+@font-face { font-family: "Sofia Sans Extra Condensed"; src: url(vendor/fuentes/sofia-sans-extra-condensed-latin-wght-normal.woff2) format("woff2"); font-weight: 1 1000; font-display: swap; }
+
+:root {
+  color-scheme: light dark;
+  --minio: light-dark(#9a3022, #56190f);
+  --minio-hondo: light-dark(#7c2317, #3f110a);
+  --minio-claro: light-dark(#b4493a, #74281c);
+  --papel: light-dark(#ffffff, #0f282d);
+  --papel-2: light-dark(#eef2ef, #17363c);
+  --fondo: light-dark(#e7ebe7, #0b1c20);
+  --tinta: light-dark(#13282b, #e9f1ee);
+  --suave: light-dark(#4b6265, #a6bcbb);
+  --linea: light-dark(#cfd8d3, #28484e);
+  --mar: light-dark(#0f5a61, #7fd0cb);
+  --sobre-mar: light-dark(#ffffff, #06201f);
+  --senal: #ffc629;
+  --mal: light-dark(#b81f17, #ff8a7d);
+  --bien: light-dark(#1d6d45, #7ddba9);
+  --cuidado: light-dark(#8a5a00, #ffcf6b);
+  --estrecha: "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif;
+}
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--fondo); color: var(--tinta); font: 400 16px/1.5 "Sofia Sans", system-ui, sans-serif; overflow: hidden; -webkit-text-size-adjust: 100%; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--senal); outline-offset: 2px; }
+#lienzo:focus-visible { outline-offset: -4px; }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--estrecha); font-weight: 800; line-height: 1; letter-spacing: 0; text-wrap: balance; }
+h3 { font-size: 16px; font-weight: 700; line-height: 1.3; }
+[hidden] { display: none !important; }
+
+/* ── Estructura ── */
+#app { height: 100%; display: grid; grid-template: "cab escena panel" auto "riel escena panel" minmax(0, 1fr) / 292px minmax(0, 1fr) 372px; }
+#cabecera { grid-area: cab; background: var(--minio); color: #fff; padding: 20px 20px 14px; display: grid; gap: 16px; }
+#cabecera h1 { font-size: 46px; line-height: .92; }
+#cabecera p { margin-top: 8px; font-size: 15px; line-height: 1.35; color: #ffe3dc; }
+#riel { grid-area: riel; background: var(--minio); color: #fff; overflow-y: auto; overscroll-behavior: contain; padding: 4px 12px 24px; scrollbar-color: #ffffff55 transparent; }
+#escena { grid-area: escena; position: relative; overflow: hidden; background: var(--fondo); }
+#panel { grid-area: panel; background: var(--papel); overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 40px; scrollbar-color: var(--linea) transparent; }
+#panel:focus { outline: none; }
+#lienzo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+#modos { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--minio-hondo); border-radius: 8px; padding: 3px; }
+#modos button { border: 0; background: none; color: #ffe3dc; min-height: 40px; border-radius: 6px; font-weight: 600; }
+#modos button[aria-current] { background: #fff; color: #7c2317; }
+#abrir-riel { display: none; }
+
+/* ── Lista ── */
+.buscar { display: block; width: 100%; min-height: 44px; margin: 6px 0 10px; padding: 0 14px; border: 1px solid #ffffff55; border-radius: 8px; background: var(--minio-hondo); color: #fff; font-size: 16px; }
+.buscar::placeholder { color: #f3c3b9; }
+.sistema { border-top: 1px solid #ffffff2e; }
+.sistema > button { width: 100%; display: grid; grid-template-columns: 14px 1fr auto; gap: 10px; align-items: center; min-height: 46px; padding: 0 8px; background: none; border: 0; text-align: left; color: #fff; font-weight: 700; font-size: 17px; border-radius: 6px; }
+.sistema > button:hover { background: #ffffff14; }
+.sistema > button i { width: 14px; height: 14px; border-radius: 3px; background: var(--c); box-shadow: 0 0 0 2px #fff; }
+.sistema > button span:last-child { font-weight: 500; font-size: 15px; color: #ffd9d0; font-variant-numeric: tabular-nums; }
+.sistema ul { list-style: none; margin: 0 0 10px; padding: 0; }
+.sistema li button { width: 100%; min-height: 40px; padding: 6px 8px 6px 32px; background: none; border: 0; border-radius: 6px; text-align: left; color: #ffeae5; line-height: 1.25; }
+.sistema li button:hover { background: #ffffff1c; color: #fff; }
+.sistema li button[aria-current] { background: #fff; color: #7c2317; font-weight: 700; }
+.nada { padding: 14px 8px; color: #ffe3dc; }
+
+/* ── Encima del 3D ── */
+#etiqueta { position: absolute; left: 0; top: 0; max-width: 270px; padding: 9px 13px 10px; background: #10282c; color: #fff; border-radius: 8px; pointer-events: none; font-size: 15px; line-height: 1.35; box-shadow: 0 6px 22px #0005; z-index: 4; }
+#etiqueta b { display: block; font-size: 17px; line-height: 1.25; }
+#etiqueta b::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; background: var(--c, var(--senal)); }
+#etiqueta em { display: block; margin-top: 4px; font-style: normal; font-weight: 600; color: var(--senal); }
+#vistas, #zoom { position: absolute; bottom: 16px; display: flex; gap: 2px; padding: 3px; background: var(--papel); border-radius: 10px; box-shadow: 0 2px 14px #0002; z-index: 3; }
+#vistas { left: 16px; }
+#zoom { right: 16px; }
+#vistas button, #zoom button { min-height: 44px; min-width: 44px; padding: 0 14px; border: 0; background: none; border-radius: 8px; font-weight: 600; white-space: nowrap; }
+#zoom button { font-size: 22px; padding: 0; }
+#vistas button:hover, #zoom button:hover { background: var(--papel-2); }
+#vistas button[aria-pressed=true] { background: var(--mar); color: var(--sobre-mar); }
+#cargando { position: absolute; inset: 0; display: grid; place-content: center; gap: 14px; text-align: center; background: var(--fondo); font: 700 30px/1 var(--estrecha); z-index: 9; }
+#cargando progress { width: 240px; accent-color: var(--minio); }
+#cargando small { font: 400 16px/1.5 "Sofia Sans", system-ui, sans-serif; max-width: 44ch; }
+#marcas { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2; }
+.marca { position: absolute; left: 0; top: 0; padding: 4px 9px; border-radius: 6px; font-weight: 700; font-size: 14px; line-height: 1.25; white-space: nowrap; background: #fff; color: #13282b; box-shadow: 0 2px 8px #0004; }
+.marca.fuego { background: #c92a1c; color: #fff; }
+.marca.agua { background: #0d6b8f; color: #fff; }
+.marca.equipo { background: var(--senal); color: #2b2000; }
+.marca.modulo { font-size: 14px; }
+#aviso { position: fixed; left: 50%; bottom: 88px; transform: translateX(-50%); max-width: min(92vw, 460px); background: #10282c; color: #fff; padding: 12px 18px; border-radius: 10px; box-shadow: 0 6px 24px #0005; opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 20; }
+#aviso.ver { opacity: 1; }
+
+/* ── Panel ── */
+#panel h2 { font-size: 40px; }
+#panel h2 + p { margin-top: 12px; }
+#panel section { margin-top: 22px; }
+#panel section h3 { margin-bottom: 4px; }
+.de { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; font-weight: 600; color: var(--suave); }
+.de i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.entrada { font-size: 19px; line-height: 1.42; font-weight: 500; }
+.apunte { margin-top: 22px; padding: 14px 16px; background: var(--senal); color: #2b2000; border-radius: 10px; }
+.apunte h3 { color: inherit; }
+.fichas { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.fichas button { min-height: 36px; padding: 4px 11px; border: 1px solid var(--linea); border-radius: 7px; background: var(--papel-2); text-align: left; line-height: 1.2; }
+.fichas button:hover { border-color: var(--mar); }
+.fichas button::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 2px; background: var(--c); margin-right: 7px; }
+.clave { display: inline-block; width: 22px; height: 4px; border-radius: 2px; margin: 0 4px 3px 0; background: var(--c); }
+.datos { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 5px 16px; }
+.datos dt { color: var(--suave); } .datos dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.boton { min-height: 46px; padding: 8px 18px; border: 0; border-radius: 9px; background: var(--mar); color: var(--sobre-mar); font-weight: 700; }
+.boton:hover { filter: brightness(1.12); }
+.boton.dos { background: var(--papel-2); color: var(--tinta); box-shadow: inset 0 0 0 1px var(--linea); }
+.boton.rojo { background: var(--minio); color: #fff; }
+.boton:disabled { opacity: .5; cursor: default; filter: none; }
+.botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.ayuda { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.ayuda b { font-weight: 700; }
+.pasos { height: 6px; border-radius: 3px; background: var(--papel-2); overflow: hidden; margin: 0 0 16px; }
+.pasos i { display: block; height: 100%; background: var(--mar); }
+.volver { min-height: 40px; margin: -8px 0 10px -10px; padding: 0 10px; border: 0; background: none; color: var(--mar); font-weight: 700; border-radius: 6px; }
+.volver:hover { background: var(--papel-2); }
+
+/* ── Simulador ── */
+.escenarios { display: grid; gap: 2px; margin: 8px 0 0; padding: 0; list-style: none; }
+.escenarios button { width: 100%; padding: 11px 10px; background: none; border: 0; border-radius: 8px; color: #fff; text-align: left; }
+.escenarios button:hover { background: #ffffff1c; }
+.escenarios button[aria-current] { background: #fff; color: #5f1a10; }
+.escenarios b { display: flex; justify-content: space-between; gap: 8px; font-size: 17px; line-height: 1.3; }
+.escenarios b span { font-weight: 500; font-size: 14px; white-space: nowrap; opacity: .9; }
+.escenarios small { display: block; font-size: 15px; line-height: 1.35; opacity: .92; }
+.mandos { padding: 0 8px; }
+.mandos h3 { margin: 20px 0 6px; font-size: 17px; }
+.fila { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 46px; border-top: 1px solid #ffffff2e; }
+.fila small { display: block; color: #ffd9d0; font-size: 14px; line-height: 1.25; }
+.fila button { flex: none; min-height: 38px; min-width: 92px; padding: 0 12px; border: 1px solid #ffffff66; border-radius: 7px; background: none; color: #fff; font-weight: 600; }
+.fila button:hover:not(:disabled) { background: #ffffff1f; }
+.fila button[aria-pressed=true] { background: #fff; color: #7c2317; border-color: #fff; }
+.fila button:disabled { opacity: .45; cursor: default; }
+.mandos input[type=range] { width: 100%; accent-color: var(--senal); height: 32px; }
+#instrumentos { position: absolute; left: 16px; right: 16px; top: 16px; background: var(--papel); border-radius: 12px; box-shadow: 0 2px 16px #0002; padding: 10px 14px 12px; z-index: 3; }
+.reloj { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.reloj time { font: 800 34px/1 var(--estrecha); font-variant-numeric: tabular-nums; margin-right: 6px; min-width: 2.4em; }
+.reloj button { min-height: 40px; min-width: 44px; padding: 0 12px; border: 0; border-radius: 7px; background: var(--papel-2); font-weight: 700; }
+.reloj button[aria-pressed=true] { background: var(--mar); color: var(--sobre-mar); }
+.lecturas { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 18px; margin-top: 10px; }
+.lectura span { display: block; font-size: 14px; color: var(--suave); line-height: 1.2; }
+.lectura b { display: block; font: 800 25px/1.1 var(--estrecha); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lectura.mal b { color: var(--mal); } .lectura.ojo b { color: var(--cuidado); }
+.capas { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 12px; margin-top: 10px; }
+.capa { font-size: 14px; line-height: 1.2; }
+.capa div { height: 7px; border-radius: 4px; background: var(--papel-2); margin-top: 3px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--linea); }
+.capa i { display: block; height: 100%; background: var(--c, #2f9566); }
+.problemas { display: grid; gap: 10px; margin-top: 14px; }
+.problema { border-radius: 10px; padding: 12px 14px; background: var(--papel-2); border: 1px solid var(--linea); }
+.problema h3 { display: flex; justify-content: space-between; gap: 10px; }
+.problema h3 span { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.problema.grave h3 { color: var(--mal); }
+.problema p { margin-top: 2px; font-size: 15px; color: var(--suave); line-height: 1.35; }
+.problema .botones { margin-top: 10px; gap: 6px; }
+.problema .boton { min-height: 40px; padding: 4px 13px; }
+.tranquilo { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: var(--papel-2); }
+.diario { list-style: none; margin: 8px 0 0; padding: 0; font-size: 15px; line-height: 1.35; }
+.diario li { display: grid; grid-template-columns: 46px 1fr; gap: 8px; padding: 5px 0; border-top: 1px solid var(--linea); }
+.diario time { color: var(--suave); font-variant-numeric: tabular-nums; }
+.diario .mal { color: var(--mal); font-weight: 600; } .diario .bien { color: var(--bien); } .diario .aviso { color: var(--cuidado); }
+.equipos { display: grid; gap: 0; margin-top: 6px; }
+.equipos div { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 40px; border-top: 1px solid var(--linea); font-size: 15px; }
+.equipos span { color: var(--suave); text-align: right; }
+.equipos button { border: 0; background: none; color: var(--mar); font-weight: 700; min-height: 40px; padding: 0 6px; }
+.estado { display: inline-block; margin-top: 12px; padding: 5px 11px; border-radius: 7px; font-weight: 700; background: var(--papel-2); }
+.estado.caido { background: #c92a1c; color: #fff; } .estado.tocado { background: #ffc629; color: #2b2000; } .estado.bien { background: light-dark(#d5efe0, #1d4a35); color: light-dark(#124a2e, #c9f3dc); }
+.resultado { padding: 16px 18px; border-radius: 12px; color: #fff; background: #1d6d45; }
+.resultado.no { background: #a3271a; }
+.resultado h2 { font-size: 34px !important; }
+.resultado .botones .boton { background: #fff; color: #13282b; }
+
+/* ── Pantallas medianas y móvil: panel abajo, lista en cajón ── */
+@media (max-width: 1120px) {
+  #app { grid-template: "cab" auto "escena" minmax(0, 1fr) "panel" minmax(200px, 40%) / minmax(0, 1fr); }
+  #cabecera { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 8px 14px; gap: 10px; }
+  #cabecera h1 { font-size: 30px; white-space: nowrap; }
+  #cabecera p { display: none; }
+  #modos button { padding: 0 12px; }
+  #abrir-riel { display: block; min-height: 46px; padding: 0 14px; border: 1px solid #ffffff66; border-radius: 8px; background: none; color: #fff; font-weight: 700; }
+  #riel { position: fixed; z-index: 15; left: 0; top: 0; bottom: 0; width: min(330px, 88vw); padding-top: 14px; box-shadow: 0 0 0 100vmax #0007; visibility: hidden; transform: translateX(-104%); transition: transform .22s, visibility .22s; }
+  #riel.abierto { visibility: visible; transform: none; }
+  #panel { padding: 18px 18px 32px; border-top: 1px solid var(--linea); }
+  #panel h2 { font-size: 34px; }
+  #vistas, #zoom { bottom: 10px; } #vistas { left: 10px; } #zoom { right: 10px; }
+  #instrumentos { left: 10px; right: 10px; top: 10px; }
+}
+@media (max-width: 620px) {
+  #cabecera { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  #cabecera h1 { font-size: 27px; }
+  #modos { grid-column: 1 / -1; grid-row: 2; }
+  #zoom { display: none; }
+  #vistas { right: 10px; } #vistas button { flex: 1; padding: 0 4px; font-size: 15px; }
+  #app { grid-template-rows: auto minmax(0, 1fr) minmax(200px, 44%); }
+  #instrumentos { padding: 7px 10px 9px; }
+  .reloj time { font-size: 27px; }
+  .reloj button { min-height: 38px; min-width: 40px; padding: 0 9px; }
+  .lecturas { gap: 6px 10px; margin-top: 6px; } .lectura span { font-size: 13px; } .lectura b { font-size: 20px; }
+  .capas { display: none; }
+  [data-modo=simular] #vistas { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
