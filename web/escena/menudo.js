@@ -82,13 +82,13 @@ function marinero(p, marco, { ropa = 'uniforme', chaleco = null, gorra = 'unifor
     const z = s * paso, dobla = 0.02 + Math.abs(paso) * 0.25; T(ropa, [s * 0.088, 0.9, 0], [s * 0.1, 0.5, z * 0.6 + dobla], 0.094, 0.07); bola(ropa, 0.071, [s * 0.1, 0.5, z * 0.6 + dobla]); T(ropa, [s * 0.1, 0.5, z * 0.6 + dobla], [s * 0.102, 0.13, z], 0.07, 0.066);
     p.cil('negro', 0.056, 0.12, [s * 0.102, 0.11, z], 'y', { ...O, seg: 9 }); p.caja('negro', [0.096, 0.085, 0.26], [s * 0.104, 0.043, z + 0.052], { ...O, bisel: 0.03 });
   }
-  p.mas(ropa, piel([aro(0.83, 0.15, 0.1), aro(0.93, 0.17, 0.118), aro(1.04, 0.156, 0.108), aro(1.2, 0.174, 0.12, 0.005), aro(1.34, 0.186, 0.118), aro(1.43, 0.158, 0.096), aro(1.495, 0.074, 0.064)]), O); p.mas('negro', piel([aro(0.965, 0.176, 0.123), aro(1.005, 0.171, 0.12)]), O);
+  p.mas(ropa, piel([aro(0.83, 0.15, 0.1), aro(0.93, 0.17, 0.118), aro(1.04, 0.156, 0.108), aro(1.2, 0.174, 0.12, 0.005), aro(1.33, 0.176, 0.118), aro(1.43, 0.132, 0.096), aro(1.495, 0.074, 0.064)]), O); p.mas('negro', piel([aro(0.965, 0.176, 0.123), aro(1.005, 0.171, 0.12)]), O);
   if (chaleco) { // el chaleco es un cuerpo aparte, abierto por el cuello y con dos cintas reflectantes
-    p.mas(chaleco, piel([aro(1.02, 0.172, 0.13), aro(1.05, 0.186, 0.148, 0.004), aro(1.2, 0.194, 0.16, 0.008), aro(1.34, 0.19, 0.152, 0.008), aro(1.42, 0.15, 0.124, 0.004), aro(1.465, 0.105, 0.09)]), O);
+    p.mas(chaleco, piel([aro(1.02, 0.172, 0.13), aro(1.05, 0.186, 0.148, 0.004), aro(1.2, 0.194, 0.16, 0.008), aro(1.33, 0.184, 0.152, 0.008), aro(1.42, 0.14, 0.124, 0.004), aro(1.465, 0.105, 0.09)]), O);
     for (const [y, a, b] of [[1.115, 0.193, 0.156], [1.275, 0.196, 0.16]]) p.mas('blanco', piel([aro(y - 0.02, a, b, 0.007), aro(y + 0.02, a, b, 0.007)], { tapas: false }), { ...O, ao: 0.9 });
     p.caja('negro', [0.012, 0.36, 0.01], [0, 1.22, 0.168], { ...O, bisel: 0 });
   }
-  for (const i of [0, 1]) { const s = i ? -1 : 1; bola(ropa, 0.066, [s * 0.19, 1.375, 0], [1, 1, 0.95]); T(ropa, [s * 0.2, 1.375, 0], codos[i], 0.06, 0.047); bola(ropa, 0.047, codos[i]); T(ropa, codos[i], manos[i], 0.047, 0.034); const m = new THREE.Vector3(...manos[i]), d = m.clone().sub(new THREE.Vector3(...codos[i])).normalize(); bola('piel', 0.042, m.addScaledVector(d, 0.045).toArray(), [0.85, 1.05, 0.85]); }
+  for (const i of [0, 1]) { const s = i ? -1 : 1; bola(ropa, 0.068, [s * 0.202, 1.37, 0], [1, 1, 0.95]); T(ropa, [s * 0.208, 1.37, 0], codos[i], 0.06, 0.047); bola(ropa, 0.047, codos[i]); T(ropa, codos[i], manos[i], 0.047, 0.034); const m = new THREE.Vector3(...manos[i]), d = m.clone().sub(new THREE.Vector3(...codos[i])).normalize(); bola('piel', 0.042, m.addScaledVector(d, 0.045).toArray(), [0.85, 1.05, 0.85]); }
   // La cabeza gira sola: una fila de gente mirando de frente parece un juego de bolos
   const Q = { ...O, marco: marco.clone().multiply(new THREE.Matrix4().makeRotationY(cabeza)) };
   T('piel', [0, 1.45, -0.005], [0, 1.58, 0.012], 0.054, 0.05); bola('piel', 0.1, [0, 1.668, 0.01], [0.79, 1.02, 0.96], Q); bola('piel', 0.066, [0, 1.6, 0.035], [0.86, 0.85, 0.9], Q); p.caja('piel', [0.022, 0.042, 0.03], [0, 1.642, 0.108], { ...Q, bisel: 0 }); for (const s of [1, -1]) bola('piel', 0.022, [s * 0.08, 1.645, 0.005], [0.5, 1, 0.8], Q);
@@ -136,7 +136,7 @@ export function crearMenudo(P) {
   // ── Puertas estancas, con su farol encima ──
   // Solo donde hay cubierta para llegar andando. En los costados, que caen a pico sobre el agua, van portas enrasadas.
   const puertas = { casco: [], hangar: [], mastil: [] }, faroles = [];
-  const abrir = (de, M) => { puertas[de].push(M); const f = M.clone().multiply(M4([0, 1.32, 0])); if (de !== 'mastil') faroles.push(f); faros.push({ pos: new THREE.Vector3(0, 1.15, 0.5).applyMatrix4(M), alcance: 5.5, color: '#ffc27a', fuerza: 1 }); luces.push({ marco: M.clone().multiply(M4([0, 1.2, 0.16])), radio: 2.1 }, { marco: M.clone().multiply(M4([0, -1.02, 0.95], [-Math.PI / 2, 0, 0])), radio: 2 }); };
+  const abrir = (de, M) => { puertas[de].push(M); const f = M.clone().multiply(M4([0, 1.32, 0])); if (de !== 'mastil') faroles.push(f); faros.push({ pos: new THREE.Vector3(0, 1.15, 0.5).applyMatrix4(M), alcance: 7.5, color: '#ffc27a', fuerza: 2 }); luces.push({ marco: M.clone().multiply(M4([0, 1.2, 0.16])), radio: 2.1 }, { marco: M.clone().multiply(M4([0, -1.02, 0.95], [-Math.PI / 2, 0, 0])), radio: 2 }); };
   for (const [l, s] of BANDAS) { abrir('casco', pared('bloque', 'proa')(s * 5.2, 7.18)); abrir('mastil', pared('pie', l)(12.8, 13.0)); }
   casco.sembrar(m.porta, BANDAS.flatMap(([l]) => [pared('bloque', l)(14.4, 7.3), pared('caseta', l)(-11.5, 7.3), pared('hangar', l)(-37.2, 7.3)]), C);
   abrir('casco', pared('bloque', 'popa')(-5.9, 10.6)); abrir('hangar', pared('hangar', 'popa')(6.72, 7.2)); abrir('hangar', pared('hangar', 'proa')(1.6, 10.6)); abrir('mastil', pared('torre', 'popa')(-2.6, 18.5));
@@ -176,7 +176,7 @@ export function crearMenudo(P) {
     casco.sembrar(m.salvavidas, [enBaranda(1, 43.2), enBaranda(-1, 43.2), ...BANDAS.map(([, s]) => M4([9.4, 12.44, s * 7.15], [0, s > 0 ? 0 : Math.PI, 0])), ...BANDAS.map(([, s]) => M4([-8.3, 10.05, s * 7.45], [0, s > 0 ? 0 : Math.PI, 0]))], C); puente.copiar(m.salvavidas, BANDAS.map(([, s]) => M4([22.2, 12.42, s * 8.77], [0, s > 0 ? 0 : Math.PI, 0])), C);
     // ── Focos y faroles ──
     const focosH = [-3.6, -0.4, 2.8].map(z => w(G, 'popa')(z, 12.5, 0.1).multiply(M4([0, 0, 0], [0, 0, 0], [1.5, 1.5, 1.5])));
-    hangar.copiar(m.foco, focosH, C); for (const M of focosH) faros.push({ pos: new THREE.Vector3(0, -0.3, 0.9).applyMatrix4(M), alcance: 19, color: '#ffe6c4', fuerza: 5 }); for (const [x, z, radio] of [[-45.6, -3.4, 7], [-45.6, 2.8, 7], [-49.5, -0.3, 10]]) luces.push({ marco: M4([x, 6.12, z], [-Math.PI / 2, 0, 0]), radio, color: '#b9ab96' });
+    hangar.copiar(m.foco, focosH, C); for (const M of focosH) faros.push({ pos: new THREE.Vector3(0, -0.3, 0.9).applyMatrix4(M), alcance: 26, color: '#ffe6c4', fuerza: 12 }); for (const [x, z, radio] of [[-45.6, -3.4, 7], [-45.6, 2.8, 7], [-49.5, -0.3, 10]]) luces.push({ marco: M4([x, 6.12, z], [-Math.PI / 2, 0, 0]), radio, color: '#b9ab96' });
     mastil.copiar(m.foco, [M4([16.95, 17.3, 3.2], [0, Math.PI / 2, 0], [1.4, 1.4, 1.4]), M4([16.95, 17.3, -3.2], [0, Math.PI / 2, 0], [1.4, 1.4, 1.4]), M4([4.8, 17.3, 3.2], [0, -Math.PI / 2, 0], [1.4, 1.4, 1.4]), M4([4.8, 17.3, -3.2], [0, -Math.PI / 2, 0], [1.4, 1.4, 1.4])]);
     casco.sembrar(m.farol, faroles, C);
     // ── Limpiaparabrisas del puente ──
@@ -186,7 +186,7 @@ export function crearMenudo(P) {
     // ── Drizas: los cabos por los que suben las banderas de señales. No dan sombra: rayaría los paneles del radar ──
     // Arriba salen del tornapuntas de proa de la verga, para no cruzar por delante de la antena; abajo se amarran a un cabillero.
     for (const s of [1, -1]) {
-      for (const [t, x, z] of [[0.62, 17.65, 6.48], [0.47, 17.95, 6.32], [0.32, 18.25, 6.16], [0.17, 18.55, 6.0]]) { drizas.tubo('cabo', [[12.6 - 1.6 * t, 24.48 + 0.3 * t, s * (3.1 + 2.5 * t)], [x, 15.5, s * z]], 0.013, { seg: 3, ...S }); puente.cil('acero', 0.018, 0.2, [x, 15.5, s * z], 'y', { seg: 6, ...C, ...S }); }
+      for (const [t, x, z] of [[0.62, 17.65, 6.48], [0.47, 17.95, 6.32], [0.32, 18.25, 6.16], [0.17, 18.55, 6.0]]) { if (t === 0.62 || t === 0.32) drizas.tubo('blanco', [[12.6 - 1.6 * t, 24.48 + 0.3 * t, s * (3.1 + 2.5 * t)], [x, 15.5, s * z]], 0.013, { seg: 3, ...S }); puente.cil('acero', 0.018, 0.2, [x, 15.5, s * z], 'y', { seg: 6, ...C, ...S }); }
       puente.tubo('gris', [[17.45, 15.5, s * 6.58], [18.75, 15.5, s * 5.89]], 0.03, { seg: 6, ...C, ...S }); for (const [x, z] of [[17.5, 6.55], [18.7, 5.92]]) puente.tubo('gris', [[x, 14.82, s * z], [x, 15.5, s * z]], 0.03, { seg: 6, ...C, ...S });
     }
     // Tuberías de la cara de proa
@@ -201,13 +201,15 @@ export function crearMenudo(P) {
     // Oficial en el alerón de estribor, con prismáticos
     marinero(puente, pie(24.3, 11.92, 8.15, 0.9), { ...D, codos: [[0.25, 1.32, 0.2], [-0.25, 1.32, 0.2]], manos: [[0.07, 1.63, 0.2], [-0.07, 1.63, 0.2]], extra: (T) => { for (const s of [1, -1]) T('negro', [s * 0.035, 1.66, 0.12], [s * 0.035, 1.66, 0.29], 0.026, 0.033); } });
     // Dos en el castillo: uno en el freno del molinete y otro que va hacia popa
-    marinero(casco, pie(57.55, cub(57.55), 2.1, -0.5 + Math.PI), { ...D, chaleco: 'naranja', gorra: 'blanco', codos: [[0.28, 1.2, 0.14], [-0.28, 1.2, 0.14]], manos: [[0.12, 1.14, 0.38], [-0.12, 1.14, 0.38]] });
+    marinero(casco, pie(57.68, cub(57.68), 1.86, -0.5 + Math.PI), { ...D, chaleco: 'naranja', gorra: 'blanco', codos: [[0.28, 1.2, 0.14], [-0.28, 1.2, 0.14]], manos: [[0.12, 1.14, 0.38], [-0.12, 1.14, 0.38]] });
     marinero(casco, pie(45.9, cub(45.9), 5.15, -Math.PI / 2), { ...D, chaleco: 'naranja', gorra: 'blanco', paso: 0.2, manos: [[0.27, 0.9, 0.2], [-0.27, 0.9, -0.12]] });
   }
   // Asta de proa
   casco.tubo('gris', [[71.3, 8.35, 0], [71.75, 11.6, 0]], 0.03, { seg: 6, ...C, ...S }); casco.bola('grisClaro', 0.06, [71.76, 11.64, 0], { seg: 8, seg2: 6, ...C, ...S });
 
   for (const p of [casco, hangar, puente, mastil, vuelo, chimenea]) { const q = engordar(p.fin()); for (const o of q.children) o.userData.sinBordes = o.userData.menudo = true; g['menudo-' + p.id] = q; }
-  if (fino) { const d = engordar(drizas.fin()); for (const o of d.children) { o.castShadow = false; o.userData.sinBordes = true; } g['menudo-drizas'] = d; }
+  if (fino) { const d = engordar(drizas.fin()); for (const o of d.children) {
+    o.castShadow = false; o.userData.sinBordes = true; // luz pareja: con la de cada cara del tubo, un cabo de un píxel alternaría puntos claros y oscuros
+    const n = o.geometry.attributes.normal; for (let i = 0; i < n.count; i++) n.setXYZ(i, 0.35, 0.2, 0.9); } g['menudo-drizas'] = d; }
   return { grupos: g, luces, faros };
 }

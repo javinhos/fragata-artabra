@@ -36,9 +36,9 @@ export function mediaManga(x, y) {
   return u < 0 || u > 1 ? 0 : mangaU(u, y, x);
 }
 
-// Alturas de una columna del forro, de la quilla al codillo («baja») y del codillo a la cubierta («alta»).
+// Alturas de una columna del forro, de la quilla al codillo («baja») y del codillo a la cubierta («alta»). Van más juntas en el fondo, que es donde la curva se tumba.
 const FILAS = { baja: 18, alta: 6 };
-const alturas = (zona, u) => Array.from({ length: FILAS[zona] + 1 }, (_, j) => { const t = j / FILAS[zona]; return zona === 'baja' ? (t < 0.75 ? quillaEn(u) * (1 - t / 0.75) ** 1.3 : CODILLO * (t - 0.75) / 0.25) : CODILLO + (cubiertaAlta(-70 + 142 * u) - CODILLO) * t; });
+const alturas = (zona, u) => Array.from({ length: FILAS[zona] + 1 }, (_, j) => { const t = j / FILAS[zona]; return zona === 'baja' ? (t < 0.75 ? quillaEn(u) * (1 - (t / 0.75) ** 1.6) : CODILLO * (t - 0.75) / 0.25) : CODILLO + (cubiertaAlta(-70 + 142 * u) - CODILLO) * t; });
 // Altura de la quilla en la columna «u». La roda y el espejo están inclinados, así que la x de la columna depende de la propia altura:
 // se busca por tanteo. Con una x aproximada los dos costados no llegaban a tocarse y quedaba un agujero en el fondo, a popa.
 const equis = (u, y) => espejo(y) + (roda(y) - espejo(y)) * u;

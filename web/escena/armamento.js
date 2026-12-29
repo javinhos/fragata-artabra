@@ -1,6 +1,7 @@
 // Cañón, lanzadores, defensa cercana y señuelos, a nivel de maqueta de museo: por fuera y nada más.
 // Son formas inventadas: facetas, juntas, tapas y tornillos a escala, sin copiar ningún montaje en servicio.
 import * as THREE from 'three';
+import { Calcos } from './calcos.js';
 import { FINO, marcoEn, convexo, caras, cordon, torno } from './constructor.js';
 import { cubiertaAlta } from './casco.js';
 
@@ -138,6 +139,8 @@ export function crearArmamento(P) {
   // Cámara con visera en la cara de proa
   { const M = pr(-0.62, cy + 1.62), K = new THREE.Matrix4().setPosition(X + 1.86, cy + 1.66, -0.6); poner(ca, 'gris', M, 0.2, 0.26, 0.03, 0, 0, 0, { r: 0.03 }); ca.caja('gris', [0.34, 0.19, 0.17], [0.06, 0.06, 0], { ...SIN, marco: K, bisel: 0.018 }); ca.caja('gris', [0.4, 0.015, 0.21], [0.12, 0.17, 0], { ...SIN, marco: K, bisel: 0 }); ca.torno('oscuro', [[0.07, 0], [0.07, 0.03], [0.055, 0.03], [0.05, 0.01], [0, 0.01]], [0.23, 0.06, 0], 'x', { ...SIN, marco: K, seg: 12 }); ca.tubo('goma', [[-0.08, 0.02, -0.03], [-0.1, -0.14, -0.05], [-0.02, -0.34, -0.07]], 0.014, { ...SIN, marco: K, seg: 5 }); }
   g.canon = ca.fin();
+  // Chorretones en la coraza: el agua baja de las juntas del techo y de los registros
+  { const c = new Calcos(); for (const [w, s] of [[piso(cu, 'estribor'), 1], [piso(cu, 'babor'), -1]]) [[-0.55, 2.62, 0.5, 1.25, 3], [0.2, 2.75, 0.34, 1.5, 1], [0.75, 2.2, 0.42, 1.1, 4], [-1.0, 1.95, 0.3, 0.9, 0]].forEach(([x, y, a, h, k]) => c.pegar('chorro' + k, w, X + x, cy + y - h / 2, a, h, { lado: s, separa: 0.008 })); g.canon.add(c.fin('canon', false)); }
 
   // ── Lanzadores ──
   const la = P('lanzadores'), LY = 6.55, cajaSil = (w, h, d, x, y, z) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);

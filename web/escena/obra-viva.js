@@ -54,7 +54,7 @@ function comoCasco(grupo, desarrollo) {
 const ruido = (x, y, z) => 0.5 + 0.25 * (sin(x * 2.1 + 1.7 * sin(y * 1.3 + z)) + sin(y * 2.9 + x * 0.8 + 1.9 * sin(z * 1.7 + x * 1.1)));
 function patina(grupo) {
   for (const { geometry: { attributes: { position: { array: p }, aColor: { array: c }, aSup: { array: u } } } } of grupo.children) for (let i = 0; i < p.length / 3; i++) {
-    const k = suave(ruido(p[i * 3] * 1.7, p[i * 3 + 1] * 1.5, p[i * 3 + 2] * 1.5)); [163, 124, 90].forEach((v, j) => { c[i * 4 + j] = mezcla(v, [116, 92, 72][j], k); }); u[i * 4] = mezcla(92, 128, k); u[i * 4 + 1] = 190;
+    const k = suave(ruido(p[i * 3] * 1.7, p[i * 3 + 1] * 1.5, p[i * 3 + 2] * 1.5)); [176, 132, 82].forEach((v, j) => { c[i * 4 + j] = mezcla(v, [124, 98, 70][j], k); }); u[i * 4] = mezcla(92, 128, k); u[i * 4 + 1] = 190;
   }
   return grupo;
 }
@@ -120,7 +120,7 @@ export function crearObraViva(P) {
     // Brazos en V, con sección de ala y acuerdo en los dos extremos
     for (const l of [1, -1]) {
       const [x, y, z] = en(-59.8), d = V([0.24, 1, l * (l === s ? 0.72 : 0.62)]).normalize(), p = t => [x + d.x * t, y + d.y * t, z + d.z * t], fin = V(hastaCasco(p(0.4), d.toArray(), 0.12)).sub(V(p(0))).length();
-      const h = t => { const a = exp(-max(0, t - 0.44) / 0.09), b = exp(-max(0, fin - 0.12 - t) / 0.08), k = 0.4 * a + 0.35 * b; return { o: p(t), c: 0.86 * (1 + 0.32 * k), g: 0.19 * (1 + 1.5 * k) }; };
+      const h = t => { const a = exp(-max(0, t - 0.44) / 0.09), b = exp(-max(0, fin - 0.12 - t) / 0.08), k = 0.4 * a + 0.08 * b; return { o: p(t), c: 0.86 * (1 + 0.32 * k), g: 0.19 * (1 + 1.5 * k) }; };
       ej.mas('minio', piel(ala([0.38, 0.54, 0.75, fin * 0.55, fin - 0.3, fin - 0.14, fin].map(h), d.toArray(), 6), { tapas: false }), { relieve: 0 });
     }
     ej.dosBandas(l => { const [a, b, c] = en(-53.4); ej.mas('cinc', ANODO, { ...LISO, ao: 0.5, marco: new THREE.Matrix4().makeRotationY(l > 0 ? 0 : PI).setPosition(a, b, c + l * 0.44) }); });

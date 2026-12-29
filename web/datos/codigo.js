@@ -77,8 +77,9 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/armamento.js": {
-  "lineas": 229,
+  "lineas": 232,
   "usa": [
+   "web/escena/calcos.js",
    "web/escena/constructor.js",
    "web/escena/casco.js"
   ]
@@ -90,7 +91,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/calcos.js": {
-  "lineas": 58,
+  "lineas": 61,
   "usa": [
    "web/escena/materiales.js"
   ]
@@ -152,9 +153,10 @@ export const CODIGO = {
   ]
  },
  "web/escena/helicoptero.js": {
-  "lineas": 294,
+  "lineas": 300,
   "usa": [
-   "web/escena/constructor.js"
+   "web/escena/constructor.js",
+   "web/escena/calcos.js"
   ]
  },
  "web/escena/interior.js": {
@@ -192,7 +194,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/menudo.js": {
-  "lineas": 213,
+  "lineas": 215,
   "usa": [
    "web/escena/constructor.js",
    "web/escena/casco.js",
@@ -201,7 +203,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/mundo.js": {
-  "lineas": 189,
+  "lineas": 190,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",

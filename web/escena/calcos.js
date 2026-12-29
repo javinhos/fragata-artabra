@@ -6,11 +6,12 @@ import { Pintura } from './materiales.js';
 
 const W = 2048, H = 1024, LETRA = '"Sofia Sans Extra Condensed", "Arial Narrow", sans-serif';
 // Dónde está cada dibujo dentro de la lámina: [x, y, ancho, alto] en píxeles.
-const SITIO = { numeral: [0, 0, 1200, 384], nombre: [0, 400, 1200, 180], calados: [1240, 0, 96, 984], peligro: [0, 600, 512, 96], rotulo: [0, 710, 1200, 130] };
+const SITIO = { numeral: [0, 0, 1200, 384], nombre: [0, 400, 1200, 180], calados: [1240, 0, 96, 984], helicoptero: [0, 600, 900, 170], indicativo: [920, 600, 280, 170], aviso: [0, 790, 900, 80], noPisar: [0, 890, 500, 80] };
 for (let i = 0; i < 5; i++) SITIO['chorro' + i] = [1360 + i * 134, 0, 128, 1000];
 
+let hoja = null; // la lámina se pinta una vez, con el casco, y la comparten todas las piezas
 export class Calcos {
-  constructor(numeral = '', nombre = '') { this.geos = []; this.lamina = lamina(numeral, nombre); }
+  constructor(numeral, nombre) { this.geos = []; this.lamina = hoja ??= lamina(numeral, nombre); }
 
   // Pega un dibujo centrado en (a, b). «superficie» da el punto 3D de cada (a, b); se separa 1,2 cm para que no parpadee.
   // «sin»: qué parte del dibujo se deja fuera por abajo, de 0 a 1.
@@ -35,13 +36,15 @@ export class Calcos {
 
 function lamina(numeral, nombre) {
   const c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d'), azar = i => { const s = Math.sin(i * 127.1) * 43758.5453; return s - Math.floor(s); };
-  const escribe = (que, texto, tam, sombra) => {
+  const escribe = (que, texto, tam, sombra, color = '#e2e5e1') => {
     const [x, y, w, h] = SITIO[que]; k.font = `800 ${tam}px ${LETRA}`; k.textAlign = 'center'; k.textBaseline = 'alphabetic';
     const m = k.measureText(texto), alto = m.actualBoundingBoxAscent, esc = Math.min(1, (w - 30) / m.width); k.save(); k.translate(x + w / 2, y + h / 2 + alto / 2); k.scale(esc, 1);
     if (sombra) { k.fillStyle = 'rgba(16,20,22,1)'; for (let i = 1; i <= sombra; i++) k.fillText(texto, i, i); }
-    k.fillStyle = '#e2e5e1'; k.fillText(texto, 0, 0); k.restore();
+    k.fillStyle = color; k.fillText(texto, 0, 0); k.restore();
   };
   escribe('numeral', numeral, 480, 6); escribe('nombre', nombre.toUpperCase(), 210, 0);
+  // El helicóptero va rotulado en gris, como todo lo que no quiere verse de lejos
+  escribe('helicoptero', nombre.toUpperCase(), 190, 0, '#4b555a'); escribe('indicativo', '01', 190, 0, '#4b555a'); escribe('aviso', 'PELIGRO · ROTOR DE COLA', 84, 0, '#8e3024'); escribe('noPisar', 'NO PISAR', 84, 0, '#4b555a');
   // Calados: metros y decímetros pares, como en los barcos de verdad. La lámina cubre 4,3 m, de 2,1 a 6,4 m de calado.
   { const [x, y, w, h] = SITIO.calados; k.fillStyle = '#e6e8e2'; k.textAlign = 'center'; k.textBaseline = 'alphabetic'; for (let d = 22; d <= 62; d += 2) { const py = y + h * (1 - (d / 10 - 2.1) / 4.3); k.font = `800 ${d % 10 ? 44 : 54}px ${LETRA}`; k.fillText(d % 10 ? String(d % 10) : d / 10 + 'M', x + w / 2, py); } }
   // Chorretones: vetas finas que nacen juntas y se deshacen hacia abajo. Tres de óxido y dos de agua sucia.

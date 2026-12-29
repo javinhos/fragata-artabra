@@ -56,27 +56,35 @@
 
 **De noche, los faroles alumbran.** Quince luces cortas (puertas, focos del hangar, navegación y alcance) se calculan dentro de la pintura, sin sombras. Con luces de three.js, cada una habría encarecido todos los materiales. Solo en calidad alta.
 
+**De noche mandan las lámparas.** La luz general baja a la mitad y los focos del hangar, los faroles y los portillos suben. Antes el casco se veía más claro que el cielo, como en un día nublado teñido de azul.
+
+**El helicóptero va rotulado en gris.** Lleva el nombre del buque, el indicativo 01 y dos avisos. Son inventados, como el buque. Los rótulos, el óxido y los calados comparten una sola lámina pintada.
+
+**El margen de las sombras era de 15 cm.** Lo que tocaba el casco enseñaba una franja de sol justo en la unión, y parecía que no llegaba. Ahora son 5 cm; en calidad baja sigue el margen antiguo, porque su mapa de sombras es más basto.
+
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 
-| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) |
-|---|---|---|---|
-| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 |
-| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 |
-| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 |
-| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 |
-| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 |
-| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 |
-| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 |
-| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 |
-| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 |
-| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 |
-| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 |
-| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 |
-| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 |
-| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** |
+| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) | Fase 4 |
+|---|---|---|---|---|
+| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 | 7 |
+| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 | 8 |
+| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 | 8 |
+| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 | 7,5 |
+| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 | 7,5 |
+| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 | 7,5 |
+| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 | 8 |
+| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 | 8 |
+| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 | 8 |
+| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 | 8 |
+| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 | 7 |
+| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 | 5,5 |
+| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 | 6,5 |
+| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** | **7,4** |
 
 En la fase 1 casi ninguna vista llega a 7, y el motivo es el mismo en todas: lo que falta es forma, no pintura. El ancla no tiene escobén, las puertas son rectángulos y el helicóptero son elipsoides. Son las fases 2, 3 y 4.
 
 En la fase 2 se quedan por debajo de 7 las vistas que dependen de algo que llega después: castillo y general, del detalle a escala humana (fase 3); centro, helicoptero y helices, de las piezas protagonistas (fase 4); interior, de la fase 6; y noche, de los focos y los faroles (fase 3). Los fallos que señaló el crítico en la segunda ronda (motas en el costado, cartelas que asomaban por la plataforma, restos sin cortar) se arreglaron antes de cerrar.
 
 La segunda ronda de la fase 3 ya incluye las piezas de la fase 4, y por eso suben helicoptero, helices y centro. Quedan dos vistas por debajo de 7. El interior es de la fase 6. La noche se quedó en 6,5 porque las luces tenían halo pero no alumbraban nada: después de esa ronda se añadieron los faroles que alumbran y los cristales encendidos, que puntúa la ronda siguiente.
+
+La fase 4 casi no mueve las notas porque sus piezas ya se habían puntuado en la segunda ronda de la fase 3. Después de esta ronda se arreglaron sus tres primeros puntos (drizas, noche y rótulos del helicóptero), y también el brazo del arbotante, el bronce de las hélices y las manchas del fondo. Esos cambios los puntúa la ronda de la fase 5.

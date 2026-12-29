@@ -3,6 +3,7 @@
 // Medidas en metros desde un origen propio: x = 0 cerca del eje del rotor, y = 0 es la cubierta.
 import * as THREE from 'three';
 import { FINO, CARAS_CAJA, cordon, piel } from './constructor.js';
+import { Calcos } from './calcos.js';
 
 const hx = -55, hy = 6.1, G = Math.PI / 180, MORRO = 5.2;
 const V3 = q => new THREE.Vector3(...q), mezcla = (a, b, t) => a + (b - a) * t, paso = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -265,6 +266,11 @@ export function crearHelicoptero(P) {
   // ── Mástil del rotor y plato fijo ──
   cuerpo(manto([[3.8, 0.42, 0.48], [3.9, 0.37, 0.41], [3.97, 0.32, 0.35], [4.0, 0.29, 0.3]].map(([y, a, b]) => aro([0.7, y, 0], [0, 1, 0], a, b, 20)))); cil('oscuro', 0.17, 0.22, [0.7, 4.05, 0], 'y', { seg: 16 }); for (let i = 0; i < 3; i++) { const a = (i * 120 + 30) * G; tubo('acero', [[0.7 + 0.24 * Math.cos(a), 3.94, 0.24 * Math.sin(a)], [0.7 + 0.3 * Math.cos(a), 4.1, 0.3 * Math.sin(a)]], 0.03, { seg: 8 }); }
   g.helicoptero = he.fin();
+  // Rótulos: indicativo, nombre del buque y avisos, y el hollín que dejan los escapes
+  { const c = new Calcos(); for (const s of [1, -1]) {
+    const piel = (x, y) => { const p = S(...lat(x, y)); return [hx + p[0], hy + p[1], s * p[2]]; }, o = { lado: s, separa: 0.008 };
+    c.pegar('helicoptero', piel, -5.25, 2.52, 1.75, 0.34, o).pegar('indicativo', piel, -3.3, 2.3, 0.66, 0.42, o).pegar('indicativo', piel, 3.62, 1.05, 0.42, 0.26, o).pegar('aviso', piel, -7.35, 2.62, 1.15, 0.11, o).pegar('noPisar', piel, -2.5, 1.55, 0.42, 0.07, o);
+  } g.helicoptero.add(c.fin('helicoptero', false)); }
 
   // ── Rotor principal: cabeza de cuatro brazos, plato oscilante y palas algo caídas por su peso ──
   const rot = P('helicoptero'), giro = a => new THREE.Matrix4().makeRotationY(-a), R0 = { p: rot, marco: null };

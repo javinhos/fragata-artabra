@@ -17,7 +17,7 @@ import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
   dia:   { agua: '#3a7480', cuerpo: '#12333f', espuma: '#eef4f3', aguaLuz: 1, sol: '#fff0d9', solI: 4.6, cielo: '#e8f1f4', cieloI: 0.12, sueloH: '#5f7470', frente: 0.9, env: 1.1, expo: 1.4, luces: 1.2, peana: '#1a3c40', sombra: 0.42, resplandor: 0.05 },
-  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 1.1, cielo: '#6f9aa6', cieloI: 0.42, sueloH: '#24465a', frente: 0.75, env: 0.3, expo: 1.8, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
+  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 0.62, cielo: '#6f9aa6', cieloI: 0.3, sueloH: '#24465a', frente: 0.75, env: 0.22, expo: 1.8, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
 };
 
 export const VISTAS = {
@@ -45,7 +45,7 @@ export class Mundo {
 
     // Luces
     this.sol = new THREE.DirectionalLight(); this.sol.position.set(92, 95, 60); this.sol.castShadow = true;
-    this.sol.shadow.mapSize.set(cal.sombra, cal.sombra); Object.assign(this.sol.shadow.camera, { left: -86, right: 86, top: 52, bottom: -52, near: 20, far: 280 }); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.05; this.sol.shadow.radius = 1.8;
+    this.sol.shadow.mapSize.set(cal.sombra, cal.sombra); Object.assign(this.sol.shadow.camera, { left: -86, right: 86, top: 52, bottom: -52, near: 20, far: 280 }); this.sol.shadow.bias = cal.detalle ? -0.0002 : -0.0006; this.sol.shadow.normalBias = 0.05; this.sol.shadow.radius = 1.8; // con más margen, la luz se colaba 15 cm por debajo de lo que toca al casco
     this.hemis = new THREE.HemisphereLight(); this.frente = new THREE.DirectionalLight('#fff6e8'); this.frente.position.set(10, 14, 100);
     this.escena.add(this.sol, this.sol.target, this.hemis, this.frente); U.uSol.value.copy(this.sol.position).normalize();
     for (const l of [this.sol, this.hemis, this.frente]) l.layers.enable(CAPA_REFLEJO);
@@ -96,6 +96,7 @@ export class Mundo {
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
     for (const g of this.piezas.get('casco') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 2.2 : 0, '#ffcf87'); });
     for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 1 : 0, '#ffffff'); }); // de noche se ve dentro una luz baja y las pantallas
+    for (const g of this.piezas.get('hangar') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.5 : 0, '#d9a25c'); }); // la cabina desde la que se guía al helicóptero
     // Faroles y focos repartidos por el buque: apagados de día, encendidos de noche.
     this.buque.traverse(o => { if (o.isMesh && o.userData.mat === 'luzBlanca' && o.userData.pieza !== 'luces') emitir(o, oscuro ? 3.2 : 0.12); });
     this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.8 : 0.3; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
@@ -115,8 +116,8 @@ export class Mundo {
 
   // La claridad que sale por los portillos, los faroles y los focos y mancha lo que tienen alrededor.
   crearPortillos() {
-    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
-    const sitios = [...PORTILLOS.map(({ lado, x, y }) => ({ marco: pared('bloque', lado)(x, y, 0.12), radio: 1.7 })), ...LUCES], esc = new THREE.Matrix4();
+    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
+    const sitios = [...PORTILLOS.map(({ lado, x, y }) => ({ marco: pared('bloque', lado)(x, y, 0.12), radio: 2.1 })), ...LUCES], esc = new THREE.Matrix4();
     const p = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), m, sitios.length); sitios.forEach(({ marco, radio, color = '#ffb866' }, i) => { p.setMatrixAt(i, marco.clone().multiply(esc.makeScale(radio, radio, 1))); p.setColorAt(i, new THREE.Color(color)); });
     p.raycast = () => {}; p.renderOrder = 14; this.buque.add(p); return p;
   }
