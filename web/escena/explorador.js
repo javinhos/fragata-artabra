@@ -33,8 +33,7 @@ export class Explorador {
   // Cambia de colección: piezas del buque o módulos del código.
   usar(piezas, color, raiz = this.mundo.buque) {
     this.elegir(null, { callado: true }); this.pasar(null);
-    for (const l of this.bordes.values()) l.visible = false;
-    this.bordes = new Map(); this.raiz = raiz; raiz.add(this.grupoLineas); this.filtro = null;
+    this.soltarBordes(); this.raiz = raiz; raiz.add(this.grupoLineas); this.filtro = null;
     this.piezas = piezas; this.color = color; this.mallas = [];
     for (const [id, grupos] of piezas) for (const g of grupos) g.traverse(o => {
       if (!o.isMesh || !o.material) return;
@@ -64,7 +63,7 @@ export class Explorador {
     l.addEventListener('pointerleave', () => { this.pendiente = null; this.pasar(null); });
     l.addEventListener('pointerdown', e => { abajo = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now() } : null; this.pendiente = null; if (e.pointerType === 'mouse') this.pasar(null); });
     l.addEventListener('pointerup', e => {
-      if (!abajo || !this.activo) return;
+      if (!abajo || !this.activo || e.button > 0) return;
       const quieto = Math.hypot(e.clientX - abajo.x, e.clientY - abajo.y) < 7 && performance.now() - abajo.t < 600; abajo = null;
       if (quieto) { const id = this.apuntar(e.clientX, e.clientY); this.alElegir(id, { desde3d: true }); }
     });
@@ -135,6 +134,7 @@ export class Explorador {
     for (const id of [this.elegida, this.encima]) if (id && !this.bordes.has(id)) this.crearBordes(id);
   }
 
+  soltarBordes() { for (const b of this.bordes.values()) b.soltar(); this.bordes.clear(); }
   crearBordes(id) {
     const lineas = [];
     // En tubos finos vistos de lejos, las aristas oscuras taparían el color.
@@ -143,7 +143,7 @@ export class Explorador {
       const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 32), new THREE.LineBasicMaterial({ color: this.mundo.oscuro ? '#ffd75e' : '#3a2a00', transparent: true, opacity: 0.55, clippingPlanes: o.userData.corta ? [this.mundo.plano] : null }));
       l.raycast = () => {}; o.add(l); lineas.push(l);
     });
-    this.bordes.set(id, { get visible() { return lineas[0]?.visible; }, set visible(v) { for (const l of lineas) l.visible = v; } });
+    this.bordes.set(id, { get visible() { return lineas[0]?.visible; }, set visible(v) { for (const l of lineas) l.visible = v; }, soltar() { for (const l of lineas) { l.removeFromParent(); l.geometry.dispose(); l.material.dispose(); } } });
   }
 
   // ── Líneas de dependencia ──

@@ -199,3 +199,32 @@ test('averiar y arreglar una pieza deja el buque como estaba', () => {
     assert.deepEqual(mal, [], 'tras arreglar ' + id);
   }
 });
+
+// ── Fallos ya corregidos, para que no vuelvan ──
+test('con un solo generador, la turbina cubre lo que no llega a los motores', () => {
+  const s = nueva(); averia(s, 'generador-2', 'generador-3', 'generador-4'); s.avanzar(900);
+  cerca(s.estado.propulsion.velocidad, 15, 0.5); assert.equal(s.estado.propulsion.turbina, 'en-marcha');
+});
+test('el automático también da luz al cuadro que se queda solo', () => {
+  const s = nueva(); s.orden('acoplamiento', { valor: false }); s.orden('parar-generador', { id: 'generador-3' }); s.orden('parar-generador', { id: 'generador-4' });
+  s.avanzar(60); assert.ok(s.estado.electrica.vivo.popa);
+});
+test('aislar y limpiar a tiempo deja la red limpia de verdad, sin restos que rebroten', () => {
+  const s = nueva(); s.orden('segmentacion', { valor: false }); s.suceso({ tipo: 'intrusion', segmento: 'administracion' }); s.avanzar(139);
+  s.orden('segmentacion', { valor: true }); s.orden('aislar', { segmento: 'administracion', valor: true });
+  for (let i = 0; i < 3; i++) s.orden('enviar', { tipo: 'limpiar', local: 'cpd-proa', objetivo: 'administracion' });
+  s.avanzar(300); s.orden('aislar', { segmento: 'administracion', valor: false }); s.avanzar(1800);
+  for (const x of Object.values(s.estado.red.segmentos)) assert.equal(x.infectados, 0);
+});
+test('no se suelta CO₂ si hay un equipo de camino, ni si el sistema está averiado', () => {
+  const s = nueva(); s.suceso({ tipo: 'fuego', local: 'maq-popa', q: 400 }); s.orden('enviar', { tipo: 'fuego', local: 'maq-popa' }); s.avanzar(25);
+  assert.equal(s.orden('co2', { local: 'maq-popa' }).ok, false); s.orden('retirar', { equipo: 1 }); averia(s, 'co2'); assert.equal(s.orden('co2', { local: 'maq-popa' }).ok, false);
+});
+test('un compartimento sin agujero pero con agua se puede achicar con un equipo', () => {
+  const s = nueva(); averia(s, 'bombas-achique'); s.estado.flotacion.comps.E.agua = 40; s.avanzar(1);
+  assert.ok(s.orden('enviar', { tipo: 'taponar', local: 'maq-proa' }).ok); s.avanzar(2400);
+  assert.ok(s.estado.flotacion.comps.E.agua < 2); assert.equal(s.estado.equipos[0].estado, 'libre');
+});
+test('una orden sin datos válidos se rechaza y no deja números rotos', () => {
+  const s = nueva(); assert.equal(s.orden('velocidad', {}).ok, false); assert.equal(s.orden('rumbo', { grados: 'norte' }).ok, false); s.avanzar(5); assert.ok(Number.isFinite(s.estado.propulsion.velocidad));
+});

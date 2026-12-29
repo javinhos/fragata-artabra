@@ -19,6 +19,7 @@ export function crearPropulsion() {
     tTurbina: 0,
     pedidoElectrico: { babor: 0, estribor: 0 },
     potencia: 0, potenciaTurbina: 0,
+    corto: 0,                  // s seguidos en los que los motores no dan lo que se pide
     combustible: M.combustible, consumo: 0,
     rumbo: 0, ordenRumbo: 0,
   };
@@ -33,7 +34,7 @@ export function pedirPotencia(sim, dt) {
 
   // La turbina entra sola cuando los motores no llegan, y sale al bajar.
   const turbinaSana = ok('turbina') && s.combustible > 0;
-  const hacenFalta = quiere > motores.length * M.motor * 1.01;
+  const hacenFalta = quiere > motores.length * M.motor * 1.01 || s.corto > 30; // o no hay motores, o no hay corriente para ellos
   if (!turbinaSana) {
     if (s.turbina === 'en-marcha') sim.avisar('mal', 'La turbina se para.', 'turbina');
     s.turbina = 'parada'; s.tTurbina = 0;
@@ -62,6 +63,7 @@ export function pasoPropulsion(sim, dt) {
   const e = sim.estado.electrica;
   const quiere = potenciaPara(s.orden);
   const deMotores = (e.motoresDados.babor + e.motoresDados.estribor) * M.rendimientoElectrico;
+  s.corto = quiere > deMotores * 1.01 + 1 ? s.corto + dt : 0;
   s.potenciaTurbina = s.turbina === 'en-marcha' ? Math.min(M.turbina, Math.max(0, quiere - deMotores)) : 0;
   const helices = sim.estado.danos.helices || sim.estado.danos.ejes ? 0 : 1;
   s.potencia = (deMotores + s.potenciaTurbina) * helices;

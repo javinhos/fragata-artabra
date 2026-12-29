@@ -16,8 +16,9 @@ export function decidir(sim) {
   if (e.flotacion.puertas === 'abiertas') return ['puertas', { valor: 'cerradas' }];
   if (!e.red.segmentada) return ['segmentacion', { valor: true }];
   for (const [id, s] of Object.entries(e.red.segmentos)) {
-    if (s.detectado && !s.aislado && id !== 'mando') return ['aislar', { segmento: id, valor: true }];
-    if (!s.detectado && s.aislado && s.infectados === 0) return ['aislar', { segmento: id, valor: false }];
+    // La red de mando solo se corta si ya no es de fiar: sin ella no hay CIC ni radar.
+    if (s.detectado && !s.aislado && (id !== 'mando' || !s.fiable)) return ['aislar', { segmento: id, valor: true }];
+    if (!s.detectado && s.aislado) return ['aislar', { segmento: id, valor: false }];
   }
   const g = e.electrica.generadores, arrancando = Object.values(g).some(x => x.estado === 'arrancando');
   if (!arrancando && (!e.electrica.vivo.proa || !e.electrica.vivo.popa || Object.keys(e.electrica.cortadas).length)) {
@@ -33,6 +34,11 @@ export function decidir(sim) {
     if (c.brecha <= 0) continue;
     const local = LOCALES.filter(l => l.comp === id).sort((a, b) => a.y0 - b.y0)[0].id;
     if (van('taponar', t => LOCAL[t.local].comp === id) < (fuegos.length ? 1 : 2)) return ['enviar', { tipo: 'taponar', local }];
+  }
+  // Agua sin agujero: si las bombas fijas no pueden con ella, un equipo con la portátil.
+  for (const [id, c] of Object.entries(e.flotacion.comps)) {
+    const local = LOCALES.filter(l => l.comp === id).sort((a, b) => a.y0 - b.y0)[0].id;
+    if (c.brecha <= 0 && c.agua > 15 && e.servicios['bombas-achique'] === 'caido' && !van('taponar', t => LOCAL[t.local].comp === id)) return ['enviar', { tipo: 'taponar', local }];
   }
   for (const l of fuegos) if (van('fuego', t => t.local === l.id) < 1) return ['enviar', { tipo: 'fuego', local: l.id }];
   const rotas = Object.keys(e.danos).sort((a, b) => (URGENTES.indexOf(b) >= 0) - (URGENTES.indexOf(a) >= 0));

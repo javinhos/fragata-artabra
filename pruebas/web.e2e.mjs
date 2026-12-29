@@ -41,6 +41,14 @@ try {
   });
   await paso('la consola de red responde', async () => { await p.click('#esc-fibra'); await p.click('#abrir-consola'); await p.fill('#consola-orden', 'sh int'); await p.keyboard.press('Enter'); await p.waitForSelector('text=Central de proa y CIC'); await p.keyboard.press('Escape'); });
   await paso('averiar una pieza enseña lo que arrastra', async () => { await p.evaluate(() => app.averiarEnSimulador('cuadro-popa')); await p.evaluate(() => { for (let i = 0; i < 5; i++) app.simulador.sim.paso(1); app.simulador.refrescar(); }); await p.waitForSelector('text=han dejado de funcionar'); });
+  await paso('la primera pieza que se toca en Simular no se pierde, y el final se ve aunque haya una ficha abierta', async () => {
+    const q = await abrir(); await q.evaluate(() => { app.modo('simular'); app.elegir('radar-aire', { desde3d: true }); }); assert.equal(await q.evaluate(() => app.elegida), 'radar-aire'); assert.equal(await q.locator('#panel h2').textContent(), 'Radar de vigilancia');
+    await q.evaluate(() => { app.simulador.cargar('calor'); app.elegir('cic'); for (let i = 0; i < 470; i++) app.simulador.sim.paso(1); }); await q.click('text=×20'); await q.waitForSelector('text=Esta vez no', { timeout: 40000 });
+  });
+  await paso('ir y volver del mapa del código no acumula objetos', async () => {
+    const q = await abrir(); const cuenta = () => q.evaluate(() => { let n = 0; app.mundo.escena.traverse(() => n++); return n; }); const vuelta = () => q.evaluate(() => { for (const id of ['cic', 'turbina', 'mastil']) app.elegir(id); app.modo('codigo'); app.elegir('mod-motor'); app.modo('explorar'); });
+    await vuelta(); const a = await cuenta(); for (let i = 0; i < 4; i++) await vuelta(); assert.equal(await cuenta(), a);
+  });
   await paso('el mapa del código abre y vuelve al buque', async () => { await p.click('#modos >> text=Código'); await p.evaluate(() => app.elegir('mod-motor')); await p.waitForSelector('text=web/sim/motor.js'); await p.click('#modos >> text=Explorar'); assert.ok(await p.evaluate(() => app.mundo.buque.visible)); });
   await paso('en un móvil de 360 px nada se sale por los lados', async () => { const m = await abrir({ viewport: { width: 360, height: 700 }, isMobile: true, hasTouch: true }); for (const f of ['null', "'cic'"]) { await m.evaluate(`app.elegir(${f})`); assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); } await m.evaluate(() => app.simulador && app.modo('simular')); assert.ok(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth)); });
   assert.deepEqual(errores, [], 'errores en la consola del navegador'); console.log(`\n${n} comprobaciones, sin errores en el navegador`);

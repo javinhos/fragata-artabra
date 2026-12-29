@@ -121,8 +121,8 @@ export class Simulacion {
       if (tipo === 'fuego' && !e.fuego[local].arde) this.liberar(q);
       if (tipo === 'taponar') {
         const c = e.flotacion.comps[LOCAL[local].comp];
-        if (c.brecha === 0) this.liberar(q);
-        else if (c.brecha > 0.005 && (c.tapon = (c.tapon ?? 0) + dt) >= P.equipos.taponar) {
+        if (c.brecha === 0) { if (c.agua < 2) this.liberar(q); }
+        else if ((c.brecha > 0.005 || !c.taponado) && (c.tapon = (c.tapon ?? 0) + dt) >= P.equipos.taponar) {
           c.brecha *= 1 - P.equipos.eficaciaTapon; c.taponado = true; c.tapon = 0;
           this.avisar('bien', `Vía de agua taponada en ${LOCAL[local].nombre.toLowerCase()}. Entra ya muy poca.`, 'trozos', local);
         }
@@ -263,8 +263,8 @@ export class Simulacion {
     const e = this.estado, no = motivo => ({ ok: false, motivo }), si = { ok: true };
     const g = e.electrica.generadores;
     switch (tipo) {
-      case 'velocidad': e.propulsion.orden = Math.max(0, Math.min(Math.floor(VELOCIDAD_MAXIMA), a.nudos)); return si;
-      case 'rumbo': e.propulsion.ordenRumbo = ((a.grados % 360) + 360) % 360; return si;
+      case 'velocidad': if (!Number.isFinite(a.nudos)) return no('La velocidad tiene que ser un número.'); e.propulsion.orden = Math.max(0, Math.min(Math.floor(VELOCIDAD_MAXIMA), a.nudos)); return si;
+      case 'rumbo': if (!Number.isFinite(a.grados)) return no('El rumbo tiene que ser un número.'); e.propulsion.ordenRumbo = ((a.grados % 360) + 360) % 360; return si;
       case 'automatico': e.automatico = a.valor; this.avisar('info', a.valor ? 'Automático conectado.' : 'Automático desconectado: ahora mandas tú.', 'central-plataforma'); return si;
       case 'arrancar-generador': {
         const s = g[a.id];
@@ -299,7 +299,8 @@ export class Simulacion {
         if (!CON_CO2.includes(a.local)) return no('Solo hay CO₂ en las cámaras de máquinas.');
         if (e.co2 <= 0) return no('No quedan descargas.');
         if (f.co2 !== 0) return no('Ya se ha ordenado.');
-        if (this.equiposEn(l => l.id === a.local).length) return no('Hay un equipo dentro. Retíralo antes: el CO₂ también asfixia a las personas.');
+        if (e.danos.co2) return no('El sistema de CO₂ está averiado.');
+        if (e.equipos.some(q => q.tarea?.local === a.local)) return no('Hay un equipo dentro o de camino. Retíralo antes: el CO₂ también asfixia a las personas.');
         e.co2--; f.co2 = P.fuego.avisoCo2; this.avisar('aviso', `Alarma de CO₂ en ${LOCAL[a.local].nombre.toLowerCase()}: evacuando, 30 segundos.`, 'co2', a.local); return si;
       }
       case 'enviar': {
@@ -308,14 +309,15 @@ export class Simulacion {
         const f = e.fuego[a.local];
         if (f && f.co2 !== 0 && LOCAL[a.local].tipo === 'maquinas' && a.tipo !== 'limpiar') {
           if (f.arde || f.co2 > 0) return no('El local está inundado de CO₂. Espera a que se apague.');
-          f.co2 = 0; // apagado: se ventila y se puede entrar
         }
         if (a.tipo === 'fuego' && !f.arde) return no('Ahí no hay fuego.');
-        if (a.tipo === 'taponar' && !(e.flotacion.comps[LOCAL[a.local].comp]?.brecha > 0)) return no('Ahí no hay ninguna vía de agua.');
+        const inundado = e.flotacion.comps[LOCAL[a.local].comp];
+        if (a.tipo === 'taponar' && !(inundado?.brecha > 0 || inundado?.agua > 2)) return no('Ahí no hay ninguna vía de agua.');
         if (a.tipo === 'reparar') {
           if (!e.danos[a.objetivo] && !(a.objetivo === 'anillo' && ENLACES.some(x => !e.red.enlaces[x.id]))) return no('No está averiado.');
           const r = this.puedeEntrar(a.local); if (!r.ok) return r;
         }
+        if (f?.co2 === -1) f.co2 = 0; // apagado: se ventila y se puede entrar
         q.estado = 'en camino'; q.t = 0; q.tarea = { tipo: a.tipo, local: a.local, objetivo: a.objetivo ?? null };
         this.avisar('info', `${q.nombre} sale hacia ${LOCAL[a.local].nombre.toLowerCase()}.`, 'trozos', a.local); return si;
       }

@@ -35,7 +35,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/sim.test.mjs": {
-  "lineas": 201,
+  "lineas": 230,
   "usa": [
    "web/sim/motor.js",
    "web/sim/propulsion.js",
@@ -44,7 +44,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/web.e2e.mjs": {
-  "lineas": 47,
+  "lineas": 55,
   "usa": []
  },
  "servidor.mjs": {
@@ -161,7 +161,7 @@ export const CODIGO = {
   ]
  },
  "web/sim/flotabilidad.js": {
-  "lineas": 116,
+  "lineas": 118,
   "usa": [
    "web/sim/parametros.js",
    "web/datos/locales.js"
@@ -174,14 +174,14 @@ export const CODIGO = {
   ]
  },
  "web/sim/incendio.js": {
-  "lineas": 92,
+  "lineas": 93,
   "usa": [
    "web/sim/parametros.js",
    "web/datos/locales.js"
   ]
  },
  "web/sim/motor.js": {
-  "lineas": 384,
+  "lineas": 386,
   "usa": [
    "web/datos/piezas.js",
    "web/datos/locales.js",
@@ -200,7 +200,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/sim/piloto.js": {
-  "lineas": 47,
+  "lineas": 53,
   "usa": [
    "web/datos/locales.js",
    "web/datos/piezas.js",
@@ -208,19 +208,19 @@ export const CODIGO = {
   ]
  },
  "web/sim/propulsion.js": {
-  "lineas": 86,
+  "lineas": 88,
   "usa": [
    "web/sim/parametros.js"
   ]
  },
  "web/sim/red.js": {
-  "lineas": 140,
+  "lineas": 141,
   "usa": [
    "web/sim/parametros.js"
   ]
  },
  "web/ui/app.js": {
-  "lineas": 132,
+  "lineas": 133,
   "usa": [
    "web/ui/dom.js",
    "web/escena/mundo.js",
@@ -269,7 +269,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/lista.js": {
-  "lineas": 37,
+  "lineas": 38,
   "usa": [
    "web/ui/dom.js",
    "web/datos/piezas.js",
@@ -277,7 +277,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/simulador.js": {
-  "lineas": 236,
+  "lineas": 243,
   "usa": [
    "web/ui/dom.js",
    "web/sim/motor.js",

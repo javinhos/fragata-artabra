@@ -137,10 +137,10 @@ export function pasoElectrica(sim, dt) {
 
   let conMargen = true;
   for (const i of islas) {
-    if (i.capacidad <= 0) continue;
+    if (i.capacidad <= 0) { if (automatico) arrancarOtro(sim, i.cuadros); continue; }
     const parte = islas.length === 1 ? 1 : 0.5;
     const quiere = i.fija + i.cortada + pedidoMotores * parte;
-    if (quiere > i.capacidad * E.umbralArranqueAuto) {
+    if (quiere > i.capacidad * E.umbralArranqueAuto || (i.cortada && i.fija + i.cortada > i.capacidad * E.umbralReconexion)) {
       conMargen = conMargen && i.fija < i.capacidad * E.umbralReconexion;
       if (automatico) arrancarOtro(sim, i.cuadros);
     }

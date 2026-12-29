@@ -3,7 +3,7 @@
 // preparar  sucesos que se aplican antes de empezar (no salen en el diario)
 // guion     lo que pasa y en qué segundo
 // objetivo  función que dice si está resuelto
-// fallo     cuándo ya no tiene remedio, y qué ha pasado
+// fallo     cuándo ya no tiene remedio (si) y qué ha pasado (texto, o función que lo devuelve)
 // solucion  una forma de resolverlo; la usan el botón «Resolver solo» y las pruebas,
 //           que comprueban que cada escenario se puede ganar
 
@@ -59,7 +59,7 @@ export const ESCENARIOS = [
     pista: 'Las bombas solas no pueden: manda un equipo a taponar y otro a ayudar con el achique.',
     guion: [{ t: 6, tipo: 'brecha', comp: 'G', area: 0.05, y: -3, lado: 1 }],
     objetivo: e => taponado(e) && agua(e, 60), minimo: 60,
-    fallo: { si: e => e.danos['motor-electrico-babor'], texto: 'El agua ha cubierto los motores eléctricos y las bombas de achique, que estaban en ese mismo compartimento.' },
+    fallo: { si: e => e.flotacion.comps.G.nivel > -3 && e.danos['motor-electrico-babor'], texto: 'El agua ha cubierto los motores eléctricos y las bombas de achique, que estaban en ese mismo compartimento.' },
     solucion: [
       { t: 15, orden: 'enviar', datos: { tipo: 'taponar', local: 'cam-motores' } },
       { t: 17, orden: 'enviar', datos: { tipo: 'taponar', local: 'cam-motores' } },
@@ -131,7 +131,7 @@ export const ESCENARIOS = [
       { t: 60, tipo: 'averia', id: 'cuadro-proa', motivo: 'Cortocircuito en las barras.' },
     ],
     objetivo: e => sinFuego(e) && taponado(e) && agua(e, 150) && conLuz(e) && redEntera(e), minimo: 90,
-    fallo: { si: e => e.peor.locales > 2 || e.danos['generador-3'], texto: 'El fuego se ha extendido, o se ha perdido la cámara de generadores de popa, que era la que quedaba.' },
+    fallo: { si: e => e.peor.locales > 2 || e.danos['generador-3'], texto: e => e.danos['generador-3'] ? 'Se ha perdido la cámara de generadores de popa, que era la que quedaba.' : 'El fuego ha saltado a más salas de las que tres equipos pueden atender.' },
     solucion: [
       { t: 16, orden: 'niebla', datos: { local: 'maq-proa', valor: true } },
       { t: 18, orden: 'enviar', datos: { tipo: 'taponar', local: 'maq-popa' } },

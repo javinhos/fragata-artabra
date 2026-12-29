@@ -27,7 +27,7 @@ export function prender(sim, id, q = 5) {
   const f = sim.estado.fuego[id];
   if (f.arde || f.quemado > F.carga[LOCAL[id].tipo]) return;   // lo que ya ardió entero no vuelve a prender
   f.arde = true; f.q = q; f.t = Math.sqrt(q / F.alfa[LOCAL[id].tipo]); f.dosis = 0;
-  sim.estado.peor.locales = (sim.estado.peor.locales ?? 0) + 1;
+  if (!f.contado) { f.contado = true; sim.estado.peor.locales++; }   // salas distintas que han ardido
   sim.avisar('mal', `Fuego en ${enLocal(id)}.`, null, id);
 }
 
@@ -56,6 +56,7 @@ export function pasoFuego(sim, dt) {
       if (f.niebla && hayAgua) k += F.kNiebla;
       if (equipos && hayPresion) k += equipos * F.kEquipo;
       if (f.co2 === -1) k += F.kCo2;
+      if (l.comp && sim.estado.flotacion.comps[l.comp].nivel > l.y0 + (l.y1 - l.y0) * 0.6) k += 1 / 20; // bajo el agua no arde nada
       f.q = Math.max(0, f.q + (k > 0 ? -k * (f.q + 60) : crece) * dt);
       if (k > 0) f.t = Math.sqrt(f.q / alfa);   // si se deja de atacar, vuelve a crecer desde aquí
       if (l.comp) {
