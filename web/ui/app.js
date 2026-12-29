@@ -15,7 +15,7 @@ try {
   const oscuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
   const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const mundo = app.mundo = new Mundo($('lienzo'), { oscuro: oscuro(), calma });
-  await avance(80);
+  await mundo.cargar(); await avance(80);
   const repintarTema = () => { if (mundo.oscuro !== oscuro()) { mundo.tema(oscuro()); app.exp.soltarBordes(); app.exp.pintar(); } };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repintarTema);
   new MutationObserver(repintarTema).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });

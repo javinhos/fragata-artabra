@@ -18,4 +18,15 @@ Los números del buque son inventados. Estos hechos sobre el mundo real se contr
 | Las capas del mar doblan el sonido | [FAS](https://man.fas.org/dod-101/navy/docs/es310/SNR_PROP/snr_prop.htm) |
 | Impresora 3D de metal a bordo en 2022 | [NAVSEA](https://www.navsea.navy.mil/Media/News/Article/3209856/metal-3d-printer-installed-on-uss-bataan/) |
 
+## Imágenes que usa la web
+
+Las dos se pueden usar sin permiso ni firma (licencia CC0). Se bajaron el 29 de diciembre de 2026, se giraron para que el sol coincida con la luz del modelo y se recortaron. De cada una salen tres archivos en `web/texturas`: el fondo, el fondo pequeño para móviles y la luz.
+
+| Archivo | Original |
+|---|---|
+| `cielo-dia*.jpg` | [Kloofendal 48d Partly Cloudy (Pure Sky), Poly Haven](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky) |
+| `cielo-noche*.jpg` | [Qwantani Moon Noon (Pure Sky), Poly Haven](https://polyhaven.com/a/qwantani_moon_noon_puresky) |
+
+La chapa, el antideslizante, las olas, la espuma y los rótulos no son fotos: los pinta el código al abrir la página.
+
 Sin fuente buscada, por ser conocimiento general: luces de costado de 112,5°, sonido a unos 1.500 m/s en el agua, un litro de agua son unos 1.700 de vapor, cavitación, rebote de la HF en la ionosfera.

@@ -2,6 +2,10 @@
 // mediaManga(x, y) dice cuánto mide medio buque en cualquier punto, y con ella se generan
 // el forro, las cubiertas y los mamparos, que así encajan siempre.
 import * as THREE from 'three';
+import { mergeGeometries } from '../vendor/three/addons/BufferGeometryUtils.js';
+import { Pintura, TINTA } from './materiales.js';
+import { teñir } from './constructor.js';
+import { Calcos } from './calcos.js';
 
 const { min, max, pow, abs } = Math;
 const lim = (v, a, b) => min(b, max(a, v));
@@ -32,43 +36,40 @@ export function mediaManga(x, y) {
   return u < 0 || u > 1 ? 0 : mangaU(u, y, x);
 }
 
+// Alturas de una columna del forro, de la quilla al codillo («baja») y del codillo a la cubierta («alta»).
+const FILAS = { baja: 18, alta: 6 };
+const alturas = (zona, u) => Array.from({ length: FILAS[zona] + 1 }, (_, j) => { const t = j / FILAS[zona]; return zona === 'baja' ? (t < 0.75 ? quillaEn(u) * (1 - t / 0.75) ** 1.3 : CODILLO * (t - 0.75) / 0.25) : CODILLO + (cubiertaAlta(-70 + 142 * u) - CODILLO) * t; });
+// Altura de la quilla en la columna «u». La roda y el espejo están inclinados, así que la x de la columna depende de la propia altura:
+// se busca por tanteo. Con una x aproximada los dos costados no llegaban a tocarse y quedaba un agujero en el fondo, a popa.
+const equis = (u, y) => espejo(y) + (roda(y) - espejo(y)) * u;
+function quillaEn(u) { let y = quilla(-70 + 142 * u); for (let i = 0; i < 12; i++) y = quilla(equis(u, y)); return y; }
+
 // Forro de un costado (lado = 1 estribor, -1 babor), entre dos alturas relativas.
-function forro(lado, zona, NU = 96) {
-  const filas = zona === 'baja' ? 13 : 5;
-  const pos = [], uv = [], idx = [];
+function forro(lado, zona, NU = 128) {
+  const filas = FILAS[zona], pos = [], idx = [], uv = [];
   for (let i = 0; i <= NU; i++) {
-    const u = i / NU, xm = -70 + 142 * u;
-    for (let j = 0; j <= filas; j++) {
-      const t = j / filas;
-      const y = zona === 'baja' ? (t < 0.75 ? quilla(xm) * (1 - t / 0.75) ** 1.3 : CODILLO * (t - 0.75) / 0.25)
-                                : CODILLO + (cubiertaAlta(xm) - CODILLO) * t;
-      const x = espejo(y) + (roda(y) - espejo(y)) * u;
-      pos.push(x, y, lado * mangaU(u, y, x));
-      uv.push(lado > 0 ? (x + 72) / 146 : 1 - (x + 72) / 146, (y + 6) / 15);
-    }
+    const u = i / NU, col = alturas(zona, u).map((y, j) => { const x = equis(u, y); return [x, y, zona === 'baja' && j === 0 ? 0 : lado * mangaU(u, y, x)]; });
+    // La textura sigue la curva del costado, midiendo desde el codillo: así no se corta donde el fondo se tumba.
+    const v = [CODILLO]; if (zona === 'baja') { for (let j = filas - 1; j >= 0; j--) v.unshift(v[0] - Math.hypot(col[j][1] - col[j + 1][1], col[j][2] - col[j + 1][2])); } else for (let j = 1; j <= filas; j++) v.push(v[j - 1] + Math.hypot(col[j][1] - col[j - 1][1], col[j][2] - col[j - 1][2]));
+    col.forEach((p, j) => { pos.push(...p); uv.push(p[0], v[j]); });
   }
   const n = filas + 1;
   for (let i = 0; i < NU; i++) for (let j = 0; j < filas; j++) {
     const a = i * n + j, b = a + n;
     if (lado > 0) idx.push(a, b, a + 1, b, b + 1, a + 1); else idx.push(a, a + 1, b, b, a + 1, b + 1);
   }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  return g;
+  return suave(pos, idx, uv);
 }
-
+// El espejo usa las mismas alturas que el borde de popa del forro: con otras quedaba una rendija bajo el agua.
 function geoEspejo() {
-  const ys = []; for (let i = 0; i <= 14; i++) ys.push(quilla(-70) + (6 - quilla(-70)) * i / 14);
-  const pos = [], idx = [];
-  for (const y of ys) { const b = mangaU(0, y, espejo(y)); pos.push(espejo(y), y, -b, espejo(y), y, b); }
+  const ys = [...alturas('baja', 0), ...alturas('alta', 0).slice(1)], pos = [], idx = [], uv = [];
+  for (const [i, y] of ys.entries()) { const b = i ? mangaU(0, y, espejo(y)) : 0; pos.push(espejo(y), y, -b, espejo(y), y, b); uv.push(-b, y, b, y); }
   for (let i = 0; i < ys.length - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute(pos.flatMap((_, i) => i % 3 === 0 ? [0.5, (pos[i + 1] + 6) / 15] : []), 2));
-  g.setIndex(idx); g.computeVertexNormals();
-  return g;
+  return suave(pos, idx, uv);
+}
+function suave(pos, idx, uv) {
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals();
+  return g.toNonIndexed();
 }
 
 // Losa horizontal con la forma del casco a esa altura (cubiertas y suelos).
@@ -126,61 +127,35 @@ export function volumenComp(x0, x1, yTecho = 5.9) {
   return g;
 }
 
-// Pintura del costado: gris, línea negra de flotación, obra viva roja, calados y numeral.
-function pintura(numeral) {
-  const W = 4096, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const k = c.getContext('2d'), Y = y => H - (y + 6) / 15 * H, X = x => (x + 72) / 146 * W;
-  k.fillStyle = '#97a2a6'; k.fillRect(0, 0, W, H);
-  // chapas: juntas casi invisibles
-  k.strokeStyle = 'rgba(40,55,60,.10)'; k.lineWidth = 1.5;
-  for (let x = -70; x < 74; x += 6) { k.beginPath(); k.moveTo(X(x), 0); k.lineTo(X(x), Y(0.5)); k.stroke(); }
-  for (const y of [1.6, 4.6]) { k.beginPath(); k.moveTo(0, Y(y)); k.lineTo(W, Y(y)); k.stroke(); }
-  // chorretones de óxido, muy suaves
-  for (let i = 0; i < 46; i++) {
-    const x = (i * 947) % W, y = Y(5.2 - (i % 5) * 0.9), h = 20 + (i * 37) % 50, g = k.createLinearGradient(0, y, 0, y + h);
-    g.addColorStop(0, 'rgba(120,72,44,.16)'); g.addColorStop(1, 'rgba(120,72,44,0)'); k.fillStyle = g; k.fillRect(x, y, 3, h);
-  }
-  k.fillStyle = '#8f3023'; k.fillRect(0, Y(-0.35), W, H);
-  k.fillStyle = '#1a2023'; k.fillRect(0, Y(0.55), W, Y(-0.35) - Y(0.55));
-  // marcas de calado
-  k.fillStyle = '#e8ebe6'; k.font = '600 13px system-ui, sans-serif';
-  for (const x of [58, -64]) for (let d = 1; d < 7; d++) k.fillText(String(d), X(x), Y(d - 5.2) + 5);
-  // numeral
-  k.font = '800 150px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; k.textAlign = 'center';
-  k.fillStyle = 'rgba(20,28,32,.9)'; k.fillText(numeral, X(46) + 5, Y(2.05) + 5);
-  k.fillStyle = '#f2f4f0'; k.fillText(numeral, X(46), Y(2.05));
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
-}
-
-export function crearCasco(numeral) {
+export function crearCasco(numeral, nombre) {
   const grupo = new THREE.Group(); grupo.name = 'casco'; grupo.userData.pieza = 'casco';
-  const tEst = pintura(numeral);
-  const pinta = new THREE.MeshStandardMaterial({ map: tEst, roughness: 0.6, metalness: 0.12 });
-  const dentro = new THREE.MeshStandardMaterial({ color: '#cfd4cc', roughness: 0.95, side: THREE.BackSide });
-  dentro.name = 'interior';
-  const pintaBab = pinta.clone(); pintaBab.map = pinturaBabor(numeral);
-  for (const zona of ['baja', 'alta']) for (const lado of [1, -1]) {
-    const g = forro(lado, zona);
-    const m = new THREE.Mesh(g, lado > 0 ? pinta : pintaBab), d = new THREE.Mesh(g, dentro);
-    for (const x of [m, d]) { x.userData = { pieza: 'casco', corta: true, mat: 'casco' }; x.receiveShadow = true; grupo.add(x); }
-    m.castShadow = true; d.userData.sinTocar = true; d.receiveShadow = false;
-  }
-  const e = new THREE.Mesh(geoEspejo(), pinta.clone()); e.material.side = THREE.DoubleSide;
-  e.userData = { pieza: 'casco', corta: true, mat: 'casco' }; grupo.add(e);
+  const g = mergeGeometries([forro(1, 'baja'), forro(1, 'alta'), forro(-1, 'baja'), forro(-1, 'alta'), geoEspejo()]); teñir(g, TINTA.gris);
+  const fuera = new THREE.Mesh(g, new Pintura({ color: '#ffffff', roughness: 0.55, marcas: { CASCO: 1 } })), gd = g.clone(); teñir(gd, TINTA.interior);
+  const dentro = new THREE.Mesh(gd, new Pintura({ color: '#ffffff', roughness: 0.9, side: THREE.BackSide, marcas: { SECO: 1 } })); dentro.material.name = 'interior';
+  for (const m of [fuera, dentro]) { m.userData = { pieza: 'casco', corta: true, mat: 'casco' }; m.receiveShadow = true; grupo.add(m); }
+  fuera.castShadow = true; dentro.userData.sinTocar = true; dentro.receiveShadow = false;
+  grupo.add(rotulos(numeral, nombre));
   return grupo;
 }
-// La textura de babor es la de estribor reflejada, con el numeral vuelto a escribir del derecho.
-function pinturaBabor(numeral) {
-  const est = pintura('').image, W = est.width, H = est.height, c = document.createElement('canvas'); c.width = W; c.height = H;
-  const k = c.getContext('2d'); k.translate(W, 0); k.scale(-1, 1); k.drawImage(est, 0, 0); k.setTransform(1, 0, 0, 1, 0, 0);
-  const X = x => W - (x + 72) / 146 * W, Y = y => H - (y + 6) / 15 * H;
-  k.font = '800 150px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; k.textAlign = 'center';
-  k.fillStyle = 'rgba(20,28,32,.9)'; k.fillText(numeral, X(46) + 5, Y(2.05) + 5);
-  k.fillStyle = '#f2f4f0'; k.fillText(numeral, X(46), Y(2.05));
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
-  return t;
+
+// Numeral, nombre, calados y chorretones: calcomanías pegadas a la curva del costado.
+function rotulos(numeral, nombre) {
+  const c = new Calcos(numeral, nombre), azar = i => { const s = Math.sin(i * 91.7) * 43758.5453; return s - Math.floor(s); };
+  for (const lado of [1, -1]) {
+    const costado = (x, y) => [x, y, lado * mediaManga(x, y)];
+    c.pegar('numeral', costado, 46, 4.5, 8.6, 2.75, { lado });
+    for (const x of [57.6, -64]) c.pegar('calados', costado, x, -0.95, 0.5, 4.3, { lado });
+    c.pegar('nombre', costado, -61.5, 4.75, 6.4, 0.95, { lado });
+    // El óxido solo baja de donde sale agua: imbornales de cubierta y descargas del costado.
+    IMBORNALES.forEach((x, i) => { const y = cubiertaAlta(x) - 0.32; c.pegar('chorro' + (i * 3 + (lado > 0 ? 0 : 2)) % 5, costado, x, y - 1.1 - azar(i) * 0.5, 0.32 + azar(i + 7) * 0.3, 2.2 + azar(i + 3) * 1.6, { lado }); });
+    DESCARGAS.forEach(([x, y, r], i) => c.pegar('chorro' + (i * 2 + (lado > 0 ? 1 : 0)) % 5, costado, x, y - r - 0.55, r * 2.6, Math.max(0.6, y * 0.9), { lado }));
+  }
+  c.pegar('nombre', (z, y) => [espejo(y), y, z], 0, 4.1, 6.0, 0.9, { lado: -1, eje: 'x' });
+  return c.fin('casco');
 }
+// Por dónde sale agua en el costado: [x, altura, radio] de cada descarga, y los imbornales de cubierta.
+export const DESCARGAS = [[-47, 1.5, 0.11], [-33.5, 1.15, 0.17], [-31.4, 1.15, 0.12], [-13.5, 1.3, 0.14], [-1.5, 1.05, 0.2], [8.6, 1.2, 0.17], [12, 1.2, 0.11], [26.4, 1.4, 0.13], [36, 1.7, 0.09]];
+export const IMBORNALES = [-65, -57, -49.5, -42.5, -34, -25.5, -16, -7.5, 1.5, 11, 20, 28.5, 36, 43.5, 52, 58];
 
 // Lo mismo que mediaManga en la flotación, para el sombreador del mar.
 export const GLSL_CASCO = /* glsl */`

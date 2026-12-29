@@ -15,3 +15,43 @@
 **El corte del casco en rojo.** Es como se pintan las máquinas seccionadas en los museos técnicos. El rojo de la barra lateral es el minio, la imprimación de los astilleros.
 
 **La consola de red imita a Cisco.** Es lo que se estudia y lo que se encuentra en muchos trabajos. Las respuestas salen del estado real de la simulación, no están escritas de antemano.
+
+## El modelo realista (diciembre de 2026)
+
+**Una sola pintura para casi todo.** El color, el brillo y el tipo de superficie van en cada vértice, no en el material. Así una pieza con siete pinturas se dibuja de una vez, y la vista interior pasa de 326 llamadas a 136. El tinte al señalar o averiar se suma aparte, para no tapar esos colores.
+
+**Texturas pintadas por la gráfica.** La chapa, el antideslizante, las olas y la espuma son fórmulas que se calculan al abrir. No pesan nada y se miden en metros, así que el grano es igual en todo el buque.
+
+**El cielo sí es una foto.** Un cielo inventado se nota en cada reflejo. Son dos fotos libres de Poly Haven y suman menos de medio mega.
+
+**Sombra de contacto por profundidad.** Oscurece los rincones a partir de lo ya dibujado, sin volver a dibujar el buque. Por eso respeta el corte del casco, cosa que el efecto GTAO de three.js no hace.
+
+**Curva de revelado AgX, con algo más de contraste.** La anterior (ACES) dejaba las cubiertas negras y las sombras azules.
+
+**El sol se ha movido hacia proa.** Antes daba de frente al costado y lo aplanaba. La altura es la misma.
+
+**La popa tenía dos agujeros.** El fondo de los costados no llegaba a juntarse, con hasta 2,4 m de hueco, y el espejo medía otras alturas que el forro. Además, la cubierta terminaba 60 cm antes que el casco. Los tres están cerrados.
+
+**La superestructura de proa se cierra 26 cm hacia delante.** Seguía recta mientras el casco se estrechaba, y volaba sobre el agua. Las medidas del buque no cambian.
+
+**Las fotos de prueba usan el Chromium completo de Playwright.** El reducido dibuja con el procesador, y los milisegundos no valían.
+
+**Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
+
+| Vista | Fase 1, primera ronda | Segunda ronda |
+|---|---|---|
+| general | 5,5 | 6 |
+| a-ras | 6,5 | 7 |
+| proa | 6 | 6,5 |
+| ancla | 5 | 6 |
+| castillo | 6 | 6,5 |
+| puente | 5,5 | 6 |
+| mastil | 5 | 5,5 |
+| centro | 4,5 | 5,5 |
+| popa | 6 | 6,5 |
+| helicoptero | 4 | 4,5 |
+| helices | 4 | 5 |
+| interior | 5 | 5 |
+| noche | 4,5 | 5 |
+
+En la fase 1 casi ninguna vista llega a 7, y el motivo es el mismo en todas: lo que falta es forma, no pintura. El ancla no tiene escobén, las puertas son rectángulos y el helicóptero son elipsoides. Son las fases 2, 3 y 4.

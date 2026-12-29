@@ -4,12 +4,19 @@ import { OrbitControls } from '../vendor/three/addons/OrbitControls.js';
 import { crearCasco } from './casco.js';
 import { crearExterior } from './exterior.js';
 import { crearInterior, Z_CORTE } from './interior.js';
-import { crearMar, BLOQUE } from './mar.js';
+import { crearMar, BLOQUE, CAPA_REFLEJO } from './mar.js';
+import { U } from './sombreado.js';
+import { crearTexturas } from './texturas.js';
+import { OPCIONES } from './materiales.js';
+import { FINO } from './constructor.js';
+import { Cielo } from './cielo.js';
+import { Posproceso } from './posproceso.js';
+import { elegirCalidad } from './calidad.js';
 import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
-  dia:   { arriba: '#f7f8f5', abajo: '#d9dfda', somero: '#4aa5a2', hondo: '#0f5560', cielo: '#eef5f1', espuma: '#ffffff', sol: '#fff3df', solI: 3.3, cieloI: 0.8, sueloH: '#7f938f', frente: 0.6, env: 0.42, expo: 1.0, luces: 1.2, peana: '#1a4d52', sombra: 0.5 },
-  noche: { arriba: '#143036', abajo: '#081519', somero: '#1d6469', hondo: '#062a33', cielo: '#5f8f95', espuma: '#b9d6d6', sol: '#bcd6ff', solI: 0.95, cieloI: 0.42, sueloH: '#0a1c20', frente: 0.75, env: 0.28, expo: 1.05, luces: 3.2, peana: '#0b2226', sombra: 0.8 },
+  dia:   { agua: '#3a7480', cuerpo: '#12333f', espuma: '#eef4f3', aguaLuz: 1, sol: '#fff0d9', solI: 4.6, cielo: '#e8f1f4', cieloI: 0.12, sueloH: '#5f7470', frente: 0.9, env: 1.1, expo: 1.4, luces: 1.2, peana: '#1a3c40', sombra: 0.42, resplandor: 0.05 },
+  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#c9dcdc', aguaLuz: 0.16, sol: '#b9d0ff', solI: 1.25, cielo: '#5f8f95', cieloI: 0.1, sueloH: '#0a1c20', frente: 0.75, env: 0.3, expo: 1.9, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
 };
 
 export const VISTAS = {
@@ -19,12 +26,16 @@ export const VISTAS = {
   agua:     { pos: [-116, -5, 84], mira: [-30, -1, 0], corte: 0 },
 };
 
+const REFLEJADAS = new Set(['casco', 'puente', 'mastil', 'chimenea', 'hangar', 'satelite', 'radar-aire', 'canon', 'helicoptero']);
+
 export class Mundo {
   constructor(lienzo, { oscuro = false, calma = false } = {}) {
     this.lienzo = lienzo; this.calma = calma;
     const r = this.render = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, powerPreference: 'high-performance' });
     r.localClippingEnabled = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
-    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMapping = THREE.CustomToneMapping;
+    const cal = this.calidad = elegirCalidad(r.getContext()); OPCIONES.detalle = cal.detalle; FINO.nivel = cal.detalle; crearTexturas(r, cal.media);
+    if (cal.efectos) this.pos = new Posproceso(r);
     this.escena = new THREE.Scene();
     this.camara = new THREE.PerspectiveCamera(32, 1, 1, 1400); this.camara.position.set(...VISTAS.exterior.pos);
     const c = this.control = new OrbitControls(this.camara, lienzo);
@@ -32,16 +43,18 @@ export class Mundo {
     c.addEventListener('start', () => { this.vuelo = null; });
 
     // Luces
-    this.sol = new THREE.DirectionalLight(); this.sol.position.set(70, 95, 85); this.sol.castShadow = true;
-    this.sol.shadow.mapSize.set(2048, 2048); Object.assign(this.sol.shadow.camera, { left: -86, right: 86, top: 52, bottom: -52, near: 20, far: 280 }); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.05;
+    this.sol = new THREE.DirectionalLight(); this.sol.position.set(92, 95, 60); this.sol.castShadow = true;
+    this.sol.shadow.mapSize.set(cal.sombra, cal.sombra); Object.assign(this.sol.shadow.camera, { left: -86, right: 86, top: 52, bottom: -52, near: 20, far: 280 }); this.sol.shadow.bias = -0.0006; this.sol.shadow.normalBias = 0.05; this.sol.shadow.radius = 1.8;
     this.hemis = new THREE.HemisphereLight(); this.frente = new THREE.DirectionalLight('#fff6e8'); this.frente.position.set(10, 14, 100);
-    this.escena.add(this.sol, this.sol.target, this.hemis, this.frente);
+    this.escena.add(this.sol, this.sol.target, this.hemis, this.frente); U.uSol.value.copy(this.sol.position).normalize();
+    for (const l of [this.sol, this.hemis, this.frente]) l.layers.enable(CAPA_REFLEJO);
+    this.cielo = new Cielo(r, cal.media); this.escena.add(this.cielo.cupula);
 
     // Buque
     this.buque = new THREE.Group(); this.escena.add(this.buque);
     this.plano = new THREE.Plane(); this.planoLocal = new THREE.Plane(new THREE.Vector3(0, 0, -1), 14);
     this.piezas = new Map(); // id -> grupos 3D
-    const casco = crearCasco(BUQUE.numeral), ext = crearExterior(), int = crearInterior();
+    const casco = crearCasco(BUQUE.numeral, BUQUE.nombre), ext = crearExterior(), int = crearInterior();
     this.interior = new THREE.Group(); this.corteGrupo = int.corte;
     for (const g of [casco, ...Object.values(ext)]) this.buque.add(g);
     for (const g of Object.values(int)) this.interior.add(g);
@@ -50,11 +63,13 @@ export class Mundo {
       if (!o.isMesh) return;
       if (o.userData.corta) { o.material.clippingPlanes = [this.plano]; o.material.clipShadows = true; }
     });
+    // En el agua solo se reflejan las formas grandes; lo menudo no se distinguiría.
+    for (const g of [casco, ...Object.values(ext)]) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.calco && REFLEJADAS.has(o.userData.pieza)) o.layers.enable(CAPA_REFLEJO); });
     for (const g of [casco, ...Object.values(ext), ...Object.values(int)]) { const id = g.userData.pieza; if (id) (this.piezas.get(id) ?? this.piezas.set(id, []).get(id)).push(g); }
     this.giratorios = { radar: this.buque.getObjectByName('giro-radar'), rotor: this.buque.getObjectByName('rotor'), cola: this.buque.getObjectByName('rotor-cola'), heliceE: this.buque.getObjectByName('heliceE'), heliceB: this.buque.getObjectByName('heliceB') };
     this.postura = { inmersion: 0, escora: 0, asiento: 0, velocidad: 15 };
 
-    this.mar = crearMar(); this.escena.add(this.mar.grupo);
+    this.mar = crearMar(cal); this.escena.add(this.mar.grupo);
     this.apagon = 0; this.corte = 0; this.corteMeta = 0; this.vuelo = null; this.t = 0; this.alPintar = [];
     this.tema(oscuro);
     this.reloj = new THREE.Timer();
@@ -62,46 +77,47 @@ export class Mundo {
     this.medir();
   }
 
+  // Trae el cielo del tema. Hay que esperarla una vez antes de enseñar el buque.
+  async cargar() { await this.cielo.cargar(this.oscuro); this.tema(this.oscuro); }
+
   tema(oscuro) {
     const t = TEMAS[oscuro ? 'noche' : 'dia']; this.oscuro = oscuro;
-    const c = document.createElement('canvas'); c.width = 4; c.height = 256; const k = c.getContext('2d'), g = k.createLinearGradient(0, 0, 0, 256);
-    g.addColorStop(0, t.arriba); g.addColorStop(1, t.abajo); k.fillStyle = g; k.fillRect(0, 0, 4, 256);
-    this.escena.background?.dispose?.(); this.escena.background = new THREE.CanvasTexture(c); this.escena.background.colorSpace = THREE.SRGBColorSpace;
+    this.escena.environment = this.cielo.poner(oscuro); this.escena.environmentIntensity = t.env;
+    if (!this.cielo.tiene(oscuro)) this.cielo.cargar(oscuro).then(f => { if (f && this.oscuro === oscuro) { this.escena.environment = this.cielo.poner(oscuro); this.sucio = true; } });
     this.sol.color.set(t.sol); this.sol.intensity = t.solI; this.hemis.color.set(t.cielo); this.hemis.groundColor.set(t.sueloH); this.hemisBase = t.cieloI; this.frenteBase = t.frente;
-    const u = this.mar.u; u.uSomero.value.set(t.somero); u.uHondo.value.set(t.hondo); u.uCielo.value.set(t.cielo); u.uEspuma.value.set(t.espuma);
-    this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo;
-    this.entorno?.dispose(); this.entorno = this.crearEntorno(t); this.escena.environment = this.entorno.texture; this.escena.environmentIntensity = t.env;
+    const u = this.mar.u; u.uAguaCol.value.set(t.agua); u.uCuerpo.value.set(t.cuerpo); u.uEspuma.value.set(t.espuma); u.uAguaLuz.value = t.aguaLuz; u.uSolCol.value.set(t.sol).multiplyScalar(t.solI / 4.6); U.uNoche.value = oscuro ? 1 : 0;
+    this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo; if (this.pos) this.pos.revelado.uniforms.uResplandor.value = t.resplandor;
     // De noche se encienden las luces de navegación y los portillos.
     const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
     for (const g of this.piezas.get('casco') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 2.2 : 0, '#ffcf87'); });
-    this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.95 : 0.35; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
+    for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.16 : 0, '#8fd0c4'); }); // de noche, el puente trabaja casi a oscuras
+    this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.8 : 0.3; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
+    this.portillos ??= this.crearPortillos(); this.portillos.visible = oscuro;
     this.sucio = true;
   }
 
   // Resplandor de las luces de navegación.
   crearHalos() {
     const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.06, 'rgba(255,255,255,.55)'); g.addColorStop(0.16, 'rgba(255,255,255,.13)'); g.addColorStop(0.45, 'rgba(255,255,255,.02)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64);
     const map = new THREE.CanvasTexture(c);
     return [['#ff3426', 23, 14.6, -7.3, 6], ['#19f08a', 23, 14.6, 7.3, 6], ['#fff1cf', 11.4, 28.8, 0.5, 6], ['#fff1cf', 24.8, 15.4, 0.3, 4.5], ['#fff1cf', -71, 5.4, 0, 5]].map(([col, x, y, z, r]) => {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x, y, z); s.userData.r = r; s.raycast = () => {}; s.renderOrder = 15; this.buque.add(s); return s;
     });
   }
 
-  // Un cielo sencillo para que el metal y los cristales tengan algo que reflejar.
-  crearEntorno(t) {
-    const e = new THREE.Scene(), pm = new THREE.PMREMGenerator(this.render);
-    const luz = (col, i, w, h, p) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(i), side: THREE.DoubleSide })); m.position.set(...p); m.lookAt(0, 0, 0); e.add(m); };
-    e.add(new THREE.Mesh(new THREE.SphereGeometry(50, 24, 12), new THREE.MeshBasicMaterial({ side: THREE.BackSide, color: new THREE.Color(t.cielo).multiplyScalar(0.75) })));
-    const suelo = new THREE.Mesh(new THREE.CircleGeometry(49, 24), new THREE.MeshBasicMaterial({ color: t.hondo })); suelo.rotation.x = -Math.PI / 2; suelo.position.y = -3; e.add(suelo);
-    luz('#ffffff', 4, 26, 10, [10, 30, 22]); luz('#ffffff', 2, 12, 18, [-34, 12, 10]); luz('#dfeef0', 1.6, 20, 12, [30, 10, -26]);
-    const rt = pm.fromScene(e, 0.03); pm.dispose(); e.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); return rt;
+  // La claridad que sale por los portillos y mancha la chapa de alrededor.
+  crearPortillos() {
+    const pos = []; for (const s of [1, -1]) for (let x = 6; x < 30; x += 3.4) pos.push(x, 10.36, s * 7.62);
+    const m = new THREE.PointsMaterial({ map: this.halos[0].material.map, color: '#ffc27a', size: 9, transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
+    const p = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)), m); p.raycast = () => {}; p.renderOrder = 14; this.buque.add(p); return p;
   }
 
   medir() {
     const p = this.lienzo.parentElement, w = Math.max(1, p.clientWidth), h = Math.max(1, p.clientHeight);
-    this.render.setPixelRatio(Math.min(devicePixelRatio || 1, w < 720 ? 1.75 : 2)); this.render.setSize(w, h, false);
+    this.render.setPixelRatio(Math.min(devicePixelRatio || 1, this.calidad.maxPx)); this.render.setSize(w, h, false);
+    const px = this.render.getPixelRatio(); this.pos?.medir(Math.round(w * px), Math.round(h * px));
     this.ancho = w; this.alto = h; this.camara.aspect = w / h; this.margen(this.margenArriba ?? 0);
   }
   // Baja el centro de la imagen para dejar sitio a los instrumentos de arriba.
@@ -143,13 +159,22 @@ export class Mundo {
     b.rotation.z = -p.asiento / BUQUE.esloraFlotacion + 0.0016 * ola * Math.sin(t * 0.8 + 1);
     b.updateMatrixWorld();
     this.plano.copy(this.planoLocal).applyMatrix4(b.matrixWorld);
-    this.mar.u.uInv.value.copy(b.matrixWorld).invert(); this.mar.u.uT.value = t; this.mar.u.uVel.value = p.velocidad;
+    this.mar.u.uInv.value.copy(b.matrixWorld).invert(); U.uT.value = t; this.mar.u.uVel.value = p.velocidad;
     const g = this.giratorios, rpm = p.velocidad / 28 * 9;
     g.radar.rotation.y -= mov * 2.4; g.rotor.rotation.y += mov * (this.rotorEnMarcha ?? 0); g.heliceE.rotation.x += mov * rpm; g.heliceB.rotation.x -= mov * rpm;
 
     for (const fn of this.alPintar) fn(dt, this.t);
     if (this.sucio) { this.render.shadowMap.needsUpdate = true; this.sucio = false; }
-    this.render.render(this.escena, this.camara);
+    this.dibujar();
+  }
+  // En el mapa del código no hay agua ni cielo: se dibuja sin efectos.
+  dibujar() {
+    const buque = this.buque.visible, c = this.camara.position, dentro = c.y < 0 && Math.abs(c.x) < BLOQUE.x && Math.abs(c.z) < BLOQUE.z; this.cielo.cupula.visible = buque; this.render.setClearColor(this.oscuro ? '#0b1c20' : '#e7ebe7', 1);
+    // Bajo el agua y con el casco abierto el agua es más clara, para que se vea lo que se está explicando.
+    U.uTurbio.value = dentro ? 0.12 : 1 - 0.2 * this.corte;
+    if (!this.pos || !buque) { this.render.render(this.escena, this.camara); return; }
+    // El primer fotograma va sin reflejo: hasta que se dibuja el buque no existe el mapa de sombras.
+    this.mar.reflejar(this.render, this.escena, this.camara, this.pos.w, this.pos.h, this.corte < 0.5 && !!this.sol.shadow.map); this.pos.dibujar(this.escena, this.camara);
   }
   empezar() { this.render.setAnimationLoop(() => this.fotograma()); }
   parar() { this.render.setAnimationLoop(null); }

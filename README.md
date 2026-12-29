@@ -28,7 +28,7 @@ npm run simular -- fuego --resolver
 |---|---|
 | `web/datos` | Las piezas con sus textos, las salas, los escenarios y el recorrido. **Casi todo se cambia aquí.** |
 | `web/sim` | El motor: electricidad, red, propulsión, agua, fuego, frío, consola y piloto. No sabe nada de pantallas. |
-| `web/escena` | El 3D. Todo el modelo se genera con código; no hay archivos de modelo. |
+| `web/escena` | El 3D. Todo el modelo se genera con código; no hay archivos de modelo. Solo el cielo es una foto (`web/texturas`). |
 | `web/ui` | Lista, panel, simulador, terminal y mapa del código. |
 | `web/vendor` | three.js 0.184 y las letras, guardados para que funcione sin internet. No se tocan. |
 | `pruebas`, `cli`, `herramientas` | Pruebas automáticas, simulador de terminal y utilidades. |

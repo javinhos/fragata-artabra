@@ -12,7 +12,7 @@ const Y2 = 3.1, Y3 = 0.2, Y4 = -2.6, YP = -4.2;
 
 export function crearInterior() {
   const g = {};
-  const P = id => new Pieza3D(id);
+  const P = id => new Pieza3D(id, { seco: true });
 
   // ── Mamparos y cubiertas ──
   const m = P('mamparos');
@@ -255,12 +255,12 @@ export function crearInterior() {
   g.anillo = an.fin();
 
   // ── Dotación ──
-  const gente = new Pieza3D('dotacion');
+  const gente = P('dotacion');
   for (const [x, y, zz] of [[20.6, Y2, 0.1], [23.4, Y2, -2.3], [26.0, Y2, 0.1], [-22, Y2, -1.4], [-3.6, Y2, -2.1], [6.6, YP, 0.2], [-35.6, YP, 0.1], [-19.2, YP, 0.2], [-9.8, YP, -4.4], [24, YP, -2.9], [-55.2, Y3, -0.4], [-44, Y2, -0.4], [30, Y3, -0.6], [47, Y2, -1], [40, 6, -5]]) persona(gente, x, y, zz, 'tela', 'tela');
   g.dotacion = gente.fin(); g.dotacion.userData.pieza = null; for (const x of g.dotacion.children) x.userData.pieza = null;
 
   // Pañoles con estanterías, para que proa no quede vacía
-  const pa = new Pieza3D('panoles');
+  const pa = P('panoles');
   for (let i = 0; i < 4; i++) for (const y of [Y2, Y3]) { const x = 47 + i * 2.6; for (let k = 0; k < 3; k++) { pa.caja('gris', [2.0, 0.07, 0.8], [x, y + 0.5 + k * 0.75, -1.6]); for (let j = 0; j < 3; j++) pa.caja(['madera', 'verde', 'grisClaro'][(i + j + k) % 3], [0.5, 0.42, 0.6], [x - 0.65 + j * 0.65, y + 0.75 + k * 0.75, -1.6]); } }
   g.panoles = pa.fin(); g.panoles.userData.pieza = null; for (const x of g.panoles.children) x.userData.pieza = null;
   return g;

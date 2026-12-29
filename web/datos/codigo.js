@@ -61,7 +61,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/datos/modulos.js": {
-  "lineas": 65,
+  "lineas": 71,
   "usa": []
  },
  "web/datos/piezas.js": {
@@ -76,12 +76,32 @@ export const CODIGO = {
   "lineas": 15,
   "usa": []
  },
- "web/escena/casco.js": {
-  "lineas": 197,
+ "web/escena/calcos.js": {
+  "lineas": 57,
+  "usa": [
+   "web/escena/materiales.js"
+  ]
+ },
+ "web/escena/calidad.js": {
+  "lineas": 13,
   "usa": []
  },
+ "web/escena/casco.js": {
+  "lineas": 172,
+  "usa": [
+   "web/escena/materiales.js",
+   "web/escena/constructor.js",
+   "web/escena/calcos.js"
+  ]
+ },
+ "web/escena/cielo.js": {
+  "lineas": 64,
+  "usa": [
+   "web/escena/sombreado.js"
+  ]
+ },
  "web/escena/constructor.js": {
-  "lineas": 84,
+  "lineas": 207,
   "usa": [
    "web/escena/materiales.js"
   ]
@@ -95,13 +115,14 @@ export const CODIGO = {
   ]
  },
  "web/escena/explorador.js": {
-  "lineas": 179,
+  "lineas": 188,
   "usa": []
  },
  "web/escena/exterior.js": {
-  "lineas": 291,
+  "lineas": 294,
   "usa": [
    "web/escena/constructor.js",
+   "web/escena/materiales.js",
    "web/escena/casco.js"
   ]
  },
@@ -121,9 +142,11 @@ export const CODIGO = {
   ]
  },
  "web/escena/mar.js": {
-  "lineas": 122,
+  "lineas": 163,
   "usa": [
-   "web/escena/casco.js"
+   "web/escena/casco.js",
+   "web/escena/sombreado.js",
+   "web/escena/cielo.js"
   ]
  },
  "web/escena/marcas.js": {
@@ -131,17 +154,43 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/materiales.js": {
-  "lineas": 41,
-  "usa": []
+  "lineas": 155,
+  "usa": [
+   "web/escena/sombreado.js",
+   "web/escena/texturas.js"
+  ]
  },
  "web/escena/mundo.js": {
-  "lineas": 156,
+  "lineas": 181,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",
    "web/escena/interior.js",
    "web/escena/mar.js",
+   "web/escena/sombreado.js",
+   "web/escena/texturas.js",
+   "web/escena/materiales.js",
+   "web/escena/constructor.js",
+   "web/escena/cielo.js",
+   "web/escena/posproceso.js",
+   "web/escena/calidad.js",
    "web/datos/locales.js"
+  ]
+ },
+ "web/escena/posproceso.js": {
+  "lineas": 51,
+  "usa": [
+   "web/escena/sombreado.js"
+  ]
+ },
+ "web/escena/sombreado.js": {
+  "lineas": 63,
+  "usa": []
+ },
+ "web/escena/texturas.js": {
+  "lineas": 61,
+  "usa": [
+   "web/escena/sombreado.js"
   ]
  },
  "web/sim/azar.js": {

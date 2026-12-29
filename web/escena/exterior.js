@@ -1,8 +1,9 @@
 // Todo lo que se ve desde fuera: superestructura, mástil, armas, cubierta de vuelo, hélices…
 // Es un diseño propio: una fragata genérica que no copia ninguna en servicio.
 import * as THREE from 'three';
-import { Pieza3D, caras } from './constructor.js';
-import { mediaManga, cubiertaAlta, losa, quilla } from './casco.js';
+import { Pieza3D, caras, CARAS_CAJA } from './constructor.js';
+import { Pintura } from './materiales.js';
+import { mediaManga, cubiertaAlta, losa } from './casco.js';
 
 const C = { corta: true };
 
@@ -12,15 +13,16 @@ export function crearExterior() {
 
   // ── Estructura (forma parte del casco) ──
   const e = P('casco');
-  e.mas('cubierta', losa(6, -70, 71.6, { alturaDe: x => cubiertaAlta(x) + 0.02, margen: 0.02 }), C);
+  e.mas('cubierta', losa(6, -70.59, 71.6, { alturaDe: x => cubiertaAlta(x) + 0.02, margen: 0.02 }), C);
   // Bloque de proa, inclinado
-  e.tronco('gris', [3, 33, -8.0, 8.0, 6], [3, 31, -7.3, 7.3, 11.8], C);
+  const T = { corta: true, techo: 'cubierta' };
+  e.poliedro('gris', [[3, 6, -8], [33, 6, -7.74], [33, 6, 7.74], [3, 6, 8], [3, 11.8, -7.3], [31, 11.8, -7.3], [31, 11.8, 7.3], [3, 11.8, 7.3]], CARAS_CAJA, { ...T, bisel: 0.07 }); // la proa del bloque se cierra un poco para no volar sobre el costado
   // Puente: paredes con la franja de ventanas aparte
   e.tronco('gris', [17, 30.4, -7.3, 7.3, 11.8], [17, 30.0, -7.2, 7.2, 12.9], C);
-  e.tronco('gris', [17, 28.9, -6.9, 6.9, 14.0], [17, 28.6, -6.8, 6.8, 14.8], C);
+  e.tronco('gris', [17, 28.9, -6.9, 6.9, 14.0], [17, 28.6, -6.8, 6.8, 14.8], T);
   e.tronco('grisClaro', [16.8, 29.3, -7.15, 7.15, 13.95], [16.8, 29.3, -7.15, 7.15, 14.08], C);
   // Caseta central y zócalo del mástil
-  e.tronco('gris', [-19, 3, -8.0, 8.0, 6], [-19, 3, -7.6, 7.6, 9.4], C);
+  e.tronco('gris', [-19, 3, -8.0, 8.0, 6], [-19, 3, -7.6, 7.6, 9.4], T);
   // Rompeolas a proa
   for (const s of [1, -1]) e.mas('gris', caras([[46.5, 6.4, 0], [44, 6.4, 6 * s], [44, 7.3, 6 * s], [46.5, 7.3, 0]], [[0, 1, 2, 3], [3, 2, 1, 0]]), {});
   // Barandillas
@@ -134,7 +136,7 @@ export function crearExterior() {
 
   // ── Hangar ──
   const h = P('hangar');
-  h.tronco('gris', [-40, -19, -7.8, 7.8, 6], [-39.6, -19, -7.1, 7.1, 12.7], C);
+  h.tronco('gris', [-40, -19, -7.8, 7.8, 6], [-39.6, -19, -7.1, 7.1, 12.7], { corta: true, techo: 'cubierta' });
   h.caja('grisClaro', [0.12, 5.2, 9.6], [-39.95, 8.75, 0], C);
   for (let i = 0; i < 9; i++) h.caja('gris', [0.16, 0.07, 9.6], [-40.02, 6.5 + i * 0.58, 0], C);
   h.caja('vidrio', [1.2, 0.7, 2.2], [-39.6, 13.3, -4.6], {}); h.caja('gris', [1.6, 0.6, 2.6], [-39.4, 12.9, -4.6], {});
@@ -143,7 +145,7 @@ export function crearExterior() {
   // ── Cubierta de vuelo ──
   const cv = P('cubierta-vuelo');
   const f = new THREE.Group(); f.userData.pieza = f.name = 'cubierta-vuelo';
-  const placa = new THREE.Mesh(losa(6.06, -69.6, -40.4, { margen: 0.35, grueso: 0.03 }), new THREE.MeshStandardMaterial({ map: marcasDeVuelo(), roughness: 0.95 }));
+  const gPlaca = losa(6.06, -69.6, -40.4, { margen: 0.35, grueso: 0.03 }), placa = new THREE.Mesh(gPlaca, new Pintura({ map: marcasDeVuelo(), roughness: 0.95, marcas: { MARCAS: 1 } }));
   placa.userData = { pieza: 'cubierta-vuelo', corta: true, mat: 'marcas' }; placa.receiveShadow = true;
   cv.dosBandas(s => {
     for (let x = -68; x < -41; x += 3.4) { const b = mediaManga(x + 1.5, 6); cv.caja('oscuro', [3.1, 0.05, 1.3], [x + 1.5, 5.92, s * (b + 0.6)], { rot: [s * -0.16, 0, 0] }); cv.caja('grisClaro', [0.06, 0.06, 1.35], [x, 5.93, s * (b + 0.6)], { rot: [s * -0.16, 0, 0] }); }
@@ -274,18 +276,19 @@ function geoPala(s) {
   const q = g.toNonIndexed(); q.computeVertexNormals(); return q;
 }
 
+const FONDO = '#5b6163'; // antideslizante de la cubierta de vuelo
 function marcasDeVuelo() {
-  const W = 1024, H = 640, c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
+  const W = 2048, H = 1280, c = document.createElement('canvas'); c.width = W; c.height = H; const k = c.getContext('2d');
   // u: popa → proa (x de -69,6 a -40,4); v: babor → estribor (18 m)
   const X = x => (x + 69.6) / 29.2 * W, Z = z => H / 2 + z / 18 * H, m = W / 29.2, mz = H / 18;
-  k.fillStyle = '#4d585c'; k.fillRect(0, 0, W, H);
-  k.strokeStyle = '#eef0ea'; k.lineWidth = 7;
+  k.fillStyle = FONDO; k.fillRect(0, 0, W, H);
+  k.strokeStyle = '#eef0ea'; k.lineWidth = 14;
   k.beginPath(); k.ellipse(X(-54.3), Z(0), 5.6 * m, 5.6 * mz, 0, 0, 7); k.stroke();
   k.beginPath(); k.moveTo(X(-68.5), Z(0)); k.lineTo(X(-41), Z(0)); k.stroke();
   k.strokeRect(X(-68.6), Z(-6.6), 27.4 * m, 13.2 * mz);
-  k.lineWidth = 12; k.beginPath(); k.moveTo(X(-47), Z(-6.4)); k.lineTo(X(-47), Z(6.4)); k.stroke();
-  k.setLineDash([26, 20]); k.lineWidth = 6; k.strokeStyle = '#e9b21c'; k.beginPath(); k.moveTo(X(-43.4), Z(-6.6)); k.lineTo(X(-43.4), Z(6.6)); k.stroke(); k.setLineDash([]);
+  k.lineWidth = 24; k.beginPath(); k.moveTo(X(-47), Z(-6.4)); k.lineTo(X(-47), Z(6.4)); k.stroke();
+  k.setLineDash([52, 40]); k.lineWidth = 12; k.strokeStyle = '#e9b21c'; k.beginPath(); k.moveTo(X(-43.4), Z(-6.6)); k.lineTo(X(-43.4), Z(6.6)); k.stroke(); k.setLineDash([]);
   k.fillStyle = '#e9b21c'; k.beginPath(); k.ellipse(X(-54.3), Z(0), 0.85 * m, 0.85 * mz, 0, 0, 7); k.fill();
-  k.save(); k.translate(X(-65.8), Z(0)); k.rotate(-Math.PI / 2); k.font = '800 92px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = '#4d585c'; k.fillRect(-60, -44, 120, 88); k.fillStyle = '#eef0ea'; k.fillText('AR', 0, 4); k.restore();
+  k.save(); k.translate(X(-65.8), Z(0)); k.rotate(-Math.PI / 2); k.font = '800 184px "Sofia Sans Extra Condensed", "Arial Narrow", sans-serif'; k.textAlign = 'center'; k.textBaseline = 'middle'; k.fillStyle = FONDO; k.fillRect(-120, -88, 240, 176); k.fillStyle = '#eef0ea'; k.fillText('AR', 0, 8); k.restore();
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.flipY = false; return t;
 }
