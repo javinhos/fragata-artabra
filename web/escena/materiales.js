@@ -23,6 +23,7 @@ const def = {
   cobre:      { color: '#bf6f45', roughness: 0.35, metalness: 0.9, tipo: 4 },
   blanco:     { color: '#e6e8e4', roughness: 0.5,  metalness: 0, tipo: 0 },
   rojo:       { color: '#b92e26', roughness: 0.45, metalness: 0, tipo: 0 },
+  incendios:  { color: '#93291f', roughness: 0.55, metalness: 0, tipo: 0 },  // tomas de agua contra incendios
   azul:       { color: '#2c659e', roughness: 0.45, metalness: 0, tipo: 0 },
   verde:      { color: '#37775a', roughness: 0.5,  metalness: 0, tipo: 0 },
   amarillo:   { color: '#dca51a', roughness: 0.5,  metalness: 0, tipo: 0 },
@@ -30,6 +31,7 @@ const def = {
   magenta:    { color: '#c23b8f', roughness: 0.5,  metalness: 0, tipo: 0 },
   madera:     { color: '#a87f50', roughness: 0.75, metalness: 0, tipo: 0 },
   tela:       { color: '#34506a', roughness: 0.95, metalness: 0, tipo: 4 },
+  uniforme:   { color: '#27323f', roughness: 0.95, metalness: 0, tipo: 4 },
   piel:       { color: '#c0906e', roughness: 0.75, metalness: 0, tipo: 4 },
   goma:       { color: '#23282a', roughness: 0.72, metalness: 0, tipo: 4 },  // flotadores, juntas y ruedas
   cabo:       { color: '#8f8a78', roughness: 0.95, metalness: 0, tipo: 4 },  // estachas y cabos

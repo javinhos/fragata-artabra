@@ -86,15 +86,15 @@ export const HUECOS = [
 const f = v => v.toFixed(3);
 OPCIONES.huecos = HUECOS.map(h => `q = ${h.cara === 'costado' ? `abs(p.xy-vec2(${f(h.a)},${f(h.y)}))` : `(p.x > -70.1 ? vec2(9.) : abs(vec2(abs(p.z)-${f(h.a)}, p.y-${f(h.y)})))`}-vec2(${f(h.ax - h.r)},${f(h.ay - h.r)}); if (length(max(q,0.))+min(max(q.x,q.y),0.) < ${f(h.r)}) return true;`).join(' ');
 
-// El hueco por dentro: paredes y fondo. Con el casco abierto no se ven, porque miran hacia fuera.
+// El hueco por dentro: paredes, fondo y su revés, que es lo que se ve del nicho del ancla con el casco abierto.
 export function nicho(punto, sentido, { a, y, ax, ay, r, fondo }) {
   const M = marcoEn(punto, sentido, a, y), n = new THREE.Vector3().setFromMatrixColumn(M, 2), c = new THREE.Vector3().setFromMatrixPosition(M), borde = [];
   for (const [sx, sy, g] of [[1, 1, 0], [-1, 1, 1], [-1, -1, 2], [1, -1, 3]]) for (let i = 0; i < 6; i++) { const t = (g + i / 5) * Math.PI / 2; borde.push(new THREE.Vector3(...punto(a + sx * (ax - r) + Math.cos(t) * r, y + sy * (ay - r) + Math.sin(t) * r))); }
   const dentro = borde.map(p => p.clone().sub(c).multiplyScalar(0.9).add(c).addScaledVector(n, -fondo)), eje = c.clone().addScaledVector(n, -fondo * 0.5), P = [], F = [];
   const tri = (A, x, z, w, hacia) => { const m = x.clone().add(z).add(w).divideScalar(3), k = new THREE.Vector3().subVectors(z, x).cross(new THREE.Vector3().subVectors(w, x)); A.push(...(k.dot(hacia.clone().sub(m)) < 0 ? [x, w, z] : [x, z, w])); };
   borde.forEach((p, i) => { const j = (i + 1) % borde.length; tri(P, p, borde[j], dentro[j], eje); tri(P, p, dentro[j], dentro[i], eje); if (i > 0 && j > 0) tri(F, dentro[0], dentro[i], dentro[j], c); });
-  const geo = v => { const o = []; for (const q of v) o.push(q.x, q.y, q.z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); return g; };
-  return { paredes: geo(P), fondo: geo(F), borde: borde.map(p => p.toArray()), normal: n.toArray() };
+  const geo = (v, alReves) => { const o = []; for (let i = 0; i < v.length; i += 3) for (const q of alReves ? [v[i], v[i + 2], v[i + 1]] : [v[i], v[i + 1], v[i + 2]]) o.push(q.x, q.y, q.z); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o, 3)); g.computeVertexNormals(); return g; };
+  return { paredes: geo(P), fondo: geo(F), reves: geo([...P, ...F], true), borde: borde.map(p => p.toArray()), normal: n.toArray() };
 }
 
 // Amurada: a proa, el costado sigue subiendo por encima de la cubierta para parar los rociones.

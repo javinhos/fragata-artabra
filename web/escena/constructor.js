@@ -70,6 +70,12 @@ export class Pieza3D {
   // soloAbierto: está dentro del casco y no hace falta dibujarlo mientras no se abre.
   sembrar(molde, sitios, { corta = false, soloAbierto = false } = {}) { if (sitios.length) this.siembras.push({ molde, sitios: sitios.map(aMatriz), corta, soloAbierto }); return this; }
 
+  // Lo mismo, pero copiando la geometría: sale a cuenta con pocas copias, porque no añade ninguna llamada de dibujo.
+  copiar(molde, sitios, { corta = false } = {}) {
+    for (const s of sitios) { const m = aMatriz(s); for (const [k, { geos }] of molde.partes) { const q = k.split('|')[0] + (corta ? '|corta' : ''); if (!this.partes.has(q)) this.partes.set(q, { geos: [], siluetas: [] }); this.partes.get(q).geos.push(...geos.map(g => g.clone().applyMatrix4(m))); } }
+    return this;
+  }
+
   fin() {
     const grupo = new THREE.Group();
     grupo.name = this.id; grupo.userData.pieza = this.id;

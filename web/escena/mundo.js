@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/addons/OrbitControls.js';
 import { crearCasco } from './casco.js';
-import { crearExterior } from './exterior.js';
+import { crearExterior, LUCES } from './exterior.js';
 import { pared, PORTILLOS } from './superestructura.js';
 import { crearInterior, Z_CORTE } from './interior.js';
 import { crearMar, BLOQUE, CAPA_REFLEJO } from './mar.js';
@@ -65,7 +65,7 @@ export class Mundo {
       if (o.userData.corta) { o.material.clippingPlanes = [this.plano]; o.material.clipShadows = true; }
     });
     // En el agua solo se reflejan las formas grandes; lo menudo no se distinguiría.
-    for (const g of [casco, ...Object.values(ext)]) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.calco && !o.userData.soloAbierto && REFLEJADAS.has(o.userData.pieza)) o.layers.enable(CAPA_REFLEJO); });
+    for (const g of [casco, ...Object.values(ext)]) g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.calco && !o.userData.soloAbierto && !o.userData.menudo && REFLEJADAS.has(o.userData.pieza)) o.layers.enable(CAPA_REFLEJO); });
     // Lo que está dentro del casco pero pertenece a una pieza de fuera solo se dibuja con el casco abierto.
     this.soloAbierto = []; this.buque.traverse(o => { if (o.userData.soloAbierto) this.soloAbierto.push(o); });
     for (const g of [casco, ...Object.values(ext), ...Object.values(int)]) { const id = g.userData.pieza; if (id) (this.piezas.get(id) ?? this.piezas.set(id, []).get(id)).push(g); }
@@ -95,6 +95,8 @@ export class Mundo {
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
     for (const g of this.piezas.get('casco') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 2.2 : 0, '#ffcf87'); });
     for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.012 : 0, '#ffdcc0'); }); // de noche, el puente trabaja casi a oscuras
+    // Faroles y focos repartidos por el buque: apagados de día, encendidos de noche.
+    this.buque.traverse(o => { if (o.isMesh && o.userData.mat === 'luzBlanca' && o.userData.pieza !== 'luces') emitir(o, oscuro ? 3.2 : 0.12); });
     this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.8 : 0.3; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
     this.portillos ??= this.crearPortillos(); this.portillos.visible = oscuro;
     this.sucio = true;
@@ -110,10 +112,11 @@ export class Mundo {
     });
   }
 
-  // La claridad que sale por los portillos y mancha la chapa de alrededor.
+  // La claridad que sale por los portillos, los faroles y los focos y mancha lo que tienen alrededor.
   crearPortillos() {
-    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, color: '#ffb866', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
-    const p = new THREE.InstancedMesh(new THREE.PlaneGeometry(3.4, 3.4), m, PORTILLOS.length); PORTILLOS.forEach(({ lado, x, y }, i) => p.setMatrixAt(i, pared('bloque', lado)(x, y, 0.12)));
+    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
+    const sitios = [...PORTILLOS.map(({ lado, x, y }) => ({ marco: pared('bloque', lado)(x, y, 0.12), radio: 1.7 })), ...LUCES], esc = new THREE.Matrix4();
+    const p = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), m, sitios.length); sitios.forEach(({ marco, radio, color = '#ffb866' }, i) => { p.setMatrixAt(i, marco.clone().multiply(esc.makeScale(radio, radio, 1))); p.setColorAt(i, new THREE.Color(color)); });
     p.raycast = () => {}; p.renderOrder = 14; this.buque.add(p); return p;
   }
 

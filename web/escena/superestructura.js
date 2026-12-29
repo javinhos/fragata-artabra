@@ -87,13 +87,14 @@ export function crearSuperestructura(P) {
   for (const s of [1, -1]) {
     const A = [46.6, 0], B = [43.6, 6.3 * s], n = [0.1, 0]; const y = x => cubiertaAlta(x);
     e.poliedro('gris', [[B[0], y(B[0]), B[1]], [A[0], y(A[0]), 0], [A[0] + n[0], y(A[0]), 0], [B[0] + n[0], y(B[0]), B[1]], [B[0] - 0.12, 7.35, B[1]], [A[0] - 0.12, 7.5, 0], [A[0] - 0.04, 7.5, 0], [B[0] - 0.04, 7.35, B[1]]], CARAS_CAJA, { bisel: 0, relieve: 0, ...C });
+    e.mas('gris', cordon([[B[0] - 0.08, 7.37, B[1]], [A[0] - 0.08, 7.52, 0]], 0, { pletina: [0.2, 0.05] }), { ...C, ...SIN, relieve: 0 }); e.mas('gris', cordon([[B[0] + 0.12, y(B[0]) + 0.05, B[1]], [A[0] + 0.12, y(A[0]) + 0.05, 0]], 0, { pletina: [0.24, 0.05] }), { ...C, ...SIN, relieve: 0 });
     for (let i = 0; i < 5; i++) { const t = 0.1 + i * 0.2, x = A[0] + (B[0] - A[0]) * t, z = B[1] * t; e.poliedro('gris', [[x - 0.85, y(x), z - 0.03], [x, y(x), z - 0.03], [x, y(x), z + 0.03], [x - 0.85, y(x), z + 0.03], [x - 0.2, 7.3, z - 0.03], [x - 0.08, 7.3, z - 0.03], [x - 0.08, 7.3, z + 0.03], [x - 0.2, 7.3, z + 0.03]], CARAS_CAJA, { bisel: 0, silueta: null, ...C }); }
   }
   // Popa: portón del sonar remolcado y bocas de amarre. Las bocas y los escobenes son huecos de verdad.
   porton(e, marcoEn(enEspejo, 1, -2, 2.15, 0.01), 3.0, 2.0, { lamas: 6, marco: 0.18, o: C });
   for (const h of HUECOS) for (const s of [1, -1]) {
     const fn = h.cara === 'costado' ? enCostado(s) : enEspejo, sg = h.cara === 'costado' ? s : 1, a = h.cara === 'costado' ? h.a : h.a * s, q = nicho(fn, sg, { ...h, a });
-    e.mas('gris', q.paredes, { ...C, silueta: null, ao: 0.62, relieve: 0 }); e.mas('gris', q.fondo, { ...C, silueta: null, ao: 0.4, relieve: 0 });
+    e.mas('gris', q.paredes, { ...C, silueta: null, ao: 0.62, relieve: 0 }); e.mas('gris', q.fondo, { ...C, silueta: null, ao: 0.4, relieve: 0 }); if (!h.rodillos) e.mas('interior', q.reves, { ...C, silueta: null, relieve: 0 });
     e.mas('gris', cordon(q.borde, 0, { pletina: [h.labio, 0.07], cerrado: true, arriba: q.normal }), { ...C, silueta: null, relieve: 0 });
     if (h.rodillos) for (const k of [-0.62, 0.62]) e.cil('acero', 0.07, h.ay * 1.8, [k * h.ax, 0, -0.16], 'y', { marco: marcoEn(fn, sg, a, h.y), seg: 10, ...C, silueta: null });
   }
