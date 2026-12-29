@@ -42,6 +42,10 @@ npx playwright install chromium
 npm run test:web
 ```
 
+## Publicarla
+
+`vercel.json` ya lo deja listo: Vercel sirve la carpeta `web` tal cual, sin compilar. Con el repositorio conectado, cada `git push` a `main` actualiza la web.
+
 ## Licencias
 
 three.js: MIT. Sofia Sans: SIL Open Font License. Los textos de licencia están junto a cada una en `web/vendor`.
