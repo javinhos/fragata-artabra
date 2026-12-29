@@ -36,7 +36,7 @@ export class Mundo {
     r.localClippingEnabled = true; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
     r.toneMapping = THREE.CustomToneMapping;
     const cal = this.calidad = elegirCalidad(r.getContext()); OPCIONES.detalle = cal.detalle; FINO.nivel = cal.detalle; crearTexturas(r, cal.media);
-    if (cal.efectos) this.pos = this.efectos = new Posproceso(r);
+    this.pos = this.efectos = cal.efectos ? new Posproceso(r) : null;
     this.ritmo = new Ritmo(cal.nombre); this.escala = 1;
     this.escena = new THREE.Scene();
     this.camara = new THREE.PerspectiveCamera(32, 1, 1, 1400); this.camara.position.set(...VISTAS.exterior.pos);
@@ -83,7 +83,19 @@ export class Mundo {
   }
 
   // Trae el cielo del tema. Hay que esperarla una vez antes de enseñar el buque.
-  async cargar() { await this.cielo.cargar(this.oscuro); this.tema(this.oscuro); }
+  async cargar() { await this.cielo.cargar(this.oscuro); this.tema(this.oscuro); await this.calentar(); }
+  // Prepara todos los sombreadores a la vez. De uno en uno, según se van usando, la carga tarda el triple y el casco da un tirón al abrirse.
+  async calentar(pos = this.pos) {
+    const r = this.render, nada = new THREE.Scene(), mallas = [[], []];
+    this.escena.traverse(o => { if (o.material) mallas[o.material.clippingPlanes?.length ? 1 : 0].push(o); });
+    r.setRenderTarget(pos?.rt ?? null); // el mismo material se compila distinto si pinta en la pantalla o para los efectos
+    mallas.forEach((lista, planos) => {
+      r.clippingPlanes = planos ? [this.plano] : []; r.render(nada, this.camara); // three solo cuenta los planos de corte al dibujar: se dibuja una escena vacía
+      r.compile({ traverse: f => lista.forEach(f), traverseVisible() {} }, this.camara, this.escena);
+    });
+    r.clippingPlanes = []; r.setRenderTarget(null); pos?.calentar();
+    while (!r.info.programs.every(p => p.isReady())) await new Promise(k => setTimeout(k, 15));
+  }
 
   tema(oscuro) {
     const t = TEMAS[oscuro ? 'noche' : 'dia']; this.oscuro = oscuro;
@@ -105,19 +117,19 @@ export class Mundo {
     this.sucio = true;
   }
 
-  // Resplandor de las luces de navegación.
+  // Resplandor de las luces de navegación. Sin efectos de imagen, cada capa se revela por separado: esta se suma ya revelada y con el borde más suave, o de noche se apagaría.
   crearHalos() {
     const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32);
-    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.06, 'rgba(255,255,255,.55)'); g.addColorStop(0.16, 'rgba(255,255,255,.13)'); g.addColorStop(0.45, 'rgba(255,255,255,.02)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64);
+    for (const [r, a] of [[0, 1], [0.06, 0.55], [0.16, 0.13], [0.45, 0.02], [1, 0]]) g.addColorStop(r, `rgba(255,255,255,${this.calidad.efectos ? a : a ** 0.55})`); k.fillStyle = g; k.fillRect(0, 0, 64, 64);
     const map = new THREE.CanvasTexture(c);
     return [['#ff3426', 23, 14.6, -7.6, 6], ['#19f08a', 23, 14.6, 7.6, 6], ['#fff1cf', 11.56, 28.8, 0, 6], ['#fff1cf', 24.8, 15.4, 0.3, 4.5], ['#fff1cf', -71, 5.4, 0, 5]].map(([col, x, y, z, r]) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x, y, z); s.userData.r = r; s.raycast = () => {}; s.renderOrder = 15; this.buque.add(s); return s;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, toneMapped: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x, y, z); s.userData.r = r; s.raycast = () => {}; s.renderOrder = 15; this.buque.add(s); return s;
     });
   }
 
   // La claridad que sale por los portillos, los faroles y los focos y mancha lo que tienen alrededor.
   crearPortillos() {
-    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
+    const m = new THREE.MeshBasicMaterial({ map: this.halos[0].material.map, toneMapped: false, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, clippingPlanes: [this.plano] });
     const sitios = [...PORTILLOS.map(({ lado, x, y }) => ({ marco: pared('bloque', lado)(x, y, 0.12), radio: 2.1 })), ...LUCES], esc = new THREE.Matrix4();
     const p = new THREE.InstancedMesh(new THREE.PlaneGeometry(2, 2), m, sitios.length); sitios.forEach(({ marco, radio, color = '#ffb866' }, i) => { p.setMatrixAt(i, marco.clone().multiply(esc.makeScale(radio, radio, 1))); p.setColorAt(i, new THREE.Color(color)); });
     p.raycast = () => {}; p.renderOrder = 14; this.buque.add(p); return p;
@@ -188,9 +200,13 @@ export class Mundo {
   }
   empezar() {
     let antes = 0; this.ritmo.reiniciar(45);
-    this.render.setAnimationLoop(ahora => { const paso = antes && this.buque.visible ? this.ritmo.mirar((ahora - antes) / 1000) : null; antes = ahora; if (paso) this.aflojar(paso); this.fotograma(); });
+    this.render.setAnimationLoop(ahora => { const paso = antes && this.buque.visible && !this.calidad.forzada ? this.ritmo.mirar((ahora - antes) / 1000) : null; antes = ahora; if (paso) this.aflojar(paso); this.fotograma(); });
   }
-  // Cambia de escalón de calidad sin volver a cargar nada: nitidez y efectos de imagen.
-  aflojar({ escala, efectos }) { this.escala = escala; this.pos = efectos ? this.efectos : undefined; if (!efectos) this.mar.u.uHayReflejo.value = 0; this.medir(); }
+  // Cambia de escalón de calidad sin volver a cargar nada: nitidez y efectos de imagen. Mientras se preparan los sombreadores nuevos se sigue dibujando como antes.
+  async aflojar({ escala, efectos }) {
+    const pos = efectos ? this.efectos : null, turno = this.turno = (this.turno ?? 0) + 1;
+    if (pos !== this.pos) { await this.calentar(pos); if (turno !== this.turno) return; }
+    this.escala = escala; this.pos = pos; if (!pos) this.mar.u.uHayReflejo.value = 0; this.medir();
+  }
   parar() { this.render.setAnimationLoop(null); }
 }

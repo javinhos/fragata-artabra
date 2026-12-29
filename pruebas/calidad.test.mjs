@@ -17,6 +17,7 @@ test('un ordenador lleva calidad alta, y un móvil o una gráfica floja, baja', 
   assert.equal(elige({ memoria: 2 }), 'baja'); assert.equal(elige({ nucleos: 2 }), 'baja'); assert.equal(elige({}, 'Google SwiftShader'), 'baja');
 });
 test('la dirección manda sobre el aparato, y un valor raro no rompe nada', () => {
+  assert.equal(elegirCalidad(gl(), ventana({ busca: '?calidad=alta' })).forzada, true); assert.equal(elegirCalidad(gl(), ventana()).forzada, undefined);
   assert.equal(elige({ busca: '?calidad=alta', dedo: true }), 'alta'); assert.equal(elige({ busca: '?calidad=baja' }), 'baja');
   assert.equal(elige({ busca: '?calidad=toString' }), 'alta'); assert.equal(elige({ busca: '?calidad=' }), 'alta');
 });

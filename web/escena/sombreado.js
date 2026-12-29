@@ -60,6 +60,10 @@ const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), tri = new THREE.Bu
 tri.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)); tri.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 2, 0, 0, 2], 2));
 const lamina = new THREE.Mesh(tri); lamina.frustumCulled = false;
 export const VERTICE_PANTALLA = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+// Manda compilar un material de pantalla sin esperar a que termine: así se preparan varios a la vez.
+export function preparar(render, material, destino = null) {
+  const antes = render.getRenderTarget(); lamina.material = material; render.setRenderTarget(destino); render.compile(lamina, cam); render.setRenderTarget(antes);
+}
 export function pasada(render, material, destino = null) {
   const antes = render.getRenderTarget(), auto = render.shadowMap.autoUpdate, lista = render.shadowMap.needsUpdate;
   render.shadowMap.needsUpdate = false; render.shadowMap.autoUpdate = false;

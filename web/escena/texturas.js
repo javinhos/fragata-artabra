@@ -1,7 +1,7 @@
 // Texturas hechas con código en la propia tarjeta gráfica: no se descarga nada.
 // Todas se repiten sin costura y miden lo mismo en todo el buque, porque las UV van en metros.
 import * as THREE from 'three';
-import { U, GLSL_RUIDO, VERTICE_PANTALLA, pasada } from './sombreado.js';
+import { U, GLSL_RUIDO, VERTICE_PANTALLA, pasada, preparar } from './sombreado.js';
 
 export const LADO = { chapa: 9.6, grano: 1.2, cubierta: 1.6 }; // metros que cubre cada una
 
@@ -50,12 +50,13 @@ const RECETAS = {
 
 export function crearTexturas(render, media = false) {
   const aniso = Math.min(8, render.capabilities.getMaxAnisotropy()), fuera = {};
-  for (const [nombre, r] of Object.entries(RECETAS)) {
+  const tareas = Object.entries(RECETAS).map(([nombre, r]) => {
     const lado = media ? r.lado / 2 : r.lado;
     const rt = new THREE.WebGLRenderTarget(lado, lado, { depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, anisotropy: aniso });
     const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { uLado: { value: lado }, uMetros: { value: r.metros } }, vertexShader: VERTICE_PANTALLA, fragmentShader: `uniform float uLado, uMetros; varying vec2 vUv; ${GLSL_RUIDO} ${r.fs}` });
-    pasada(render, m, rt); m.dispose(); fuera[nombre] = rt.texture;
-  }
+    preparar(render, m, rt); return { nombre, m, rt };
+  });
+  for (const { nombre, m, rt } of tareas) { pasada(render, m, rt); m.dispose(); fuera[nombre] = rt.texture; }
   U.uChapa.value = fuera.chapa; U.uGrano.value = fuera.grano; U.uCubierta.value = fuera.cubierta; U.uMancha.value = fuera.mancha; U.uOndas.value = fuera.ondas; U.uEspumaTex.value = fuera.espuma;
   return fuera;
 }

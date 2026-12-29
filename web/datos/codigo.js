@@ -8,7 +8,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/calidad.test.mjs": {
-  "lineas": 41,
+  "lineas": 42,
   "usa": [
    "web/escena/calidad.js"
   ]
@@ -227,7 +227,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/mundo.js": {
-  "lineas": 196,
+  "lineas": 212,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",
@@ -253,17 +253,17 @@ export const CODIGO = {
   ]
  },
  "web/escena/posproceso.js": {
-  "lineas": 53,
+  "lineas": 54,
   "usa": [
    "web/escena/sombreado.js"
   ]
  },
  "web/escena/sombreado.js": {
-  "lineas": 68,
+  "lineas": 72,
   "usa": []
  },
  "web/escena/superestructura.js": {
-  "lineas": 271,
+  "lineas": 273,
   "usa": [
    "web/escena/constructor.js",
    "web/escena/materiales.js",
@@ -271,7 +271,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/texturas.js": {
-  "lineas": 61,
+  "lineas": 62,
   "usa": [
    "web/escena/sombreado.js"
   ]

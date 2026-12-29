@@ -1,7 +1,7 @@
 // Efectos de imagen de la calidad alta: sombras de contacto, resplandor de las luces y revelado final.
 // La sombra de contacto sale de la profundidad ya dibujada: respeta el corte del casco sin redibujar el buque.
 import * as THREE from 'three';
-import { VERTICE_PANTALLA, pasada } from './sombreado.js';
+import { VERTICE_PANTALLA, pasada, preparar } from './sombreado.js';
 
 const mat = (uniforms, fragmentShader, o = {}) => new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms, vertexShader: VERTICE_PANTALLA, fragmentShader, ...o });
 const LEJOS = /* glsl */`uniform sampler2D tProf; uniform mat4 uInvP; varying vec2 vUv;
@@ -36,6 +36,7 @@ export class Posproceso {
         vec2 q = vUv-.5; gl_FragColor.rgb *= 1.-dot(q,q)*.16; gl_FragColor.rgb += (fract(52.9829189*fract(dot(gl_FragCoord.xy, vec2(.06711056,.00583715))))-.5)/255.;
       }`);
   }
+  calentar() { const r = this.render; for (const [m, a] of [[this.oclusion, this.a], [this.desenfoque, this.b], [this.brillo, this.l], [this.revelado, null]]) preparar(r, m, a); }
   medir(w, h) {
     if (this.w === w && this.h === h) return; this.w = w; this.h = h; for (const r of [this.rt, this.a, this.b, this.l]) r?.dispose();
     const prof = new THREE.DepthTexture(w, h, THREE.UnsignedIntType), m = (q, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, Math.round(w / q)), Math.max(1, Math.round(h / q)), { depthBuffer: false, ...o });

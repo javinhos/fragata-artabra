@@ -82,6 +82,14 @@
 
 **En las salas hay gente y pertrechos.** Taquillas, carretes, estantes y marineros llenan los huecos y dan la escala. No son piezas: no se señalan, no se averían y no tienen ficha.
 
+**Hay dos calidades y las elige el aparato.** La alta es para ordenadores. La baja, para móviles, pantallas pequeñas y gráficas flojas: sin efectos de imagen, con las texturas a la mitad y sin detalles pequeños. Con `?calidad=alta` o `?calidad=baja` en la dirección se fuerza una de las dos, y entonces se queda fija.
+
+**Si va a tirones, se afloja sola.** La web mide cuánto tarda cada fotograma. Si baja de 40 por segundo, quita nitidez y, al final, los efectos de imagen. Prueba a volver a subir una sola vez. Si aflojar no sirve de nada, la culpa no es del dibujo, así que vuelve arriba y no insiste.
+
+**Los sombreadores se preparan todos a la vez.** Los programas de la gráfica se compilaban de uno en uno, según hacían falta, y la carga tardaba 12,6 segundos en el equipo de pruebas. Ahora se mandan juntos mientras se ve la pantalla de carga: 4,2 segundos en calidad baja y 4,5 en alta, frente a los 3,1 de antes de empezar. Abrir el casco por primera vez ya no da un tirón.
+
+**En calidad baja, las luces de noche se suman aparte.** Sin efectos de imagen, los halos se oscurecían y el buque parecía apagado en el móvil. Ahora se ven, aunque los faroles siguen sin alumbrar la chapa: eso solo pasa en la alta.
+
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 
 | Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) | Fase 4 | Fase 5 | Fase 6 |
