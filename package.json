@@ -7,6 +7,7 @@
   "scripts": {
     "start": "node servidor.mjs",
     "test": "node --test pruebas/*.test.mjs",
+    "test:web": "node pruebas/web.e2e.mjs",
     "simular": "node cli/simular.mjs",
     "mapa": "node herramientas/analizar-codigo.mjs"
   },

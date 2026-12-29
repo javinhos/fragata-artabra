@@ -8,20 +8,23 @@ import { PIEZA, fuentesDe, dependientesDe } from '../datos/piezas.js';
 import { LOCAL, LOCALES } from '../datos/locales.js';
 import { Efectos } from '../escena/efectos.js';
 import { deSistema } from './ficha.js';
+import { decidir } from '../sim/piloto.js';
+import { crearConsola } from './terminal.js';
 
 const DIFICULTAD = ['Libre', 'Fácil', 'Media', 'Difícil', 'Muy difícil'];
 const ESTADO = { bien: 'Funciona', tocado: 'Funciona a medias', caido: 'No funciona' };
 const localDeComp = id => LOCALES.filter(l => l.comp === id).sort((a, b) => a.y0 - b.y0)[0].id;
 
 export function crearSimulador(app) {
-  let sim = null, esc = null, vel = 5, pausa = true, resto = 0, plan = null, final = null, firma = '', firmaMandos = '', veces = 0;
+  let sim = null, esc = null, vel = 5, pausa = true, resto = 0, plan = null, final = null, firma = '', firmaMandos = '', veces = 0, piloto = false, semilla = 1;
   const riel = h('div'), zonaInst = $('instrumentos'), refs = {};
 
   // ── Órdenes ──
+  const consola = crearConsola({ get simulador() { return app.simulador; } });
   const mandar = (tipo, datos) => { const r = sim.orden(tipo, datos); if (!r.ok) avisar(r.motivo); refrescar(true); return r.ok; };
 
-  function cargar(id, { resolver = false } = {}) {
-    esc = ESCENARIO[id]; sim = new Simulacion(); sim.cargarEscenario(esc); resto = 0; final = null; plan = resolver ? [...(esc.solucion ?? [])] : null; pausa = false; firma = firmaMandos = '';
+  function cargar(id, { resolver = false, misma = false } = {}) {
+    esc = ESCENARIO[id]; sim = new Simulacion(); if (!misma) semilla = 1 + Math.floor(Math.random() * 9999); sim.cargarEscenario(esc, { semilla }); piloto = resolver && !esc.solucion; consola.limpiar(); resto = 0; final = null; plan = resolver ? [...(esc.solucion ?? [])] : null; pausa = false; firma = firmaMandos = '';
     app.elegida = null; app.exp.elegir(null); zonaInst.hidden = false; app.margen(); app.efectos.poner(sim.estado); app.cerrarRiel();
     if (app.mundo.vistaActual !== 'interior' || app.mundo.corteMeta !== 1) app.vista('interior');
     refrescar(true);
@@ -35,8 +38,9 @@ export function crearSimulador(app) {
       while (resto >= 1) {
         resto -= 1;
         while (plan?.length && plan[0].t <= sim.estado.tiempo) { const o = plan.shift(), r = sim.orden(o.orden, o.datos); if (!r.ok) avisar(r.motivo); }
+        if (piloto && sim.estado.tiempo % 6 === 0) { const o = decidir(sim); if (o) sim.orden(...o); }
         sim.paso(1);
-        const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; break; }
+        const r = sim.resultado(); if (r !== 'en curso' && !final) { final = r; pausa = true; resto = 0; anotar(); break; }
       }
     }
     if (++veces % 12 === 0) refrescar();
@@ -48,6 +52,13 @@ export function crearSimulador(app) {
     const f1 = JSON.stringify([e.servicios, app.elegida]); if (f1 !== refrescar.antes || forzar) { refrescar.antes = f1; app.exp.pintar(); }
     instrumentos(); pintarRiel(forzar); if (!app.elegida) panelSituacion(forzar); else if (forzar || refrescar.pieza !== e.servicios[app.elegida] + e.motivos[app.elegida]) { refrescar.pieza = e.servicios[app.elegida] + e.motivos[app.elegida]; poner($('panel'), fichaEstado(app.elegida)); }
     app.marcas.poner(marcas());
+  }
+
+  // Mejor tiempo de cada escenario, guardado solo en este navegador.
+  let marca = null;
+  function anotar() {
+    marca = null; if (final !== 'logrado' || plan || piloto) return;
+    try { const k = 'artabra-tiempos', t = JSON.parse(localStorage.getItem(k) ?? '{}'), antes = t[esc.id]; marca = { antes, nuevo: !antes || sim.estado.tiempo < antes }; if (marca.nuevo) { t[esc.id] = sim.estado.tiempo; localStorage.setItem(k, JSON.stringify(t)); } } catch { /* sin almacenamiento, se juega igual */ }
   }
 
   // ── Barra izquierda ──
@@ -83,7 +94,7 @@ export function crearSimulador(app) {
     if (!refs.hora) {
       const b = (t, et, fn, k) => (refs[k] = h('button', { 'aria-label': et, onclick: fn }, t));
       const lee = (k, t) => h('div', { class: 'lectura' }, h('span', {}, t), refs[k] = h('b'));
-      poner(zonaInst, h('div', { class: 'reloj' }, refs.hora = h('time'), b('Pausa', 'Pausar o seguir', () => { if (final) return; pausa = !pausa; instrumentos(); }, 'pausa'), ...[1, 5, 20].map(v => b('×' + v, `Velocidad por ${v}`, () => { vel = v; if (!final) pausa = false; instrumentos(); }, 'v' + v))),
+      poner(zonaInst, h('div', { class: 'reloj' }, refs.hora = h('time'), b('Pausa', 'Pausar o seguir', () => { if (final) return; pausa = !pausa; instrumentos(); }, 'pausa'), ...[1, 5, 20].map(v => b('×' + v, `Velocidad por ${v}`, () => { vel = v; if (!final) pausa = false; instrumentos(); }, 'v' + v)), h('button', { id: 'abrir-consola', 'aria-pressed': 'false', onclick: () => consola.alternar() }, 'Consola de red')),
         h('div', { class: 'lecturas' }, lee('nudos', 'Velocidad'), lee('luz', 'Energía'), lee('agua', 'Agua'), lee('escora', 'Escora'), lee('red', 'Red')),
         h('div', { class: 'capas' }, Object.entries(CAPACIDADES).map(([k, c]) => h('div', { class: 'capa' }, c.nombre, h('div', {}, refs['c-' + k] = h('i'))))));
     }
@@ -149,25 +160,35 @@ export function crearSimulador(app) {
     poner(P,
       final ? tarjetaFinal() : [
         h('h2', {}, esc.nombre), h('p', { class: 'entrada' }, esc.meta),
-        plan && h('p', { class: 'estado tocado' }, 'Se está resolviendo solo. Fíjate en el diario.'),
-        !plan && esc.pista && h('details', { open: P.querySelector('details')?.open && firma ? true : null }, h('summary', {}, 'Dame una pista'), h('p', {}, esc.pista))],
+        (plan || piloto) && h('p', { class: 'estado tocado' }, 'Se está resolviendo solo. Fíjate en el diario.'),
+        !plan && !piloto && esc.pista && h('details', { open: P.querySelector('details')?.open && firma ? true : null }, h('summary', {}, 'Dame una pista'), h('p', {}, esc.pista))],
       h('section', {}, h('h3', {}, ps.length ? 'Lo que hay que atender' : 'Todo en orden'),
         ps.length ? h('div', { class: 'problemas' }, ps.map(p => h('div', { class: 'problema' + (p.grave ? ' grave' : '') }, h('h3', {}, p.t, h('span', { 'data-v': p.id }, p.v)), h('p', {}, p.s),
           h('div', { class: 'botones' }, p.b.map((b, i) => h('button', { class: 'boton', 'data-k': p.id + i, disabled: b.dis, title: b.dis ? 'No queda ningún equipo libre' : null, onclick: b.fn }, b.txt)), p.pieza && h('button', { class: 'boton dos', 'data-k': p.id + 'v', onclick: () => app.elegir(p.pieza) }, 'Qué es'), p.ver && h('button', { class: 'boton dos', 'data-k': p.id + 'z', onclick: () => irA(p.ver) }, 'Ir allí')))))
           : h('p', { class: 'tranquilo' }, esc.id === 'calma' ? 'Toca una pieza del buque y averíala: verás en rojo lo que deja de funcionar y en amarillo lo que sigue a medias.' : 'De momento no pasa nada. No tardará.')),
-      !final && h('div', { class: 'botones' }, !plan && esc.solucion && h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { resolver: true }) }, 'Ver cómo se resuelve'), h('button', { class: 'boton dos', onclick: () => cargar(esc.id) }, 'Empezar de nuevo')),
-      h('section', {}, h('h3', {}, 'Equipos de reparaciones'), h('div', { class: 'equipos' }, e.equipos.map(q => h('div', {}, q.nombre, q.tarea ? h('span', {}, `${q.estado === 'en camino' ? 'de camino a' : TAREA[q.tarea.tipo]} ${minuscula(LOCAL[q.tarea.local].nombre)} `, h('button', { 'data-k': 'q' + q.id, onclick: () => mandar('retirar', { equipo: q.id }) }, 'Retirar')) : h('span', {}, 'libre'))))),
+      !final && h('div', { class: 'botones' }, !plan && !piloto && esc.objetivo && h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { resolver: true, misma: true }) }, 'Ver cómo se resuelve'), h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { misma: true }) }, 'Empezar de nuevo'), esc.azar && h('button', { class: 'boton dos', onclick: () => cargar(esc.id) }, 'Otra guardia distinta')),
+      h('section', {}, h('h3', {}, 'Equipos de reparaciones'), h('div', { class: 'equipos' }, e.equipos.map(q => h('div', {}, h('b', {}, q.nombre), q.tarea ? h('span', {}, `${q.estado === 'en camino' ? 'de camino a' : TAREA[q.tarea.tipo]} ${minuscula(LOCAL[q.tarea.local].nombre)} `, h('button', { 'data-k': 'q' + q.id, onclick: () => mandar('retirar', { equipo: q.id }) }, 'Retirar')) : h('span', {}, 'libre'))))),
       h('section', {}, h('h3', {}, 'Diario'), e.sucesos.length ? h('ol', { class: 'diario' }, e.sucesos.slice(-40).reverse().map(s => h('li', {}, h('time', {}, reloj(s.t)), h('span', { class: s.tono }, s.texto)))) : h('p', {}, 'Todavía no hay nada apuntado.')));
     P.scrollTop = desliz; if (act) P.querySelector(`[data-k="${act}"]`)?.focus({ preventScroll: true });
   }
 
   function tarjetaFinal() {
     const e = sim.estado, bien = final === 'logrado';
-    const porque = bien ? `Lo has resuelto en ${reloj(e.tiempo)}.` : final === 'perdido' ? (e.flotacion.perdido === 'vuelco' ? 'El buque ha volcado: demasiada agua suelta moviéndose de lado a lado.' : 'El mar ha llegado a cubierta y el buque se hunde.') : esc.fallo.texto;
+    const porque = bien ? (plan || piloto ? `Resuelto en ${reloj(e.tiempo)}. Ahora te toca a ti.` : `Lo has resuelto en ${reloj(e.tiempo)}.${marca?.nuevo && marca.antes ? ` Has mejorado tu marca, que era ${reloj(marca.antes)}.` : marca?.antes && !marca.nuevo ? ` Tu mejor tiempo sigue siendo ${reloj(marca.antes)}.` : ''}`) : final === 'perdido' ? (e.flotacion.perdido === 'vuelco' ? 'El buque ha volcado: demasiada agua suelta moviéndose de lado a lado.' : 'El mar ha llegado a cubierta y el buque se hunde.') : esc.fallo.texto;
     return h('div', { class: 'resultado' + (bien ? '' : ' no') }, h('h2', {}, bien ? 'Buque a salvo' : final === 'perdido' ? 'Buque perdido' : 'Esta vez no'), h('p', {}, porque),
       h('p', {}, `En el peor momento, el buque estaba al ${num(e.peor.capacidad * 100)} %.${e.peor.escora > 0.5 ? ` Llegó a inclinarse ${num(e.peor.escora, 1)}°.` : ''}${e.peor.temp > 60 ? ` Hubo ${num(e.peor.temp)} °C.` : ''}`),
+      grafico(e.historia),
       h('p', { style: 'margin-top:10px' }, h('b', {}, 'Lo que enseña: '), esc.aprende),
-      h('div', { class: 'botones' }, h('button', { class: 'boton', onclick: () => cargar(esc.id) }, 'Repetir'), !bien && esc.solucion && h('button', { class: 'boton', onclick: () => cargar(esc.id, { resolver: true }) }, 'Ver cómo se resuelve'), siguiente() && h('button', { class: 'boton', onclick: () => cargar(siguiente().id) }, 'Siguiente: ' + minuscula(siguiente().nombre))));
+      h('div', { class: 'botones' }, h('button', { class: 'boton', onclick: () => cargar(esc.id, { misma: true }) }, 'Repetir'), esc.azar && h('button', { class: 'boton', onclick: () => cargar(esc.id) }, 'Otra guardia distinta'), !bien && h('button', { class: 'boton', onclick: () => cargar(esc.id, { resolver: true, misma: true }) }, 'Ver cómo se resuelve'), siguiente() && h('button', { class: 'boton', onclick: () => cargar(siguiente().id) }, 'Siguiente: ' + minuscula(siguiente().nombre))));
+  }
+  // Cómo ha ido el estado general del buque a lo largo de la partida.
+  function grafico(datos) {
+    if (datos.length < 4) return null;
+    const W = 300, H = 84, fin = datos.at(-1)[0], x = t => t / fin * W, y = v => 6 + (100 - v) / 100 * (H - 12), S = 'http://www.w3.org/2000/svg';
+    const s = document.createElementNS(S, 'svg'); s.setAttribute('viewBox', `0 0 ${W} ${H}`); s.setAttribute('preserveAspectRatio', 'none'); s.setAttribute('role', 'img'); s.setAttribute('aria-label', `Estado del buque: empezó al 100 %, bajó hasta el ${Math.round(Math.min(...datos.map(d => d[1])))} % y acabó al ${Math.round(datos.at(-1)[1])} %`);
+    const p = 'M' + datos.map(([t, v]) => `${x(t).toFixed(1)},${y(v).toFixed(1)}`).join('L');
+    for (const [d, a] of [[`${p}L${W},${H}L0,${H}Z`, { fill: '#ffffff30' }], [p, { fill: 'none', stroke: '#fff', 'stroke-width': 2.5, 'vector-effect': 'non-scaling-stroke' }]]) { const q = document.createElementNS(S, 'path'); q.setAttribute('d', d); for (const k in a) q.setAttribute(k, a[k]); s.append(q); }
+    return h('figure', { class: 'curva' }, h('figcaption', {}, 'Estado del buque durante la partida'), s, h('div', {}, h('span', {}, '00:00'), h('span', {}, reloj(fin))));
   }
   const siguiente = () => ESCENARIOS[ESCENARIOS.indexOf(esc) + 1];
   const irA = id => { const l = LOCAL[id], a = Efectos.ancla(id), d = Math.max(34, (l.x1 - l.x0) * 2.9) * Math.max(1, 1.1 / app.mundo.camara.aspect); app.mundo.abrir(true); app.mundo.volar([a[0] + 6, (l.y0 + l.y1) / 2 + d * 0.22, d], [a[0], (l.y0 + l.y1) / 2, 0]); };
@@ -207,9 +228,9 @@ export function crearSimulador(app) {
 
   return {
     entrar() { zonaInst.hidden = !sim; app.margen(); if (sim) { app.efectos.poner(sim.estado); refrescar(true); } else { pintarRiel(true); poner($('panel'), presentacion()); } poner($('riel'), riel); },
-    salir() { zonaInst.hidden = true; app.margen(); app.efectos.poner(null); app.exp.estados = null; app.marcas.poner([]); app.exp.pintar(); },
+    salir() { zonaInst.hidden = true; app.margen(); consola.alternar(false); app.efectos.poner(null); app.exp.estados = null; app.marcas.poner([]); app.exp.pintar(); },
     elegir(id) { if (!sim) { if (id) cargar('calma'); else { poner($('panel'), presentacion()); return; } } if (id) { poner($('panel'), fichaEstado(id)); $('panel').scrollTop = 0; } else firma = ''; refrescar(true); },
     averiar(id) { if (!sim || esc.id !== 'calma') cargar('calma'); sim.orden('averiar', { id }); },
-    cargar, get sim() { return sim; }, alternarPausa() { if (sim && !final) { pausa = !pausa; instrumentos(); } },
+    cargar, consola, refrescar: () => refrescar(true), get sim() { return sim; }, alternarPausa() { if (sim && !final) { pausa = !pausa; instrumentos(); } },
   };
 }

@@ -7,8 +7,15 @@ export const CODIGO = {
    "web/datos/escenarios.js"
   ]
  },
+ "pruebas/consola.test.mjs": {
+  "lineas": 38,
+  "usa": [
+   "web/sim/motor.js",
+   "web/sim/consola.js"
+  ]
+ },
  "pruebas/datos.test.mjs": {
-  "lineas": 72,
+  "lineas": 73,
   "usa": [
    "web/datos/piezas.js",
    "web/datos/sistemas.js",
@@ -20,10 +27,11 @@ export const CODIGO = {
   ]
  },
  "pruebas/escenarios.test.mjs": {
-  "lineas": 24,
+  "lineas": 47,
   "usa": [
    "web/sim/motor.js",
-   "web/datos/escenarios.js"
+   "web/datos/escenarios.js",
+   "web/sim/piloto.js"
   ]
  },
  "pruebas/sim.test.mjs": {
@@ -35,12 +43,16 @@ export const CODIGO = {
    "web/sim/parametros.js"
   ]
  },
+ "pruebas/web.e2e.mjs": {
+  "lineas": 42,
+  "usa": []
+ },
  "servidor.mjs": {
   "lineas": 20,
   "usa": []
  },
  "web/datos/escenarios.js": {
-  "lineas": 144,
+  "lineas": 164,
   "usa": []
  },
  "web/datos/locales.js": {
@@ -48,7 +60,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/datos/modulos.js": {
-  "lineas": 58,
+  "lineas": 63,
   "usa": []
  },
  "web/datos/piezas.js": {
@@ -135,6 +147,12 @@ export const CODIGO = {
   "lineas": 12,
   "usa": []
  },
+ "web/sim/consola.js": {
+  "lineas": 89,
+  "usa": [
+   "web/sim/red.js"
+  ]
+ },
  "web/sim/electrica.js": {
   "lineas": 189,
   "usa": [
@@ -163,7 +181,7 @@ export const CODIGO = {
   ]
  },
  "web/sim/motor.js": {
-  "lineas": 369,
+  "lineas": 383,
   "usa": [
    "web/datos/piezas.js",
    "web/datos/locales.js",
@@ -181,6 +199,14 @@ export const CODIGO = {
   "lineas": 79,
   "usa": []
  },
+ "web/sim/piloto.js": {
+  "lineas": 47,
+  "usa": [
+   "web/datos/locales.js",
+   "web/datos/piezas.js",
+   "web/sim/red.js"
+  ]
+ },
  "web/sim/propulsion.js": {
   "lineas": 86,
   "usa": [
@@ -188,7 +214,7 @@ export const CODIGO = {
   ]
  },
  "web/sim/red.js": {
-  "lineas": 121,
+  "lineas": 140,
   "usa": [
    "web/sim/parametros.js"
   ]
@@ -241,7 +267,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/simulador.js": {
-  "lineas": 215,
+  "lineas": 236,
   "usa": [
    "web/ui/dom.js",
    "web/sim/motor.js",
@@ -251,7 +277,17 @@ export const CODIGO = {
    "web/datos/piezas.js",
    "web/datos/locales.js",
    "web/escena/efectos.js",
-   "web/ui/ficha.js"
+   "web/ui/ficha.js",
+   "web/sim/piloto.js",
+   "web/ui/terminal.js"
+  ]
+ },
+ "web/ui/terminal.js": {
+  "lineas": 38,
+  "usa": [
+   "web/ui/dom.js",
+   "web/sim/consola.js",
+   "web/sim/red.js"
   ]
  }
 };

@@ -68,5 +68,6 @@ test('el recorrido y los escenarios solo nombran piezas y locales que existen', 
   const { RECORRIDO } = await import('../web/datos/recorrido.js');
   const { ESCENARIOS } = await import('../web/datos/escenarios.js');
   for (const p of RECORRIDO) assert.ok(PIEZA[p.pieza], p.pieza);
-  for (const e of ESCENARIOS) for (const s of [...e.guion, ...(e.preparar ?? [])]) { if (s.local) assert.ok(LOCAL[s.local]); if (s.id) assert.ok(PIEZA[s.id]); }
+  const azar = () => 0.42;
+  for (const e of ESCENARIOS) for (const s of [...(typeof e.guion === 'function' ? e.guion(azar) : e.guion), ...(e.preparar ?? [])]) { if (s.local) assert.ok(LOCAL[s.local]); if (s.id) assert.ok(PIEZA[s.id]); }
 });

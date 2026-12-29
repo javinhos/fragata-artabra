@@ -172,6 +172,7 @@ h3 { font-size: 16px; font-weight: 700; line-height: 1.3; }
 .diario .mal { color: var(--mal); font-weight: 600; } .diario .bien { color: var(--bien); } .diario .aviso { color: var(--cuidado); }
 .equipos { display: grid; gap: 0; margin-top: 6px; }
 .equipos div { display: flex; justify-content: space-between; gap: 10px; align-items: center; min-height: 40px; border-top: 1px solid var(--linea); font-size: 15px; }
+.equipos b { font-weight: 600; white-space: nowrap; }
 .equipos span { color: var(--suave); text-align: right; }
 .equipos button { border: 0; background: none; color: var(--mar); font-weight: 700; min-height: 40px; padding: 0 6px; }
 .estado { display: inline-block; margin-top: 12px; padding: 5px 11px; border-radius: 7px; font-weight: 700; background: var(--papel-2); }
@@ -180,6 +181,22 @@ h3 { font-size: 16px; font-weight: 700; line-height: 1.3; }
 .resultado.no { background: #a3271a; }
 .resultado h2 { font-size: 34px !important; }
 .resultado .botones .boton { background: #fff; color: #13282b; }
+
+#abrir-consola { margin-left: auto; }
+.curva { margin: 14px 0 0; } .curva svg { display: block; width: 100%; height: 84px; margin-top: 4px; border-bottom: 1px solid #ffffff80; }
+.curva figcaption { font-weight: 700; } .curva div { display: flex; justify-content: space-between; font-size: 14px; font-variant-numeric: tabular-nums; }
+
+/* La consola es una terminal de verdad: aquí la letra de ancho fijo hace falta para que cuadren las columnas. */
+#consola { position: absolute; left: 16px; right: 16px; bottom: 16px; height: min(400px, 56%); z-index: 6; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; background: #0c2024; color: #dff1ee; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 34px #0007; }
+#consola header { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 6px 16px; background: #163338; }
+#consola header button, .rapidas button { min-height: 36px; padding: 0 12px; border: 0; border-radius: 6px; background: none; color: inherit; font-weight: 600; }
+#consola header button:hover, .rapidas button:hover { background: #ffffff1c; }
+.salida { overflow: auto; padding: 10px 16px; font: 14px/1.45 ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+.salida pre { margin: 0 0 8px; font: inherit; white-space: pre; } .salida .orden { color: #ffc629; margin-bottom: 2px; }
+.rapidas { display: flex; gap: 4px; overflow-x: auto; padding: 4px 10px; border-top: 1px solid #ffffff1f; } .rapidas button { flex: none; background: #ffffff12; font-size: 15px; }
+#consola form { display: flex; align-items: center; gap: 8px; padding: 6px 8px 8px 16px; font-family: ui-monospace, "Cascadia Mono", Menlo, Consolas, monospace; }
+#consola input { flex: 1; min-height: 42px; border: 0; background: none; color: #fff; font: inherit; font-size: 16px; } #consola input::placeholder { color: #8fb0ad; }
+#consola form .boton { background: #7fd0cb; color: #06201f; min-height: 40px; font-family: "Sofia Sans", system-ui, sans-serif; }
 
 /* ── Pantallas medianas y móvil: panel abajo, lista en cajón ── */
 @media (max-width: 1120px) {
@@ -204,10 +221,12 @@ h3 { font-size: 16px; font-weight: 700; line-height: 1.3; }
   #vistas { right: 10px; } #vistas button { flex: 1; padding: 0 4px; font-size: 15px; }
   #app { grid-template-rows: auto minmax(0, 1fr) minmax(200px, 44%); }
   #instrumentos { padding: 7px 10px 9px; }
-  .reloj time { font-size: 27px; }
-  .reloj button { min-height: 38px; min-width: 40px; padding: 0 9px; }
+  .reloj time { font-size: 26px; margin-right: 2px; }
+  .reloj { flex-wrap: nowrap; gap: 5px; } .reloj button { min-height: 40px; min-width: 38px; padding: 0 7px; }
   .lecturas { gap: 6px 10px; margin-top: 6px; } .lectura span { font-size: 13px; } .lectura b { font-size: 23px; } .lectura b small { display: none; }
   .capas { display: none; }
+  #consola { inset: 6px; height: auto; } .salida { font-size: 13px; padding: 8px 12px; }
+  #abrir-consola { font-size: 0; } #abrir-consola::after { content: 'Consola'; font-size: 16px; }
   [data-modo=simular] #vistas { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }

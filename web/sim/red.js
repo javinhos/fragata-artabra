@@ -34,7 +34,8 @@ export const SEGMENTOS = {
 
 export function crearRed() {
   return {
-    enlaces: Object.fromEntries(ENLACES.map(e => [e.id, true])),
+    enlaces: Object.fromEntries(ENLACES.map(e => [e.id, true])), // false = fibra cortada
+    apagados: {},                                                // tramos cerrados a mano desde la consola
     vivos: Object.fromEntries(NODOS.map(n => [n.id, true])),
     llega: Object.fromEntries(NODOS.map(n => [n.id, true])), // llega a algún servidor vivo
     grupos: 1,
@@ -42,6 +43,24 @@ export function crearRed() {
     segmentos: Object.fromEntries(Object.keys(SEGMENTOS).map(s => [s, { infectados: 0, aislado: false, detectado: false, fiable: true }])),
     cobertura: 1,
   };
+}
+
+export const activo = (red, id) => red.enlaces[id] && !red.apagados[id];
+
+// Camino más corto entre dos nodos, o null si no lo hay.
+export function camino(red, desde, hasta) {
+  if (!red.vivos[desde] || !red.vivos[hasta]) return null;
+  const previo = { [desde]: null }, cola = [desde];
+  while (cola.length) {
+    const n = cola.shift();
+    if (n === hasta) { const c = []; for (let x = n; x; x = previo[x]) c.unshift(x); return c; }
+    for (const e of ENLACES) {
+      if (!activo(red, e.id)) continue;
+      const o = e.a === n ? e.b : e.b === n ? e.a : null;
+      if (o && red.vivos[o] && !(o in previo)) { previo[o] = n; cola.push(o); }
+    }
+  }
+  return null;
 }
 
 // Conjunto de nodos alcanzables desde uno, por enlaces y nodos vivos.
@@ -52,7 +71,7 @@ export function alcanzables(red, desde) {
   while (cola.length) {
     const n = cola.shift();
     for (const e of ENLACES) {
-      if (!red.enlaces[e.id]) continue;
+      if (!activo(red, e.id)) continue;
       const o = e.a === n ? e.b : e.b === n ? e.a : null;
       if (o && red.vivos[o] && !visto.has(o)) { visto.add(o); cola.push(o); }
     }

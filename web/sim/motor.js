@@ -18,7 +18,7 @@ import { crearPropulsion, pedirPotencia, pasoPropulsion, VELOCIDAD_MAXIMA } from
 import { crearFlotacion, pasoFlotacion, abrirBrecha } from './flotabilidad.js';
 import { crearFuego, pasoFuego, prender, CON_CO2 } from './incendio.js';
 import { crearFrio, pasoFrio } from './frio.js';
-import { crearRed, pasoRed, ENLACES, NODO, SEGMENTOS } from './red.js';
+import { crearRed, pasoRed, activo, ENLACES, NODO, SEGMENTOS } from './red.js';
 
 const PASO = 1; // s
 
@@ -62,6 +62,7 @@ export class Simulacion {
       peor: { capacidad: 1, escora: 0, agua: 0, temp: 0, locales: 0 },
       sucesos: [],
       guion: [],                                   // sucesos programados por el escenario
+      historia: [],                                // una muestra cada 5 s, para el gráfico final
     };
     this.silencio = true;
     for (let i = 0; i < 5; i++) this.paso(PASO);    // asienta los valores iniciales
@@ -202,7 +203,7 @@ export class Simulacion {
     if (p.id.startsWith('cuadro-')) return e.electrica.vivo[p.id.slice(7)] ? OK : caido('No recibe corriente de ningún generador.');
     if (p.id === 'baterias') return e.electrica.saiKwh <= 0 ? caido('Agotadas.') : OK;
     if (p.id === 'anillo') {
-      const rotos = ENLACES.filter(x => !e.red.enlaces[x.id]).length;
+      const rotos = ENLACES.filter(x => !activo(e.red, x.id)).length;
       return e.red.grupos > 1 ? { estado: 'tocado', motivo: 'Está partido: hay zonas que no se ven entre sí.' }
         : rotos ? { estado: 'tocado', motivo: `Tiene ${rotos === 1 ? 'un tramo cortado' : rotos + ' tramos cortados'}, pero los datos dan la vuelta por el otro lado.` } : OK;
     }
@@ -243,7 +244,17 @@ export class Simulacion {
     e.peor.capacidad = Math.min(e.peor.capacidad, e.general);
     e.peor.escora = Math.max(e.peor.escora, Math.abs(e.flotacion.escora));
     e.peor.agua = Math.max(e.peor.agua, e.flotacion.aguaTotal);
+    if (e.tiempo % 5 === 0 && !this.silencio && e.historia.length < 2000) e.historia.push([e.tiempo, Math.round(e.general * 1000) / 10]);
     e.peor.temp = Math.max(e.peor.temp, ...LOCALES.map(l => e.fuego[l.id].temp));
+  }
+
+  // ¿Se puede entrar a reparar en un local?
+  puedeEntrar(id) {
+    const f = this.estado.fuego[id], l = LOCAL[id], c = this.estado.flotacion.comps[l.comp], no = motivo => ({ ok: false, motivo });
+    if (f.arde) return no('Primero hay que apagar el fuego de ese local.');
+    if (f.temp > 90) return no('El local sigue demasiado caliente para entrar.');
+    if (c && c.nivel > l.y0 + 0.8) return no('El local está inundado. Primero hay que achicar.');
+    return { ok: true };
   }
 
   // ── Órdenes: lo único que puede tocar quien juega ──────────────────────────
@@ -273,6 +284,11 @@ export class Simulacion {
         const s = e.red.segmentos[a.segmento]; s.aislado = a.valor;
         this.avisar('info', a.valor ? `Red de ${SEGMENTOS[a.segmento].nombre.toLowerCase()} aislada.` : `Red de ${SEGMENTOS[a.segmento].nombre.toLowerCase()} conectada de nuevo.`, 'cortafuegos'); return si;
       }
+      case 'tramo': {
+        if (!ENLACES.some(x => x.id === a.id)) return no('Ese tramo no existe.');
+        if (a.valor) delete e.red.apagados[a.id]; else e.red.apagados[a.id] = true;
+        this.avisar('info', `Tramo de fibra ${a.id} ${a.valor ? 'abierto' : 'cerrado'} desde la consola.`, 'anillo'); return si;
+      }
       case 'niebla': {
         if (e.servicios.niebla === 'caido') return no('Sin presión: las bombas contraincendios no funcionan.');
         e.fuego[a.local].niebla = a.valor; this.avisar('info', a.valor ? `Niebla abierta en ${LOCAL[a.local].nombre.toLowerCase()}.` : 'Niebla cerrada.', 'niebla', a.local); return si;
@@ -297,10 +313,7 @@ export class Simulacion {
         if (a.tipo === 'taponar' && !(e.flotacion.comps[LOCAL[a.local].comp]?.brecha > 0)) return no('Ahí no hay ninguna vía de agua.');
         if (a.tipo === 'reparar') {
           if (!e.danos[a.objetivo] && !(a.objetivo === 'anillo' && ENLACES.some(x => !e.red.enlaces[x.id]))) return no('No está averiado.');
-          if (f?.arde) return no('Primero hay que apagar el fuego de ese local.');
-          if (f && f.temp > 90) return no('El local sigue demasiado caliente para entrar.');
-          const c = e.flotacion.comps[LOCAL[a.local].comp];
-          if (c && c.nivel > LOCAL[a.local].y0 + 0.8) return no('El local está inundado. Primero hay que achicar.');
+          const r = this.puedeEntrar(a.local); if (!r.ok) return r;
         }
         q.estado = 'en camino'; q.t = 0; q.tarea = { tipo: a.tipo, local: a.local, objetivo: a.objetivo ?? null };
         this.avisar('info', `${q.nombre} sale hacia ${LOCAL[a.local].nombre.toLowerCase()}.`, 'trozos', a.local); return si;
@@ -343,16 +356,17 @@ export class Simulacion {
     }
   }
 
-  cargarEscenario(esc) {
+  cargarEscenario(esc, { semilla = null } = {}) {
+    if (semilla != null) this.azar = crearAzar(semilla);
     this.reiniciar();
     this.escenario = esc;
     this.silencio = true;
     for (const o of esc.preparar ?? []) this.suceso(o);
     this.avanzar(esc.asentar ?? 0);
     this.silencio = false;
-    this.estado.tiempo = 0; this.estado.sucesos = [];
+    this.estado.tiempo = 0; this.estado.sucesos = []; this.estado.historia = [];
     this.estado.peor = { capacidad: 1, escora: 0, agua: 0, temp: 0, locales: 0 };
-    this.estado.guion = [...esc.guion].sort((a, b) => a.t - b.t).map(x => ({ ...x }));
+    this.estado.guion = [...(typeof esc.guion === 'function' ? esc.guion(this.azar) : esc.guion)].sort((a, b) => a.t - b.t).map(x => ({ ...x }));
   }
 
   // 'en curso' | 'logrado' | 'fallado' (la meta ya no se puede cumplir) | 'perdido' (el buque)

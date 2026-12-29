@@ -140,5 +140,25 @@ export const ESCENARIOS = [
       { t: 420, orden: 'enviar', datos: { tipo: 'reparar', local: 'maq-proa', objetivo: 'cuadro-proa' } },
       { t: 900, orden: 'enviar', datos: { tipo: 'reparar', local: 'puente', objetivo: 'anillo' } },
     ] },
+
+  { id: 'sorpresa', nombre: 'Guardia sorpresa', dificultad: 3, azar: true,
+    resumen: 'Tres problemas elegidos al azar, en un momento que no sabes. Cada partida es distinta.',
+    aprende: 'A no aprenderte la respuesta: mirar qué falla, pensar qué arrastra y decidir el orden.',
+    meta: 'Deja el buque sin fuego, sin vías de agua, sin averías, con luz y con toda la red conectada.',
+    pista: 'Primero lo que no necesita gente (niebla, generadores, puertas, aislar redes). Después reparte los equipos.',
+    guion: azar => {
+      const uno = l => l[Math.floor(azar() * l.length)], entre = (a, b) => a + azar() * (b - a);
+      const catalogo = [
+        t => [{ t, tipo: 'fuego', local: uno(['maq-proa', 'cam-turbina', 'maq-popa', 'cocina', 'auxiliares', 'taller', 'aloj-popa']), q: Math.round(entre(40, 160)) }],
+        t => [{ t, tipo: 'brecha', comp: uno(['B', 'D', 'E', 'F', 'G', 'H', 'I']), area: Math.round(entre(3, 8)) / 100, y: -2.4, lado: azar() < 0.5 ? 1 : -1 }],
+        t => { const i = Math.floor(entre(1, 9)); return [{ t, tipo: 'fibra', enlaces: ['f' + i] }, { t: t + Math.round(entre(20, 60)), tipo: 'fibra', enlaces: ['f' + (i + 2)] }]; },
+        t => [{ t, tipo: 'averia', id: uno(['enfriadoras', 'cuadro-proa', 'cuadro-popa', 'bombas-incendio', 'generador-1', 'servidores-proa', 'nucleo-popa', 'servotimon', 'radar-aire']), motivo: 'Se avería sin previo aviso.' }],
+        t => [{ t, tipo: 'intrusion', segmento: 'administracion' }],
+      ];
+      for (let i = catalogo.length - 1; i > 0; i--) { const j = Math.floor(azar() * (i + 1)); [catalogo[i], catalogo[j]] = [catalogo[j], catalogo[i]]; }
+      return catalogo.slice(0, 3).flatMap((c, i) => c(Math.round(8 + i * 45 + entre(0, 40))));
+    },
+    objetivo: e => sinFuego(e) && taponado(e) && agua(e, 100) && conLuz(e) && redEntera(e) && Object.keys(e.danos).length === 0 && Object.values(e.red.segmentos).every(s => s.infectados === 0 && !s.aislado), minimo: 180,
+    fallo: { si: e => e.peor.locales > 3, texto: 'El fuego ha saltado de una sala a otra hasta quedar fuera de control.' } },
 ];
 export const ESCENARIO = Object.fromEntries(ESCENARIOS.map(e => [e.id, e]));
