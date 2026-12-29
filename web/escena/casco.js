@@ -168,9 +168,11 @@ export function crearCasco(numeral, nombre) {
   const grupo = new THREE.Group(); grupo.name = 'casco'; grupo.userData.pieza = 'casco';
   const g = mergeGeometries([forro(1, 'baja'), forro(1, 'alta'), forro(-1, 'baja'), forro(-1, 'alta'), geoEspejo()]); teñir(g, TINTA.gris);
   const fuera = new THREE.Mesh(g, new Pintura({ color: '#ffffff', roughness: 0.55, marcas: { CASCO: 1 } })), gd = g.clone(); teñir(gd, TINTA.interior);
+  // El forro de dentro va 15 cm más adentro, como el de verdad: si no, asoman por él las raíces de lo que hay por fuera. En la roda no cabe.
+  { const p = gd.attributes.position, n = gd.attributes.normal; for (let i = 0; i < p.count; i++) { const k = 0.04 + 0.11 * lim((63 - p.getX(i)) / 6, 0, 1); p.setXYZ(i, p.getX(i) - n.getX(i) * k, p.getY(i) - n.getY(i) * k, p.getZ(i) - n.getZ(i) * k); } }
   const dentro = new THREE.Mesh(gd, new Pintura({ color: '#ffffff', roughness: 0.9, side: THREE.BackSide, marcas: { SECO: 1 } })); dentro.material.name = 'interior';
   for (const m of [fuera, dentro]) { m.userData = { pieza: 'casco', corta: true, mat: 'casco' }; m.receiveShadow = true; grupo.add(m); }
-  fuera.castShadow = true; dentro.userData.sinTocar = dentro.userData.soloAbierto = true; dentro.receiveShadow = false;
+  fuera.castShadow = true; dentro.userData.sinTocar = dentro.userData.soloAbierto = true; dentro.receiveShadow = true;
   grupo.add(rotulos(numeral, nombre));
   return grupo;
 }

@@ -9,6 +9,11 @@ const EJE = { x: [0, 0, -Math.PI / 2], y: [0, 0, 0], z: [Math.PI / 2, 0, 0] };
 export const FINO = { nivel: 1 }; // 0 en calidad baja: menos lados y sin biseles pequeños
 const lados = n => FINO.nivel ? n : Math.max(4, Math.ceil(n * 0.55));
 
+// Piezas repetidas en las dos bandas: lo que está entero a estribor desaparece al abrir el casco, o quedaría flotando.
+// El palo y la chimenea no se cortan, y de ejes, hélices, timones y aletas se dejan las dos bandas: son las que se explican.
+const EN_BANDAS = new Set(['casco', 'satelite', 'radios', 'luces', 'embarcaciones', 'balsas', 'senuelos']), LADO = 0.6;
+const aEstribor = g => { const p = g.attributes.position.array; for (let i = 2; i < p.length; i += 3) if (p[i] < LADO) return false; return true; };
+
 export class Pieza3D {
   // seco: va dentro del buque, así que el agua del bloque no le afecta.
   constructor(id, { seco = false } = {}) { this.id = id; this.seco = seco; this.partes = new Map(); this.siembras = []; this.m = new THREE.Matrix4(); }
@@ -17,7 +22,7 @@ export class Pieza3D {
   // `silueta` = forma sencilla con la que se dibujan las aristas al elegir la pieza (null = ninguna). `ao` = sombra propia, de 0 a 1.
   mas(mat, geo, { pos = [0, 0, 0], rot = [0, 0, 0], esc = [1, 1, 1], corta = false, silueta, fina = false, ao = 1, relieve, marco = null, techo = null } = {}) {
     this.m.compose(new THREE.Vector3(...pos), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(...esc)); if (marco) this.m.premultiply(marco);
-    const t = TINTA[mat], k = (t.solo ? mat : 'pintura') + (corta ? '|corta' : ''), g = preparar(geo, this.m);
+    const t = TINTA[mat], g = preparar(geo, this.m), k = (t.solo ? mat : 'pintura') + (corta || EN_BANDAS.has(this.id) && aEstribor(g) ? '|corta' : '');
     if (!t.solo) { teñir(g, t, ao, relieve ?? (esPlancha(g) ? 1 : 0)); if (techo) teñirTecho(g, TINTA[techo]); }
     if (!this.partes.has(k)) this.partes.set(k, { geos: [], siluetas: [] });
     const p = this.partes.get(k); p.geos.push(g);
@@ -68,11 +73,14 @@ export class Pieza3D {
 
   // Repite un molde (otra Pieza3D) en muchos sitios sin repetir la geometría. sitios: matrices o { pos, rot, esc }.
   // soloAbierto: está dentro del casco y no hace falta dibujarlo mientras no se abre.
-  sembrar(molde, sitios, { corta = false, soloAbierto = false, sombra = true } = {}) { if (sitios.length) this.siembras.push({ molde, sitios: sitios.map(aMatriz), corta, soloAbierto, sombra }); return this; }
+  sembrar(molde, sitios, { corta = false, soloAbierto = false, sombra = true } = {}) {
+    const M = sitios.map(aMatriz), fuera = !corta && EN_BANDAS.has(this.id) ? M.filter(m => m.elements[14] > LADO) : [], resto = fuera.length ? M.filter(m => m.elements[14] <= LADO) : M;
+    if (resto.length) this.siembras.push({ molde, sitios: resto, corta, soloAbierto, sombra }); if (fuera.length) this.siembras.push({ molde, sitios: fuera, corta: true, soloAbierto, sombra }); return this;
+  }
 
   // Lo mismo, pero copiando la geometría: sale a cuenta con pocas copias, porque no añade ninguna llamada de dibujo.
   copiar(molde, sitios, { corta = false } = {}) {
-    for (const s of sitios) { const m = aMatriz(s); for (const [k, { geos }] of molde.partes) { const q = k.split('|')[0] + (corta ? '|corta' : ''); if (!this.partes.has(q)) this.partes.set(q, { geos: [], siluetas: [] }); this.partes.get(q).geos.push(...geos.map(g => g.clone().applyMatrix4(m))); } }
+    for (const s of sitios) { const m = aMatriz(s); for (const [k, { geos }] of molde.partes) for (const geo of geos) { const g = geo.clone().applyMatrix4(m), q = k.split('|')[0] + (corta || EN_BANDAS.has(this.id) && aEstribor(g) ? '|corta' : ''); if (!this.partes.has(q)) this.partes.set(q, { geos: [], siluetas: [] }); this.partes.get(q).geos.push(g); } }
     return this;
   }
 

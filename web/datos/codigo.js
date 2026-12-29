@@ -61,7 +61,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/datos/modulos.js": {
-  "lineas": 78,
+  "lineas": 80,
   "usa": []
  },
  "web/datos/piezas.js": {
@@ -77,7 +77,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/armamento.js": {
-  "lineas": 232,
+  "lineas": 237,
   "usa": [
    "web/escena/calcos.js",
    "web/escena/constructor.js",
@@ -101,7 +101,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/casco.js": {
-  "lineas": 214,
+  "lineas": 216,
   "usa": [
    "web/escena/materiales.js",
    "web/escena/constructor.js",
@@ -115,7 +115,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/constructor.js": {
-  "lineas": 247,
+  "lineas": 255,
   "usa": [
    "web/escena/materiales.js"
   ]
@@ -152,6 +152,13 @@ export const CODIGO = {
    "web/escena/casco.js"
   ]
  },
+ "web/escena/habitaculos.js": {
+  "lineas": 408,
+  "usa": [
+   "web/escena/constructor.js",
+   "web/escena/materiales.js"
+  ]
+ },
  "web/escena/helicoptero.js": {
   "lineas": 300,
   "usa": [
@@ -160,18 +167,28 @@ export const CODIGO = {
   ]
  },
  "web/escena/interior.js": {
-  "lineas": 304,
+  "lineas": 102,
   "usa": [
    "web/escena/constructor.js",
    "web/escena/casco.js",
    "web/datos/locales.js",
-   "web/sim/red.js"
+   "web/sim/red.js",
+   "web/escena/maquinas.js",
+   "web/escena/habitaculos.js"
   ]
  },
  "web/escena/mapa-codigo.js": {
   "lineas": 42,
   "usa": [
    "web/datos/modulos.js"
+  ]
+ },
+ "web/escena/maquinas.js": {
+  "lineas": 472,
+  "usa": [
+   "web/escena/casco.js",
+   "web/escena/constructor.js",
+   "web/escena/habitaculos.js"
   ]
  },
  "web/escena/mar.js": {

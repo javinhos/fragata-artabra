@@ -2,7 +2,7 @@
 // Son formas inventadas: facetas, juntas, tapas y tornillos a escala, sin copiar ningún montaje en servicio.
 import * as THREE from 'three';
 import { Calcos } from './calcos.js';
-import { FINO, marcoEn, convexo, caras, cordon, torno } from './constructor.js';
+import { FINO, Pieza3D, marcoEn, convexo, caras, cordon, torno } from './constructor.js';
 import { cubiertaAlta } from './casco.js';
 
 const SIN = { silueta: null, relieve: 0 }, PI = Math.PI;
@@ -171,10 +171,15 @@ export function crearArmamento(P) {
   // Costados: registros atornillados y una tubería de baldeo con sus boquillas
   for (const s of [1, -1]) for (const x of [35.3, 40]) { const M = marcoEn((a, y) => [a, y, s * 3.2], s, x, 6.33); poner(la, 'gris', M, 0.62, 0.24, 0.016, 0, 0, 0, { r: 0.04 }); for (const k of [-0.26, 0.26]) perno(la, M, k, 0, 0.016, 0.016); }
   { const M = marcoEn((z, y) => [43.5, y, z], -1, 0, 6.34); for (const x of [-1.4, 1.4]) poner(la, 'gris', M, 0.9, 0.14, 0.016, x, 0, 0, { r: 0.03 }); la.tubo('grisClaro', [[43.57, 6.48, -2.9], [43.57, 6.48, 2.9]], 0.028, { ...SIN, seg: 6 }); for (let i = 0; i < 5; i++) la.caja('gris', [0.09, 0.09, 0.04], [43.54, 6.48, -2.6 + i * 1.3], { ...SIN, bisel: 0 }); }
-  // celdas bajo cubierta
-  for (let i = 0; i < 4; i++) for (const s of [1, -1]) for (const a of [-0.55, 0.55]) la.caja(i % 2 ? 'maquina2' : 'grisClaro', [0.95, 7.6, 2.3], [34.4 + i * 2.55 + a, 2.2, s * 1.6]);
-  la.caja('oscuro', [10.6, 0.3, 6.2], [38.2, -1.75, 0]);
   g.lanzadores = la.fin();
+  // Celdas bajo cubierta, con sus cercos, sus cables y la bancada. Van en seco y solo se dibujan con el casco abierto.
+  const ce = new Pieza3D('lanzadores', { seco: true });
+  for (let i = 0; i < 4; i++) for (const s of [1, -1]) for (const a of [-0.55, 0.55]) {
+    const x = 34.4 + i * 2.55 + a, z = s * 1.6; ce.caja(i % 2 ? 'maquina2' : 'grisClaro', [0.95, 7.6, 2.3], [x, 2.2, z]);
+    if (s > 0) { for (const y of [-1.3, 0.35, 2, 3.65, 5.3]) ce.caja('gris', [1.0, 0.13, 2.36], [x, y, z], { bisel: 0, silueta: null, relieve: 0 }); ce.caja('negro', [0.34, 0.2, 0.03], [x, 4.5, z + 1.16], { ...SIN, bisel: 0 }); ce.caja('blanco', [0.42, 0.16, 0.02], [x, 2.9, z + 1.16], { ...SIN, bisel: 0 }); ce.tubo('negro', [[x + 0.3, 4.5, z + 1.19], [x + 0.3, -1.55, z + 1.19]], 0.025, { ...SIN, seg: 5 }); }
+  }
+  ce.caja('oscuro', [10.6, 0.3, 6.2], [38.2, -1.75, 0]); for (let i = 0; i < 6; i++) ce.caja('gris', [0.12, 0.9, 5.6], [33.4 + i * 1.92, -2.3, 0], { ...SIN, bisel: 0 });
+  { const q = ce.fin(); q.traverse(o => { if (o.isMesh) o.userData.soloAbierto = true; }); g.lanzadores.add(...q.children); }
 
   // ── Defensa cercana ──
   const dc = P('defensa-cercana'), QX = -25, qy = 12.7, U = [QX, qy, 0];

@@ -8,7 +8,7 @@ import { mediaManga, cubiertaAlta, losa, espejo, roda, amurada, nicho, HUECOS, e
 const C = { corta: true }, T = { corta: true, techo: 'cubierta' }, SIN = { silueta: null };
 
 // Bocas y techos de los bloques: [x de popa, x de proa, z de babor, z de estribor, altura]
-const PUENTE_B = [17, 30.4, -7.3, 7.3, 11.8], PUENTE_T = [17, 30.0, -7.2, 7.2, 12.9], CRISTAL_B = [17.2, 29.95, -7.12, 7.12, 12.9], CRISTAL_T = [17.2, 28.95, -6.88, 6.88, 14.0];
+const PUENTE_B = [17, 30.4, -7.3, 7.3, 11.8], PUENTE_T = [17, 30.0, -7.2, 7.2, 12.9], CRISTAL_B = [17.2, 29.95, -7.12, 7.12, 12.9], CRISTAL_T = [17.2, 28.95, -6.88, 6.88, 14.0], TECHO_B = [17, 28.9, -6.9, 6.9, 14.0], TECHO_T = [17, 28.6, -6.8, 6.8, 14.8];
 const CASETA_B = [-19, 3, -8, 8, 6], CASETA_T = [-19, 3, -7.6, 7.6, 9.4], HANGAR_B = [-40, -19, -7.8, 7.8, 6], HANGAR_T = [-39.6, -19, -7.1, 7.1, 12.7];
 const PIE_B = [4.4, 17, -5.4, 5.4, 11.8], PIE_T = [5.2, 16.6, -4.6, 4.6, 14.8], TORRE_B = PIE_T, TORRE_T = [7.6, 14.2, -2.5, 2.5, 24.2], CHIM_B = [-10.4, 0.6, -3.9, 3.9, 9.4], CHIM_T = [-9.2, -1.4, -2.7, 2.7, 16.8];
 // El bloque de proa es algo más estrecho que la caseta, para no volar sobre el agua donde el costado se cierra.
@@ -81,11 +81,11 @@ export function crearSuperestructura(P) {
   e.poliedro('gris', [[3, 6, -7.74], [33, 6, -7.74], [33, 6, 7.74], [3, 6, 7.74], [3, 11.8, -7.3], [31, 11.8, -7.3], [31, 11.8, 7.3], [3, 11.8, 7.3]], CARAS_CAJA, { ...T, bisel: 0.09 });
   // El antepecho del puente no lleva tapas: con el casco abierto se verían como un piso a media altura
   e.tronco('gris', PUENTE_B, PUENTE_T, { ...C, bisel: 0, caras: CARAS_CAJA.slice(0, 4) });
-  e.tronco('gris', [17, 28.9, -6.9, 6.9, 14.0], [17, 28.6, -6.8, 6.8, 14.8], T);
-  e.tronco('gris', [16.8, 29.62, -7.32, 7.32, 14.0], [16.8, 29.5, -7.24, 7.24, 14.17], C);   // visera
+  e.tronco('gris', TECHO_B, TECHO_T, { ...T, caras: CARAS_CAJA.slice(0, 5) });   // sin suelo: por dentro, el puente llega hasta arriba
+  cerco(e, 'gris', [16.8, 29.62, -7.32, 7.32, 14.0], [16.8, 29.5, -7.24, 7.24, 14.17], 0.95, C);   // visera
   e.tronco('gris', CASETA_B, CASETA_T, T);
   // Forro interior de los bloques, para que con el casco abierto se vean paredes y no el revés de lo que cuelga fuera
-  for (const [[a, b, c, d, y], [A, B, G, D, Y], n = 5] of [[[3, 33, -7.74, 7.74, 6], [3, 31, -7.3, 7.3, 11.8]], [CASETA_B, CASETA_T], [HANGAR_B, HANGAR_T], [PUENTE_B, PUENTE_T, 4]]) {
+  for (const [[a, b, c, d, y], [A, B, G, D, Y], n = 5] of [[[3, 33, -7.74, 7.74, 6], [3, 31, -7.3, 7.3, 11.8]], [CASETA_B, CASETA_T], [HANGAR_B, HANGAR_T], [PUENTE_B, PUENTE_T, 4], [TECHO_B, TECHO_T]]) {
     const q = 0.07, v = [[a + q, y, c + q], [b - q, y, c + q], [b - q, y, d - q], [a + q, y, d - q], [A + q, Y - q, G + q], [B - q, Y - q, G + q], [B - q, Y - q, D - q], [A + q, Y - q, D - q]];
     e.mas('interior', caras(v, CARAS_CAJA.slice(0, n).map(p => [...p].reverse())), { ...C, ...SIN, relieve: 0 });
   }
