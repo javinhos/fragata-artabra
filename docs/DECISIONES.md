@@ -54,7 +54,7 @@
 
 **Los cristales del puente son uno por ventana.** Cada uno tiene una inclinación algo distinta y refleja otro trozo de cielo. Detrás hay una lámina pintada con consolas y gente a contraluz; de noche, esa misma lámina se enciende.
 
-**De noche, los faroles alumbran.** Dieciséis luces cortas (puertas, focos del hangar, navegación y alcance) se calculan dentro de la pintura, sin sombras. Con luces de three.js, cada una habría encarecido todos los materiales. Solo en calidad alta.
+**De noche, los faroles alumbran.** Quince luces cortas (puertas, focos del hangar, navegación y alcance) se calculan dentro de la pintura, sin sombras. Con luces de three.js, cada una habría encarecido todos los materiales. Solo en calidad alta.
 
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 

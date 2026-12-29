@@ -54,7 +54,7 @@ function comoCasco(grupo, desarrollo) {
 const ruido = (x, y, z) => 0.5 + 0.25 * (sin(x * 2.1 + 1.7 * sin(y * 1.3 + z)) + sin(y * 2.9 + x * 0.8 + 1.9 * sin(z * 1.7 + x * 1.1)));
 function patina(grupo) {
   for (const { geometry: { attributes: { position: { array: p }, aColor: { array: c }, aSup: { array: u } } } } of grupo.children) for (let i = 0; i < p.length / 3; i++) {
-    const k = suave(ruido(p[i * 3] * 1.7, p[i * 3 + 1] * 1.5, p[i * 3 + 2] * 1.5)); [176, 108, 62].forEach((v, j) => { c[i * 4 + j] = mezcla(v, [132, 94, 70][j], k); }); u[i * 4] = mezcla(92, 128, k); u[i * 4 + 1] = 190;
+    const k = suave(ruido(p[i * 3] * 1.7, p[i * 3 + 1] * 1.5, p[i * 3 + 2] * 1.5)); [163, 124, 90].forEach((v, j) => { c[i * 4 + j] = mezcla(v, [116, 92, 72][j], k); }); u[i * 4] = mezcla(92, 128, k); u[i * 4 + 1] = 190;
   }
   return grupo;
 }
@@ -75,7 +75,7 @@ export function crearObraViva(P) {
     ti.cil('oscuro', 0.2, 0.2, [-65.8, Y1, Z], 'y', { ...SIN, seg: 12, abierto: true, ao: 0.4 }); ti.cil('acero', 0.2, 1.7, [-65.8, -0.45, Z], 'y', { seg: 12, bisel: 0 });
     for (const l of [1, -1]) {
       const cara = (x, y) => { const e = est(y); return [x, y, Z + l * grueso(lim(0.5 - (x - e.o[0]) / e.c)) * e.g / 2]; }, en = (x, y, d = 0) => marcoEn(cara, l, x, y, d);
-      for (const [x, y] of [[-65.35, -2.05], [-67.1, -2.05], [-65.4, -4.5], [-66.95, -4.5]]) ti.mas('cabo', ANODO, { ...LISO, ao: 0.5, marco: en(x, y) });
+      for (const [x, y] of [[-65.35, -2.05], [-67.1, -2.05], [-65.4, -4.5], [-66.95, -4.5]]) ti.mas('cinc', ANODO, { ...LISO, ao: 0.5, marco: en(x, y) });
       // Registro de la tuerca de la mecha y tapones de izado
       ti.caja('minio', [0.62, 0.8, 0.03], [0, 0, 0], { ...LISO, bisel: 0, marco: en(-65.95, -2.75) });
       for (const [a, b] of [[-0.25, -0.34], [0.25, -0.34], [-0.25, 0.34], [0.25, 0.34]]) ti.mas('oscuro', TAPON, { ...LISO, pos: [a, b, 0.017], marco: en(-65.95, -2.75) });
@@ -93,7 +93,7 @@ export function crearObraViva(P) {
     al.mas('minio', piel(faldon(ala([est(0.63, 0, 3.44, 0.7)], E, 10)[0], E.map(v => -v), 0.2).reverse()), LISO);
     const M = new THREE.Matrix4().makeRotationX(s * 0.72).setPosition(...O);
     al.cil('oscuro', 0.17, 0.12, [0.1, 0, s * 0.67], 'z', { ...SIN, seg: 10, abierto: true, ao: 0.5, marco: M });
-    for (const l of [1, -1]) for (const [x, z, gr] of [[0.6, 1.3, 0.21], [-0.75, 2.7, 0.09]]) al.mas('cabo', ANODO, { ...LISO, ao: 0.5, pos: [x, l * gr, s * z], rot: [-l * PI / 2, 0, 0], marco: M });
+    for (const l of [1, -1]) for (const [x, z, gr] of [[0.6, 1.3, 0.21], [-0.75, 2.7, 0.09]]) al.mas('cinc', ANODO, { ...LISO, ao: 0.5, pos: [x, l * gr, s * z], rot: [-l * PI / 2, 0, 0], marco: M });
     // Por dentro: la caja del mando y el cilindro que la gira
     al.caja('maquina', [1.3, 0.8, 0.8], [1, -3.4, s * 6.5], { bisel: 0 }); al.cil('maquina2', 0.24, 1.5, [1.05, -2.86, s * 6.4], 'x', { ...SIN, seg: 10, bisel: 0 });
   });
@@ -104,7 +104,7 @@ export function crearObraViva(P) {
   ej.dosBandas(s => {
     const A = V([-17, -2.05, s * 3.6]), B = V([-61.2, -4.1, s * 3.8]), X = A.clone().sub(B).normalize(), Zs = X.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), en = x => A.clone().lerp(B, (-17 - x) / 44.2).toArray();
     const M = x => new THREE.Matrix4().makeBasis(X, Zs.clone().cross(X), Zs).setPosition(...en(x)), giro = (mat, perfil, x, seg = 18, o = {}) => ej.torno(mat, perfil, [0, 0, 0], 'x', { ...SIN, seg, marco: M(x), ...o });
-    for (const [mat, a, b] of [['gris', -17, -51], ['oscuro', -51, -61.5]]) ej.cil(mat, 0.26, (a - b) / X.x, [0, 0, 0], 'x', { seg: 14, abierto: true, marco: M((a + b) / 2) });
+    for (const [mat, a, b] of [['gris', -17, -51], ['negro', -51, -61.5]]) ej.cil(mat, 0.26, (a - b) / X.x, [0, 0, 0], 'x', { seg: 14, abierto: true, marco: M((a + b) / 2) });
     for (const x of [-27, -37, -47]) { const [a, b, c] = en(x), pie = max(b - 0.7, hastaCasco([a - 0.5, quilla(a) - 1, c + s * 0.58], [0, 1, 0], 0.08)[1]); ej.caja('maquina', [1, b - 0.1 - pie, 1.15], [a, (b - 0.1 + pie) / 2, c], { bisel: 0 }); ej.cil('maquina', 0.5, 0.86, [0, 0, 0], 'x', { seg: 10, bisel: 0, marco: M(x) }); ej.cil('gris', 0.38, 0.2, [0, 0, 0], 'x', { ...SIN, seg: 9, abierto: true, marco: M(x + 1.3) }); }
     // Bocina: el casco se estira hacia atrás alrededor del eje y acaba en un canto fino
     const sec = []; for (const k of [0, 0.12, 0.24, 0.38, 0.54, 0.72, 0.9, 1]) {
@@ -123,7 +123,7 @@ export function crearObraViva(P) {
       const h = t => { const a = exp(-max(0, t - 0.44) / 0.09), b = exp(-max(0, fin - 0.12 - t) / 0.08), k = 0.4 * a + 0.35 * b; return { o: p(t), c: 0.86 * (1 + 0.32 * k), g: 0.19 * (1 + 1.5 * k) }; };
       ej.mas('minio', piel(ala([0.38, 0.54, 0.75, fin * 0.55, fin - 0.3, fin - 0.14, fin].map(h), d.toArray(), 6), { tapas: false }), { relieve: 0 });
     }
-    ej.dosBandas(l => { const [a, b, c] = en(-53.4); ej.mas('cabo', ANODO, { ...LISO, ao: 0.5, marco: new THREE.Matrix4().makeRotationY(l > 0 ? 0 : PI).setPosition(a, b, c + l * 0.44) }); });
+    ej.dosBandas(l => { const [a, b, c] = en(-53.4); ej.mas('cinc', ANODO, { ...LISO, ao: 0.5, marco: new THREE.Matrix4().makeRotationY(l > 0 ? 0 : PI).setPosition(a, b, c + l * 0.44) }); });
   });
   g.ejes = comoCasco(ej.fin(), (y, z) => y + z * 0.6);
 

@@ -181,7 +181,8 @@ function rotulos(numeral, nombre) {
   for (const lado of [1, -1]) {
     const costado = (x, y) => [x, y, lado * mediaManga(x, y)];
     c.pegar('numeral', costado, 46, 4.5, 8.6, 2.75, { lado });
-    for (const x of [57.6, -64]) c.pegar('calados', costado, x, -0.95, 0.5, 4.3, { lado });
+    // A popa el fondo se tumba, y las cifras de abajo saldrían estiradas: ahí solo se pintan las de arriba
+    c.pegar('calados', costado, 57.6, -0.95, 0.5, 4.3, { lado }); c.pegar('calados', costado, -58.5, -0.95, 0.5, 4.3, { lado, sin: 0.42 });
     c.pegar('nombre', costado, -61.5, 4.75, 6.4, 0.95, { lado });
     // El óxido solo baja de donde sale agua: imbornales de cubierta y descargas del costado.
     IMBORNALES.forEach((x, i) => { const y = cubiertaAlta(x) - 0.28, alto = 1.7 + azar(i + 3) * 1.6; c.pegar('chorro' + (i * 3 + (lado > 0 ? 0 : 2)) % 5, costado, x, y - alto / 2, 0.32 + azar(i + 7) * 0.3, alto, { lado }); });

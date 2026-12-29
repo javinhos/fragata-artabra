@@ -13,8 +13,9 @@ export class Calcos {
   constructor(numeral = '', nombre = '') { this.geos = []; this.lamina = lamina(numeral, nombre); }
 
   // Pega un dibujo centrado en (a, b). «superficie» da el punto 3D de cada (a, b); se separa 1,2 cm para que no parpadee.
-  pegar(que, superficie, a, b, ancho, alto, { lado = 1, separa = 0.012 } = {}) {
-    const [px, py, pw, ph] = SITIO[que], na = Math.max(1, Math.ceil(ancho / 1.2)), nb = Math.max(1, Math.ceil(alto / 0.5)), pos = [], uv = [], idx = [], e = 0.05;
+  // «sin»: qué parte del dibujo se deja fuera por abajo, de 0 a 1.
+  pegar(que, superficie, a, b, ancho, alto, { lado = 1, separa = 0.012, sin = 0 } = {}) {
+    b += alto * sin / 2; alto *= 1 - sin; let [px, py, pw, ph] = SITIO[que]; ph *= 1 - sin; const na = Math.max(1, Math.ceil(ancho / 1.2)), nb = Math.max(1, Math.ceil(alto / 0.5)), pos = [], uv = [], idx = [], e = 0.05;
     for (let i = 0; i <= na; i++) for (let j = 0; j <= nb; j++) {
       const A = a + (i / na - 0.5) * ancho, B = b + (j / nb - 0.5) * alto, p = new THREE.Vector3(...superficie(A, B));
       const ta = new THREE.Vector3(...superficie(A + e, B)).sub(new THREE.Vector3(...superficie(A - e, B))), tb = new THREE.Vector3(...superficie(A, B + e)).sub(new THREE.Vector3(...superficie(A, B - e)));

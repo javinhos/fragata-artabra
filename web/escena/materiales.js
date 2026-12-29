@@ -23,7 +23,8 @@ const def = {
   maquina:    { color: '#5f8a80', roughness: 0.42, metalness: 0, tipo: 0 },
   maquina2:   { color: '#93aba2', roughness: 0.42, metalness: 0, tipo: 0 },
   acero:      { color: '#a9b0b2', roughness: 0.36, metalness: 0.85, tipo: 4 },
-  bronce:     { color: '#b27c3c', roughness: 0.33, metalness: 0.95, tipo: 4 },
+  bronce:     { color: '#a5814f', roughness: 0.36, metalness: 0.95, tipo: 4 },
+  cinc:       { color: '#75726a', roughness: 0.7, metalness: 0, tipo: 4 },   // ánodos: se gastan ellos para que no se oxide el casco
   cobre:      { color: '#bf6f45', roughness: 0.35, metalness: 0.9, tipo: 4 },
   blanco:     { color: '#e6e8e4', roughness: 0.5,  metalness: 0, tipo: 0 },
   rojo:       { color: '#b92e26', roughness: 0.45, metalness: 0, tipo: 0 },
@@ -74,7 +75,9 @@ const FRAGMENTO = () => /* glsl */`
     vec4 m4 = texture2D(uMancha, uv*vec2(.035,.42)+.6); faja = mix(faja, vec3(.06,.066,.05), smoothstep(.35,.85,m4.r)*.7*smoothstep(-.3,.4,p.y)); c = mix(c, faja, f1);
     c = mix(c, vec3(.36,.38,.37), smoothstep(.75,.55,p.y)*smoothstep(.4,.55,p.y)*smoothstep(.3,.8,m4.b)*.5); rug = mix(rug, .42, f1);
     float f2 = smoothstep(.012,-.012, p.y+.35-borde*.3);
-    vec3 viva = vec3(.235,.036,.024)*(.62+.75*m1.r)*(.8+.4*m3.b); viva = mix(viva, vec3(.12,.075,.05), smoothstep(.5,.95,m3.r)*.45);
+    // La suciedad de la obra viva se peina hacia popa y crece más cerca de la luz
+    vec4 m5 = texture2D(uMancha, uv*vec2(.045,.55)+.13), m6 = texture2D(uMancha, uv*vec2(.19,2.3)+.7);
+    vec3 viva = vec3(.215,.043,.031)*(.84+.3*m1.r)*(.86+.28*m5.b); viva = mix(viva, vec3(.115,.088,.058), smoothstep(.42,.95,m5.g*.62+m6.r*.38)*(.18+.4*smoothstep(-3.6,-.4,p.y)));
     c = mix(c, viva, f2); rug = mix(rug, .8, f2);
     float humedo = smoothstep(.5,-.05,p.y)*(1.-f2); rug = mix(rug, .16, humedo*.75);
     return c; }

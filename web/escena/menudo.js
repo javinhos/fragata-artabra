@@ -72,17 +72,28 @@ function farol(p) { p.caja('gris', [0.12, 0.16, 0.05], [0, 0, 0.025], S); p.cil(
 function limpia(p) { p.caja('oscuro', [0.12, 0.1, 0.1], [0, 0, 0.05], S); p.caja('negro', [0.022, 0.78, 0.022], [0, -0.38, 0.09], S); p.caja('negro', [0.025, 0.62, 0.05], [0.035, -0.62, 0.06], S); }
 function trinca(p) { p.torno('grisClaro', [[0.14, 0], [0.13, 0.012], [0.1, 0.012], [0.095, 0.002]], [0, 0, 0], 'y', { seg: 12, ...S }); p.cil('negro', 0.1, 0.004, [0, 0.002, 0], 'y', { seg: 10, ...S }); p.caja('acero', [0.19, 0.014, 0.024], [0, 0.008, 0], S); p.caja('acero', [0.024, 0.014, 0.19], [0, 0.008, 0], S); }
 
-// Un marinero de pie. Mide 1,76 m y mira hacia +Z. brazos: a dónde llegan los codos y las manos.
-function marinero(p, marco, { ropa = 'uniforme', chaleco = null, gorra = 'uniforme', codos = [[0.29, 1.14, -0.02], [-0.29, 1.14, -0.02]], manos = [[0.27, 0.87, 0.1], [-0.27, 0.87, 0.1]], paso = 0, gafas = false, extra = null, o = {} }) {
-  const O = { marco, ...S, ...o }, T = (mat, a, b, r, r2) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r2, r, d.length(), 7); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); p.mas(mat, g, { ...O, pos: A.add(B).multiplyScalar(0.5).toArray() }); };
-  const aro = (y, a, b, z = 0) => Array.from({ length: 10 }, (_, i) => { const t = i / 10 * Math.PI * 2; return [Math.cos(t) * a, y, z + Math.sin(t) * b]; });
-  for (const s of [1, -1]) { const z = s * paso; T(ropa, [s * 0.09, 0.92, 0], [s * 0.1, 0.5, z * 0.7 + 0.02], 0.095, 0.075); T(ropa, [s * 0.1, 0.52, z * 0.7 + 0.02], [s * 0.1, 0.1, z], 0.075, 0.068); p.caja('negro', [0.1, 0.11, 0.27], [s * 0.1, 0.055, z + 0.05], { ...O, bisel: 0.03 }); }
-  p.mas(ropa, piel([aro(0.84, 0.15, 0.1), aro(0.95, 0.175, 0.115), aro(1.08, 0.155, 0.105), aro(1.28, 0.19, 0.12), aro(1.42, 0.195, 0.1), aro(1.49, 0.09, 0.06)]), O); if (chaleco) p.mas(chaleco, piel([aro(1.04, 0.18, 0.13), aro(1.1, 0.195, 0.15), aro(1.36, 0.2, 0.15), aro(1.44, 0.165, 0.125), aro(1.475, 0.1, 0.08)]), O);
-  p.mas('negro', piel([aro(0.955, 0.183, 0.123), aro(1.0, 0.178, 0.12)]), O);
-  T('piel', [0, 1.46, 0], [0, 1.58, 0.01], 0.052, 0.05); p.mas('piel', new THREE.SphereGeometry(0.1, 10, 8), { ...O, pos: [0, 1.655, 0.015], esc: [0.82, 1.15, 0.98] });
-  if (gorra) { p.torno(gorra, [[0.099, 0], [0.104, 0.05], [0.085, 0.1], [0, 0.115]], [0, 1.675, 0.005], 'y', { ...O, seg: 10 }); p.caja(gorra, [0.13, 0.014, 0.1], [0, 1.69, 0.125], { ...O, rot: [0.15, 0, 0] }); }
-  if (gafas) { p.caja('negro', [0.15, 0.05, 0.05], [0, 1.675, 0.085], { ...O, bisel: 0.02 }); for (const s of [1, -1]) p.cil('oscuro', 0.042, 0.04, [s * 0.088, 1.64, 0.01], 'x', { ...O, seg: 10 }); } else p.caja('piel', [0.024, 0.045, 0.03], [0, 1.645, 0.115], { ...O, bisel: 0 });
-  for (const i of [0, 1]) { const s = i ? -1 : 1; p.mas(ropa, new THREE.SphereGeometry(0.058, 7, 5), { ...O, pos: [s * 0.195, 1.39, 0] }); T(ropa, [s * 0.2, 1.39, 0], codos[i], 0.054, 0.045); T(ropa, codos[i], manos[i], 0.045, 0.036); p.mas('piel', new THREE.SphereGeometry(0.045, 7, 5), { ...O, pos: manos[i] }); }
+// Un marinero de pie. Mide 1,76 m y mira hacia +Z. codos y manos: a dónde llegan. cabeza: cuánto la gira.
+function marinero(p, marco, { ropa = 'uniforme', chaleco = null, gorra = 'uniforme', codos = [[0.29, 1.14, -0.02], [-0.29, 1.14, -0.02]], manos = [[0.27, 0.87, 0.1], [-0.27, 0.87, 0.1]], paso = 0, cabeza = 0.2, gafas = false, extra = null, o = {} }) {
+  const O = { marco, ...S, ...o }, T = (mat, a, b, r, r2, q = O) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), g = new THREE.CylinderGeometry(r2, r, d.length(), 9); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize())); p.mas(mat, g, { ...q, pos: A.add(B).multiplyScalar(0.5).toArray() }); };
+  const bola = (mat, r, pos, esc = [1, 1, 1], q = O) => p.mas(mat, new THREE.SphereGeometry(r, 12, 9), { ...q, pos, esc });
+  // Sección del cuerpo: un óvalo algo cuadrado, más ancho que hondo
+  const aro = (y, a, b, z = 0) => Array.from({ length: 14 }, (_, i) => { const t = i / 14 * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), e = v => Math.sign(v) * Math.abs(v) ** 0.82; return [e(c) * a, y, z + e(s) * b]; });
+  for (const s of [1, -1]) {
+    const z = s * paso, dobla = 0.02 + Math.abs(paso) * 0.25; T(ropa, [s * 0.088, 0.9, 0], [s * 0.1, 0.5, z * 0.6 + dobla], 0.094, 0.07); bola(ropa, 0.071, [s * 0.1, 0.5, z * 0.6 + dobla]); T(ropa, [s * 0.1, 0.5, z * 0.6 + dobla], [s * 0.102, 0.13, z], 0.07, 0.066);
+    p.cil('negro', 0.056, 0.12, [s * 0.102, 0.11, z], 'y', { ...O, seg: 9 }); p.caja('negro', [0.096, 0.085, 0.26], [s * 0.104, 0.043, z + 0.052], { ...O, bisel: 0.03 });
+  }
+  p.mas(ropa, piel([aro(0.83, 0.15, 0.1), aro(0.93, 0.17, 0.118), aro(1.04, 0.156, 0.108), aro(1.2, 0.174, 0.12, 0.005), aro(1.34, 0.186, 0.118), aro(1.43, 0.158, 0.096), aro(1.495, 0.074, 0.064)]), O); p.mas('negro', piel([aro(0.965, 0.176, 0.123), aro(1.005, 0.171, 0.12)]), O);
+  if (chaleco) { // el chaleco es un cuerpo aparte, abierto por el cuello y con dos cintas reflectantes
+    p.mas(chaleco, piel([aro(1.02, 0.172, 0.13), aro(1.05, 0.186, 0.148, 0.004), aro(1.2, 0.194, 0.16, 0.008), aro(1.34, 0.19, 0.152, 0.008), aro(1.42, 0.15, 0.124, 0.004), aro(1.465, 0.105, 0.09)]), O);
+    for (const [y, a, b] of [[1.115, 0.193, 0.156], [1.275, 0.196, 0.16]]) p.mas('blanco', piel([aro(y - 0.02, a, b, 0.007), aro(y + 0.02, a, b, 0.007)], { tapas: false }), { ...O, ao: 0.9 });
+    p.caja('negro', [0.012, 0.36, 0.01], [0, 1.22, 0.168], { ...O, bisel: 0 });
+  }
+  for (const i of [0, 1]) { const s = i ? -1 : 1; bola(ropa, 0.066, [s * 0.19, 1.375, 0], [1, 1, 0.95]); T(ropa, [s * 0.2, 1.375, 0], codos[i], 0.06, 0.047); bola(ropa, 0.047, codos[i]); T(ropa, codos[i], manos[i], 0.047, 0.034); const m = new THREE.Vector3(...manos[i]), d = m.clone().sub(new THREE.Vector3(...codos[i])).normalize(); bola('piel', 0.042, m.addScaledVector(d, 0.045).toArray(), [0.85, 1.05, 0.85]); }
+  // La cabeza gira sola: una fila de gente mirando de frente parece un juego de bolos
+  const Q = { ...O, marco: marco.clone().multiply(new THREE.Matrix4().makeRotationY(cabeza)) };
+  T('piel', [0, 1.45, -0.005], [0, 1.58, 0.012], 0.054, 0.05); bola('piel', 0.1, [0, 1.668, 0.01], [0.79, 1.02, 0.96], Q); bola('piel', 0.066, [0, 1.6, 0.035], [0.86, 0.85, 0.9], Q); p.caja('piel', [0.022, 0.042, 0.03], [0, 1.642, 0.108], { ...Q, bisel: 0 }); for (const s of [1, -1]) bola('piel', 0.022, [s * 0.08, 1.645, 0.005], [0.5, 1, 0.8], Q);
+  if (gorra) { p.torno(gorra, [[0.1, 0], [0.105, 0.05], [0.087, 0.1], [0, 0.118]], [0, 1.68, 0.004], 'y', { ...Q, seg: 14 }); p.caja(gorra, [0.13, 0.014, 0.1], [0, 1.695, 0.125], { ...Q, rot: [0.15, 0, 0] }); } else p.torno('negro', [[0.092, 0], [0.098, 0.04], [0.08, 0.085], [0, 0.102]], [0, 1.675, -0.008], 'y', { ...Q, seg: 12 });
+  if (gafas) { p.caja('negro', [0.15, 0.05, 0.05], [0, 1.675, 0.085], { ...Q, bisel: 0.02 }); for (const s of [1, -1]) p.cil('oscuro', 0.045, 0.042, [s * 0.088, 1.642, 0.005], 'x', { ...Q, seg: 12 }); } else p.caja('oscuro', [0.1, 0.012, 0.02], [0, 1.678, 0.094], { ...Q, bisel: 0 });
   extra?.(T, O);
 }
 
@@ -136,7 +147,8 @@ export function crearMenudo(P) {
   // ── Escalas de gato ──
   const recta = (b, l, a) => y => pared(b, l)(a, y), O = { o: C };
   casco.sembrar(molde(estribo), BANDAS.flatMap(([l]) => [['bloque', 16.9, 11.5], ['hangar', -20.4, 12.3]].flatMap(([b, x, hasta]) => { const s = []; for (let y = 6.35; y < hasta; y += 0.32) s.push(pared(b, l)(x, y)); return s; })), C);
-  casco.sembrar(molde(imbornal), [1, -1].flatMap(s => IMBORNALES.map(x => marcoEn(enCostado(s), s, x, cubiertaAlta(x) - 0.26, 0.002))), C);
+  // En la cubierta de vuelo no se ponen: quedarían justo debajo de las redes
+  casco.sembrar(molde(imbornal), [1, -1].flatMap(s => IMBORNALES.filter(x => x > -42.8).map(x => marcoEn(enCostado(s), s, x, cubiertaAlta(x) - 0.26, 0.002))), C);
   escala(casco, recta('bloque', 'popa', 5.2), 9.45, 11.8, O); escala(hangar, recta('hangar', 'proa', -4.25), 9.45, 12.7, O); escala(hangar, recta('hangar', 'popa', -7.02), 6.1, 12.7, O);
   escala(puente, recta('puente', 'popa', 6.2), 11.85, 14.8, { ...O, aros: false }); escala(mastil, recta('pie', 'popa', 2.9), 11.9, 14.8, { aros: false }); escala(mastil, y => pared('torre', 'popa')(2.75 - (y - 15) * 0.075, y), 14.8, 24.3); escala(chimenea, y => pared('chimenea', 'popa')(2.75 - (y - 9.5) * 0.09, y), 9.5, 16.6);
 
