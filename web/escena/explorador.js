@@ -19,6 +19,12 @@ const DIRECCION = { niebla: [0.12, 0.0, 1], helices: [-0.75, 0.12, 1], timones: 
 
 const est2 = (estados, id) => { const s = estados?.[id]; return s && s !== 'bien'; };
 
+// Las aristas se sacan de la forma sin biseles ni detalle menudo; con ellos saldría un enredo de rayas.
+function silueta(o) {
+  const s = o.userData.aristas; if (!s) return o.geometry; const n = s.reduce((a, p) => a + p.length, 0), pos = new Float32Array(n); let i = 0; for (const p of s) { pos.set(p, i); i += p.length; }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pos, 3));
+}
+
 export class Explorador {
   constructor(mundo, { alPasar, alElegir }) {
     Object.assign(this, { mundo, alPasar, alElegir, encima: null, elegida: null, filtro: null, estados: null, activo: true });
@@ -82,7 +88,7 @@ export class Explorador {
   // Recuadro de lo que ocupa una pieza, en metros y en ejes del buque.
   caja(id) {
     const b = new THREE.Box3(), inv = this.raiz.matrixWorld.clone().invert(), t = new THREE.Box3();
-    for (const g of this.piezas.get(id) ?? []) g.traverse(o => { if (o.isMesh) { o.updateWorldMatrix(true, false); o.geometry.boundingBox ?? o.geometry.computeBoundingBox(); b.union(t.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
+    for (const g of this.piezas.get(id) ?? []) g.traverse(o => { if (o.isMesh) { if (o.userData.calco) return; o.updateWorldMatrix(true, false); const g3 = o.isInstancedMesh ? o : o.geometry; g3.boundingBox ?? g3.computeBoundingBox(); b.union(t.copy(g3.boundingBox).applyMatrix4(o.matrixWorld).applyMatrix4(inv)); } });
     return b;
   }
   centro(id) { return this.caja(id).getCenter(new THREE.Vector3()); }
@@ -112,23 +118,26 @@ export class Explorador {
     for (const o of this.mallas) {
       const id = o.userData.id, m = o.material, b = o.userData.base, sis = this.color[id];
       if (o.userData.sinTocar) continue;
-      col.copy(b.color);
+      // Todas las mezclas se reducen a «lo que queda del color propio» (k) más «lo que se añade» (suma):
+      // así valen igual para un color único que para una pieza con muchos colores en sus vértices.
+      let k = 1; const suma = col.setRGB(0, 0, 0), mezcla = (c, f) => { k *= 1 - f; suma.lerp(c, f); };
       let emi = b.emi ? b.emi.clone() : null, emiI = b.emiI;
       if (this.filtro) {
-        if (sis?.sistema === this.filtro) col.lerp(new THREE.Color(sis.color), o.userData.mat === 'casco' ? 0.35 : 0.72);
-        else { col.lerp(neutro, o.userData.mat === 'casco' ? 0.25 : 0.86); emiI *= 0.1; }
+        if (sis?.sistema === this.filtro) mezcla(new THREE.Color(sis.color), o.userData.mat === 'casco' ? 0.35 : 0.72);
+        else { mezcla(neutro, o.userData.mat === 'casco' ? 0.25 : 0.86); emiI *= 0.1; }
       }
       const est = this.estados?.[id];
-      if (est === 'caido' && id !== 'casco') { col.lerp(ROJO, 0.72); emi?.copy(ROJO); emiI = 0.34; }
-      else if (est === 'tocado' && id !== 'mamparos') { col.lerp(AMBAR, 0.55); emi?.copy(AMBAR); emiI = 0.16; }
+      if (est === 'caido' && id !== 'casco') { mezcla(ROJO, 0.72); emi?.copy(ROJO); emiI = 0.34; }
+      else if (est === 'tocado' && id !== 'mamparos') { mezcla(AMBAR, 0.55); emi?.copy(AMBAR); emiI = 0.16; }
       const oculta = TAPAN[this.elegida]?.includes(id);
-      if (m.transparent !== !!oculta && m.name !== 'gasoil') { m.transparent = !!oculta; m.depthWrite = !oculta; m.needsUpdate = true; }
+      if (!o.userData.calco && m.transparent !== !!oculta && m.name !== 'gasoil') { m.transparent = !!oculta; m.depthWrite = !oculta; m.needsUpdate = true; }
       if (m.name !== 'gasoil') m.opacity = oculta ? 0.1 : 1; o.userData.oculta = oculta;
       // Con algo elegido, lo demás pierde color para que se vea dónde está.
-      if (this.elegida && id !== this.elegida && !est2(this.estados, id)) { col.lerp(neutro, o.userData.mat === 'casco' ? 0.12 : 0.5); emiI *= 0.5; }
+      if (this.elegida && id !== this.elegida && !est2(this.estados, id)) { mezcla(neutro, o.userData.mat === 'casco' ? 0.12 : 0.5); emiI *= 0.5; }
       const fuerte = id === this.elegida ? 0.42 : id === this.encima ? 0.26 : 0;
-      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : id === 'anillo' ? 2.2 : 1; const luz = id === 'anillo' ? MAGENTA : AMARILLO; emi.lerp(luz, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(luz, Math.min(0.8, 0.3 * suave)); }
-      m.color.copy(col); if (emi) { m.emissive.copy(emi); m.emissiveIntensity = emiI; }
+      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : id === 'anillo' ? 2.2 : 1; const luz = id === 'anillo' ? MAGENTA : AMARILLO; emi.lerp(luz, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); mezcla(luz, Math.min(0.8, 0.3 * suave)); }
+      if (m.suma) { m.color.copy(b.color).multiplyScalar(k); m.suma.value.copy(suma); } else m.color.copy(b.color).multiplyScalar(k).add(suma);
+      if (emi) { m.emissive.copy(emi); m.emissiveIntensity = emiI; }
     }
     for (const [id, l] of this.bordes) l.visible = id === this.elegida || id === this.encima;
     for (const id of [this.elegida, this.encima]) if (id && !this.bordes.has(id)) this.crearBordes(id);
@@ -139,8 +148,8 @@ export class Explorador {
     const lineas = [];
     // En tubos finos vistos de lejos, las aristas oscuras taparían el color.
     if (id !== 'anillo') for (const gr of this.piezas.get(id) ?? []) gr.traverse(o => {
-      if (!o.isMesh || o.geometry.attributes.position.count > 60000 || o.userData.sinTocar) return;
-      const l = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 32), new THREE.LineBasicMaterial({ color: this.mundo.oscuro ? '#ffd75e' : '#3a2a00', transparent: true, opacity: 0.55, clippingPlanes: o.userData.corta ? [this.mundo.plano] : null }));
+      if (!o.isMesh || o.userData.sinTocar || o.userData.sinBordes) return;
+      const l = new THREE.LineSegments(new THREE.EdgesGeometry(silueta(o), 32), new THREE.LineBasicMaterial({ color: this.mundo.oscuro ? '#ffd75e' : '#3a2a00', transparent: true, opacity: 0.55, clippingPlanes: o.userData.corta ? [this.mundo.plano] : null }));
       l.raycast = () => {}; o.add(l); lineas.push(l);
     });
     this.bordes.set(id, { get visible() { return lineas[0]?.visible; }, set visible(v) { for (const l of lineas) l.visible = v; }, soltar() { for (const l of lineas) { l.removeFromParent(); l.geometry.dispose(); l.material.dispose(); } } });

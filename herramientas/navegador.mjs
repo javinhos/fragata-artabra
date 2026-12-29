@@ -11,7 +11,8 @@ export async function abrirNavegador() {
   if (!pw) { console.error('Falta Playwright. Ejecuta: npm install --no-save playwright'); process.exit(1); }
   // En Windows y Mac se usa la tarjeta gráfica. En un servidor Linux sin ella, se dibuja con el procesador.
   const args = ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', ...(process.platform === 'linux' ? ['--use-angle=swiftshader'] : [])];
-  for (const channel of ['chrome', 'msedge', undefined]) { try { return await pw.chromium.launch({ channel, args }); } catch { /* siguiente */ } }
+  // «chromium» es el Chromium completo de Playwright, que sí usa la gráfica; sin canal abre la versión reducida, que dibuja con el procesador.
+  for (const channel of ['chrome', 'msedge', 'chromium', undefined]) { try { return await pw.chromium.launch({ channel, args }); } catch { /* siguiente */ } }
   console.error('No encuentro Chrome ni Edge. Ejecuta: npx playwright install chromium'); process.exit(1);
 }
 

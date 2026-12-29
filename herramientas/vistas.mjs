@@ -30,12 +30,14 @@ const solo = process.argv.find(a => a.startsWith('--solo='))?.slice(7).split(','
 const raiz = fileURLToPath(new URL('../capturas', import.meta.url)), carpeta = join(raiz, nombre);
 mkdirSync(carpeta, { recursive: true });
 
-const servidor = await abrirServidor(), nav = await abrirNavegador();
+const servidor = await abrirServidor(5200 + process.pid % 700), nav = await abrirNavegador();
 try {
   const p = await nav.newPage({ viewport: { width: 1400, height: 900 }, colorScheme: 'light', reducedMotion: 'reduce' });
   const errores = [];
   p.on('pageerror', e => errores.push(e.message));
-  p.on('console', m => { if (m.type() === 'error' || /THREE|WebGL.*(error|invalid)/i.test(m.text()) && !/GPU stall/i.test(m.text())) errores.push(m.text().slice(0, 400)); });
+  // Direct3D avisa de redondeos sin importancia (X4122) al traducir los sombreadores de three.js: no son errores.
+  const redondeo = t => /Program Info Log/.test(t) && !/error/i.test(t) && t.split('\n').every(l => !l.trim() || /warning X4122|Program Info Log/.test(l) || /^\s*\x00?\s*$/.test(l));
+  p.on('console', m => { if (redondeo(m.text())) return; if (m.type() === 'error' || /THREE|WebGL.*(error|invalid)/i.test(m.text()) && !/GPU stall/i.test(m.text())) errores.push(m.text().slice(0, 400)); });
   await p.goto(servidor.url); await p.waitForFunction(() => window.lista, null, { timeout: 60000 });
   await p.evaluate(() => {
     const m = app.mundo; m.parar(); m.calma = true;
@@ -57,19 +59,21 @@ try {
     }, [pos, mira, abierto, noche]);
     writeFileSync(join(carpeta, `${v}.png`), Buffer.from(r.png.split(',')[1], 'base64')); delete r.png; datos.vistas[v] = r;
   }
+  // Con --solo se conservan las medidas de las vistas que no se repiten.
+  if (solo && existsSync(join(carpeta, 'datos.json'))) datos.vistas = { ...JSON.parse(readFileSync(join(carpeta, 'datos.json'), 'utf8')).vistas, ...datos.vistas };
   datos.grafica = await p.evaluate(() => { const gl = app.mundo.render.getContext(), e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : '?'; });
   datos.descargaKB = await p.evaluate(async () => { await document.fonts.ready; return Math.round(['navigation', 'resource'].flatMap(t => performance.getEntriesByType(t)).reduce((a, e) => a + e.decodedBodySize, 0) / 1024); }); datos.errores = errores;
   writeFileSync(join(carpeta, 'datos.json'), JSON.stringify(datos, null, 1));
 
   const antes = contra && existsSync(join(raiz, contra, 'datos.json')) ? JSON.parse(readFileSync(join(raiz, contra, 'datos.json'), 'utf8')) : null;
   if (contra && !antes) console.log(`No hay capturas en capturas/${contra}: guardo estas sin comparar.`);
-  if (antes) for (const v of nombres) {
-    const ruta = c => join(raiz, c, `${v}.png`); if (!existsSync(ruta(contra))) continue;
+  if (antes) await Promise.all(nombres.map(async v => { // las mediciones ya están hechas: las comparadas se pueden montar todas a la vez
+    const ruta = c => join(raiz, c, `${v}.png`); if (!existsSync(ruta(contra))) return;
     const img = c => `data:image/png;base64,${readFileSync(ruta(c)).toString('base64')}`, q = await nav.newPage({ viewport: { width: 1800, height: 620 } });
     await q.setContent(`<body style="margin:0;display:flex;font:600 20px system-ui;background:#fff">${[contra, nombre].map(c => `<div style="width:900px"><div style="height:41px;padding:0 12px;line-height:41px"></div><img src="${img(c)}" style="width:900px;display:block"></div>`).join('')}`);
     await q.evaluate(t => document.querySelectorAll('div > div').forEach((d, i) => { d.textContent = t[i]; }), [`${contra}: ${v}`, `${nombre}: ${v}`]);
     await q.waitForFunction(() => [...document.images].every(i => i.complete)); await q.screenshot({ path: join(carpeta, `${v}-comparada.png`) }); await q.close();
-  }
+  }));
   console.table(Object.fromEntries(nombres.map(v => { const d = datos.vistas[v], a = antes?.vistas[v]; return [v, a ? { llamadas: `${a.llamadas} → ${d.llamadas}`, triangulos: `${a.triangulos} → ${d.triangulos}`, ms: `${a.ms} → ${d.ms}` } : d]; })));
   console.log(`Descarga: ${antes ? antes.descargaKB + ' → ' : ''}${datos.descargaKB} KB. Gráfica: ${datos.grafica}`);
   console.log(errores.length ? `ERRORES:\n${errores.join('\n')}` : 'Sin errores en la consola.'); console.log(`Capturas en capturas/${nombre}/`);
