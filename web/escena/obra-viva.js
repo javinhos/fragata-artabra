@@ -95,7 +95,7 @@ export function crearObraViva(P) {
     al.cil('oscuro', 0.17, 0.12, [0.1, 0, s * 0.67], 'z', { ...SIN, seg: 10, abierto: true, ao: 0.5, marco: M });
     for (const l of [1, -1]) for (const [x, z, gr] of [[0.6, 1.3, 0.21], [-0.75, 2.7, 0.09]]) al.mas('cinc', ANODO, { ...LISO, ao: 0.5, pos: [x, l * gr, s * z], rot: [-l * PI / 2, 0, 0], marco: M });
     // Por dentro: la caja del mando y el cilindro que la gira
-    al.caja('maquina', [1.3, 0.8, 0.8], [1, -3.4, s * 6.5], { bisel: 0 }); al.cil('maquina2', 0.24, 1.5, [1.05, -2.86, s * 6.4], 'x', { ...SIN, seg: 10, bisel: 0 });
+    al.caja('maquina', [1.3, 0.8, 0.8], [1, -3.4, s * 6.5], { bisel: 0, corta: true }); al.cil('maquina2', 0.24, 1.5, [1.05, -2.86, s * 6.4], 'x', { ...SIN, seg: 10, bisel: 0, corta: true });
   });
   g.aletas = comoCasco(al.fin(), (y, z) => (y - z) * 0.72);
 
@@ -105,7 +105,7 @@ export function crearObraViva(P) {
     const A = V([-17, -2.05, s * 3.6]), B = V([-61.2, -4.1, s * 3.8]), X = A.clone().sub(B).normalize(), Zs = X.clone().cross(new THREE.Vector3(0, 1, 0)).normalize(), en = x => A.clone().lerp(B, (-17 - x) / 44.2).toArray();
     const M = x => new THREE.Matrix4().makeBasis(X, Zs.clone().cross(X), Zs).setPosition(...en(x)), giro = (mat, perfil, x, seg = 18, o = {}) => ej.torno(mat, perfil, [0, 0, 0], 'x', { ...SIN, seg, marco: M(x), ...o });
     for (const [mat, a, b] of [['gris', -17, -51], ['negro', -51, -61.5]]) ej.cil(mat, 0.26, (a - b) / X.x, [0, 0, 0], 'x', { seg: 14, abierto: true, marco: M((a + b) / 2) });
-    for (const x of [-27, -37, -47]) { const [a, b, c] = en(x), pie = max(b - 0.7, hastaCasco([a - 0.5, quilla(a) - 1, c + s * 0.58], [0, 1, 0], 0.08)[1]); ej.caja('maquina', [1, b - 0.1 - pie, 1.15], [a, (b - 0.1 + pie) / 2, c], { bisel: 0 }); ej.cil('maquina', 0.5, 0.86, [0, 0, 0], 'x', { seg: 10, bisel: 0, marco: M(x) }); ej.cil('gris', 0.38, 0.2, [0, 0, 0], 'x', { ...SIN, seg: 9, abierto: true, marco: M(x + 1.3) }); }
+    for (const x of [-27, -37, -47]) { const [a, b, c] = en(x), pie = max(b - 0.7, hastaCasco([a - 0.5, quilla(a) - 1, c + s * 0.58], [0, 1, 0], 0.08)[1]); ej.caja('maquina', [1, b - 0.1 - pie, 1.15], [a, (b - 0.1 + pie) / 2, c], { bisel: 0, corta: true }); ej.cil('maquina', 0.5, 0.86, [0, 0, 0], 'x', { seg: 10, bisel: 0, marco: M(x) }); ej.cil('gris', 0.38, 0.2, [0, 0, 0], 'x', { ...SIN, seg: 9, abierto: true, marco: M(x + 1.3) }); }
     // Bocina: el casco se estira hacia atrás alrededor del eje y acaba en un canto fino
     const sec = []; for (const k of [0, 0.12, 0.24, 0.38, 0.54, 0.72, 0.9, 1]) {
       const x = mezcla(-48.7, -54.9, k), [, y, z] = en(x), r = mezcla(0.27, 0.56, suave(k / 0.36)) - 0.16 * suave((k - 0.3) / 0.7), w = r * mezcla(0.96, 0.05, max(0, k - 0.1) ** 1.1), b = Math.acos(w / r), f = 1 - k ** 6, sube = d => hastaCasco([x, min(y, quilla(x)) - 1, z + d], [0, 1, 0], 0)[1];

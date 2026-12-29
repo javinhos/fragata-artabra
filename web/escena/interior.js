@@ -3,10 +3,11 @@
 import * as THREE from 'three';
 import { Pieza3D, cordon } from './constructor.js';
 import { losa, mamparo, quilla, cubiertaAlta, mediaManga, espejo, CODILLO } from './casco.js';
-import { MAMPAROS, LOCAL } from '../datos/locales.js';
+import { MAMPAROS, LOCAL, LOCALES } from '../datos/locales.js';
 import { NODOS } from '../sim/red.js';
-import { crearMaquinas } from './maquinas.js';
+import { crearMaquinas, pertrechos } from './maquinas.js';
 import { crearHabitaculos, Z_CORTE, Y2, Y3, Y4, YP } from './habitaculos.js';
+import { U } from './sombreado.js';
 
 const C = { corta: true };
 export { Z_CORTE };
@@ -17,6 +18,22 @@ const fondoEn = x => tanteo(y => mediaManga(x, y) < Z_CORTE, quilla(x), CODILLO)
 // Las cubiertas de dentro: [altura, de popa, a proa, pintura]. A proa llegan hasta el forro.
 const SUELOS = [[Y2, -69.8, proaEn(Y2), 'linoleo'], [Y3, 45, 58, 'suelo'], [Y3, 17, 31, 'suelo'], [Y3, -69.6, -53, 'suelo'], [Y4, 58, proaEn(Y4), 'suelo'], [Y4, 31, 45, 'suelo'], [Y4, -53, -39, 'suelo'], [YP, -39, 31, 'suelo']];
 const plan = x => Math.max(fondoEn(x), -5.1);
+
+// ── Luz de cada local ── El sol no llega aquí dentro: alumbran las lámparas del techo.
+// Los locales, partidos por las cubiertas y mamparos que los cruzan, más el hueco bajo la chimenea: [x0, x1, suelo, techo].
+const PARTES = { pique: [[58, 72, Y2, 6.6], [58, 68, Y4, Y2]], 'panol-proa': [[45, 58, Y2, 6], [45, 58, Y3, Y2]], servo: [[-69.8, -53, Y2, 6], [-69.8, -53, Y3, Y2]], camarotes: [[3.4, 17, 6, 8.9], [17, 31, 6, 8.9]], comunicaciones: [[3.4, 17, 8.9, 11.8], [17, 30.6, 8.9, 11.8]] };
+const ZONAS = [...LOCALES.flatMap(l => PARTES[l.id] ?? [[l.x0, l.x1, l.y0, l.y1]]), [-19, 3, 6, 9.4]];
+const lamparas = ([x0, x1, , y1]) => { const n = Math.max(1, Math.round((x1 - x0) / 3.8)); return Array.from({ length: n }, (_, i) => [x0 + (x1 - x0) * (i + 0.5) / n, y1 - 0.42]); };
+// Un plano del buque visto de costado: en rojo, la luz que llega a cada punto; en verde, la sombra de los rincones.
+function planoDeLuz() {
+  const [w, h, X, Y, W, H] = [1024, 160, -72, -6, 144, 22], d = new Uint8Array(w * h * 4), focos = ZONAS.map(lamparas), rincon = (a, k, r) => 1 - k * Math.exp(-Math.max(0, a) / r);
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const x = X + (i + 0.5) / w * W, y = Y + (j + 0.5) / h * H, k = ZONAS.findIndex(([x0, x1, y0, y1]) => x >= x0 && x < x1 && y >= y0 && y < y1), q = (j * w + i) * 4; let luz = 0.22, hueco = 0.85;
+    if (k >= 0) { const [x0, x1, y0, y1] = ZONAS[k]; luz = 0; for (const [a, b] of focos[k]) luz += 1 / (1 + ((x - a) / 1.25) ** 2 + ((y - b) / 2.1) ** 2); hueco = rincon(Math.min(x - x0, x1 - x), 0.45, 0.55) * rincon(y - y0, 0.4, 0.35) * rincon(y1 - y, 0.3, 0.3); }
+    d[q] = Math.min(1, luz / 1.6) * 255; d[q + 1] = hueco * 255; d[q + 3] = 255;
+  }
+  const t = new THREE.DataTexture(d, w, h); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
 
 export function crearInterior() {
   const g = {};
@@ -51,10 +68,13 @@ export function crearInterior() {
     const p = []; for (let x = -66; x <= 58; x += 4) p.push([x, y, -(mediaManga(x, y) - 0.55)]);
     cu.mas(mat, r ? cordon(p, r, { lados: 7 }) : cordon(p, 0, { pletina: [0.34, 0.07] }), { silueta: null, relieve: 0 });
   }
+  // las pantallas de luz de los locales que no traen las suyas
+  for (const z of ZONAS) if (z[2] < 6 || z[0] < 3) for (const [x, y] of lamparas(z)) { cu.caja('gris', [1.3, 0.09, 0.26], [x, y + 0.06, -1.6], { silueta: null, bisel: 0 }); cu.caja('luzBlanca', [1.2, 0.05, 0.18], [x, y, -1.6], { silueta: null, bisel: 0 }); }
+  pertrechos(cu); U.uLocales.value ??= planoDeLuz();
   g.cuadernas = cu.fin(); g.cuadernas.userData.pieza = null; for (const x of g.cuadernas.children) { x.userData.pieza = null; x.userData.sinTocar = true; x.raycast = () => {}; }
 
   // ── Perfil del corte, pintado de rojo como en las máquinas seccionadas de los museos ──
-  const pf = P('corte'), cinta = (puntos, ancho) => pf.mas('minio', cordon(puntos.map(([x, y]) => [x, y, Z_CORTE - 0.02]), 0, { pletina: [ancho, 0.1], arriba: [0, 0, 1] }), { relieve: 0 });
+  const pf = P('corte'), cinta = (puntos, ancho) => pf.mas('seccion', cordon(puntos.map(([x, y]) => [x, y, Z_CORTE - 0.02]), 0, { pletina: [ancho, 0.1], arriba: [0, 0, 1] }), { relieve: 0, ao: 1 });
   // el forro, de una pieza: baja por el espejo, sigue el fondo y sube por la roda hasta la tapa de la amurada
   const w = 0.3, borde = [[espejo(6), 6.1], [espejo(3), 3]]; for (let x = -69.95; x < 50; x += 2.4) borde.push([x, fondoEn(x)]); for (let y = fondoEn(50.5); y < 9.1; y += 0.4) borde.push([proaEn(y), y]);
   cinta(borde.map(([x, y], i) => { const a = borde[Math.max(0, i - 1)], b = borde[Math.min(borde.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [x - (b[1] - a[1]) / l * (w / 2 - 0.02), y + (b[0] - a[0]) / l * (w / 2 - 0.02)]; }), w);
@@ -94,7 +114,7 @@ export function rutaAnillo() {
     ['f7', 'sw-maq-popa', [[-24.4, 2.7], [-24.4, 3.5]], 'sw-central'],
     ['f8', 'sw-central', [[-11.6, 3.5], [-11.6, 2.7]], 'sw-maq-proa'],
     ['f9', 'sw-maq-proa', [], 'sw-vida'],
-    ['f10', 'sw-vida', [[15.6, 2.3], [15.6, 5.1], [12.2, 5.1]], 'nucleo-proa'],
+    ['f10', 'sw-vida', [[23.5, 2.3], [15.6, 2.3], [15.6, 5.1], [12.2, 5.1]], 'nucleo-proa'],
     ['directa', 'nucleo-proa', [[12.2, 5.8], [-29.8, 5.8]], 'nucleo-popa'],
   ];
   return tramos.map(([id, a, medio, b]) => ({ id, puntos: [...q(a, ...medio), p(b)] }));

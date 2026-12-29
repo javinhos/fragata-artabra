@@ -41,7 +41,7 @@ export function crearFondeo(P) {
 
   // Bajo cubierta, la caja de cadenas (se ve con el casco abierto)
   const monton = [], azar = i => { const s = Math.sin(i * 57.3) * 43758.5453; return s - Math.floor(s); };
-  for (let i = 0; i < 80; i++) monton.push({ pos: [59.9 + azar(i) * 2.6, -2.2 + azar(i + 0.5) * 1.5 * (1 - Math.abs(azar(i) - 0.5)), -2.0 + azar(i * 1.9) * 1.5], rot: [azar(i * 2.3) * 6, azar(i * 3.1) * 6, azar(i * 4.7) * 6], esc: [2.1, 2.1, 2.1] });
+  for (let i = 0; i < 80; i++) { const r = Math.sqrt(azar(i + 0.3)) * 1.25, a = azar(i * 1.9) * 6.28; monton.push({ pos: [60.35 + r * Math.cos(a), -2.42 + azar(i + 0.5) * 1.35 * (1 - (r / 1.35) ** 2), -0.75 + 0.75 * r * Math.sin(a)], rot: [azar(i * 2.3) * 6, azar(i * 3.1) * 6, azar(i * 4.7) * 6], esc: [2.1, 2.1, 2.1] }); }
   const cae = []; for (let i = 0; i < 28; i++) cae.push({ pos: [60.6 - i * 0.012, -1 + i * 0.3, -1], rot: [0, i % 2 ? Math.PI / 2 : 0, Math.PI / 2], esc: [1.35, 1.35, 1.35] }); an.sembrar(eslabon, [...monton, ...cae], { soloAbierto: true });
   g.ancla = an.fin();
   return g;

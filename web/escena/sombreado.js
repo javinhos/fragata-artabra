@@ -14,6 +14,7 @@ export const U = {
   uPx: { value: 0.0006 }, // metros que mide un píxel a un metro de la cámara
   uFaro: { value: Array.from({ length: 18 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFaroCol: { value: Array.from({ length: 18 }, () => new THREE.Color(0, 0, 0)) }, // luces de noche: sitio y alcance, y color
   uAguaCol: { value: new THREE.Color('#1d5f66') }, uAguaLuz: { value: 1 }, uNoche: { value: 0 },
+  uLocales: { value: null }, uLampara: { value: 0.6 }, // luz de dentro: plano del buque con lo que alumbra cada lámpara, y fuerza
   uChapa: { value: null }, uGrano: { value: null }, uCubierta: { value: null }, uMancha: { value: null }, uEspumaTex: { value: null }, uOndas: { value: null },
 };
 

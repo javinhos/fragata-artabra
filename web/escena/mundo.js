@@ -99,7 +99,7 @@ export class Mundo {
     for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 1 : 0, '#ffffff'); }); // de noche se ve dentro una luz baja y las pantallas
     for (const g of this.piezas.get('hangar') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.5 : 0, '#d9a25c'); }); // la cabina desde la que se guía al helicóptero
     // Faroles y focos repartidos por el buque: apagados de día, encendidos de noche.
-    this.buque.traverse(o => { if (o.isMesh && o.userData.mat === 'luzBlanca' && o.userData.pieza !== 'luces') emitir(o, oscuro ? 3.2 : 0.12); });
+    this.buque.traverse(o => { if (o.isMesh && o.userData.mat === 'luzBlanca' && o.userData.pieza && o.userData.pieza !== 'luces') emitir(o, oscuro ? 3.2 : 0.12); });
     this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.8 : 0.3; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
     this.portillos ??= this.crearPortillos(); this.portillos.visible = oscuro;
     this.sucio = true;
@@ -160,7 +160,7 @@ export class Mundo {
     this.mar.u.uFrente.value = BLOQUE.z + (Z_CORTE - BLOQUE.z) * k;
     this.interior.visible = this.corte > 0.02; for (const o of this.soloAbierto) o.visible = this.interior.visible; this.corteGrupo.visible = this.corte > 0.97;
     this.frente.intensity = this.frenteBase * (0.12 + 0.88 * k) * (1 - 0.8 * this.apagon);
-    this.hemis.intensity = this.hemisBase * (1 - 0.45 * this.apagon * k);
+    this.hemis.intensity = this.hemisBase * (1 - 0.45 * this.apagon * k); U.uLampara.value = (this.oscuro ? 0.42 : 0.9) * (1 - 0.92 * this.apagon);
 
     // Postura del buque: olas suaves más lo que diga el simulador
     const p = this.postura, t = this.t, ola = this.mar.u.uOla.value, b = this.buque;

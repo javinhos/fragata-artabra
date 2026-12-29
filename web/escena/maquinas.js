@@ -228,7 +228,8 @@ function chumacera(L, x, h, r = 0.34) { const D = L.d; L.caja('maquina', [0.66, 
 // ── Motores eléctricos ── Carcasa azul con aletas, tapas grises, ventilador a proa y caja de bornes encima.
 function motorElectrico(p, zc, cables) {
   const L = local(p, marco([-15.6, YP, zc])), D = L.d, E = L.en([0, YP * -1 - 2.05, 0]), e = E.d;
-  for (const z of [0.98, -0.98]) viga(L, 'gris', -2.2, 2.2, 0.06, 0.5, z, { cartelas: z > 0 ? 6 : 0 }); for (const x of [-2.16, 0, 2.16]) D.caja('gris', [0.08, 0.4, 1.9], [x, 0.28, 0]); D.caja('oscuro', [4.3, 0.03, 1.9], [0, 0.46, 0]);
+  // El de estribor queda por delante del corte: su bancada va recogida, para no tapar el doble fondo.
+  if (zc < 0) { for (const z of [0.98, -0.98]) viga(L, 'gris', -2.2, 2.2, 0.06, 0.5, z, { cartelas: z > 0 ? 6 : 0 }); for (const x of [-2.16, 0, 2.16]) D.caja('gris', [0.08, 0.4, 1.9], [x, 0.28, 0]); D.caja('oscuro', [4.3, 0.03, 1.9], [0, 0.46, 0]); }
   larga(E, 'azul', aletas(1.2, 0.1, 44, [0, 0]), -1.32, 1.32, { tapas: false, silueta: new THREE.CylinderGeometry(1.3, 1.3, 2.64, 16).rotateX(PI / 2), ao: 0.92 });
   // Tapas con sus nervios, cojinetes y tornillos
   for (const s of [1, -1]) { const T = s > 0 ? E : E.en(new THREE.Matrix4().makeRotationY(PI)), t = T.d; T.torno('grisClaro', [[1.24, 1.26], [1.34, 1.28], [1.34, 1.42], [1.26, 1.45], [1.12, 1.62], [0.62, 1.72], [0.5, 1.74], [0.5, 1.9], [0.3, 1.92]], [0, 0, 0], 'x', { seg: 30, relieve: 0 }); tornillos(T, 'acero', corona(1.27, 20, [1.44, 0, 0], 'x'), 'x', 0.04); if (fino() && s < 0) for (let i = 0; i < 8; i++) T.en(new THREE.Matrix4().makeRotationX(i * PI / 4)).d.caja('grisClaro', [0.1, 0.5, 0.06], [1.68, 0.84, 0], { rot: [0, 0, 0.197], relieve: 0 }); tornillos(T, 'acero', corona(0.41, 8, [1.9, 0, 0], 'x'), 'x', 0.035); }
@@ -302,8 +303,9 @@ function bomba(p, mat, [x, y, z], { cerca = true, sube = 1.95, tubo = 0.12 } = {
   tuberia(L, mat, [[-0.55, 0.7, 0.3], [-0.55, 1.12, 0.28], [-0.55, 1.34, 0], [-0.55, sube, 0]], tubo, { seg: 10, codo: 0.2, silueta: undefined, ao: 0.95 }); if (cerca) { valvula(L, mat, [-0.55, 1.62, 0], 'y', 'z', tubo * 0.95); reloj(L, [-0.32, 1.32, 0.1], 0.08); D.tubo('acero', [[-0.55, 1.28, 0.08], [-0.32, 1.28, 0.08]], 0.018, { seg: 5 }); } else brida(L, mat, tubo, [-0.55, 1.5, 0], 'y', { n: 0 });
   sombra(p, [x - 0.95, x + 1.05, z - 0.36, min(0.42, z + 0.36)], y + 0.018, { b: 0.35 });
 }
-// Puesto contraincendios: bajante, boca con su volante y armario abierto con la manguera plegada y su lanza.
+// Puesto contraincendios: bajante, boca con su volante y armario abierto con la manguera plegada y su lanza, sujeto a un puntal.
 function puesto(p, x) {
+  if (x < 31 || x > 45) local(p).d.caja('interior', [0.14, 2.8, 0.14], [x + 0.72, Y2 + 1.4, -0.72], { ao: 0.9 });
   const L = local(p, marco([x, 4.25, -0.4])), D = L.d; tuberia(L, 'rojo', [[0, 1.3, 0], [0, 0.18, 0]], 0.065, { seg: 8 }); D.torno('rojo', [[0, -0.16], [0.09, -0.12], [0.11, 0], [0.07, 0.2]], [0, 0, 0], 'y', { seg: 10 }); D.cil('acero', 0.025, 0.2, [0, 0, 0.18], 'z', { seg: 6 }); volante(L, 'incendios', [0, 0, 0.28], 'z', 0.13);
   D.cil('bronce', 0.05, 0.3, [0.2, -0.03, 0.03], 'x', { seg: 7, abierto: true }); const A = L.en([0.72, -0.12, -0.2]), a = A.d;
   A.mas('rojo', chapa(redondo(0.78, 0.86, 0.06, 1), 0.28, { huecos: [redondo(0.68, 0.76, 0.03, 1)] }), { ao: 0.95, silueta: new THREE.BoxGeometry(0.78, 0.86, 0.28) }); plano(A, 'incendios', [0.72, 0.8], [0, 0, 0.02], { ao: 0.45 });
@@ -439,6 +441,26 @@ function ventilacion(p) {
   const conducto = (x0, x1, y, z, r) => { const L = local(p), D = L.d; L.cil('grisClaro', r, x1 - x0, [(x0 + x1) / 2, y, z], 'x', { seg: 14, bisel: 0, relieve: 0 }); const n = Math.round((x1 - x0) / 2.4); for (let i = 0; i <= n; i++) D.torno('gris', [[r, -0.03], [r + 0.045, -0.03], [r + 0.045, 0.03]], [x0 + 0.03 + (x1 - x0 - 0.06) * i / n, y, z], 'x', { seg: 14, aristas: 'plano' }); if (fino()) for (let i = 0; i < n; i += 2) { const x = x0 + (x1 - x0) * (i + 0.5) / n; D.cil('acero', 0.02, 0.7, [x, y + r + 0.3, z], 'y', { seg: 5, abierto: true }); }
     for (let i = 1; i < n; i += 2) { const x = x0 + (x1 - x0) * (i + 0.5) / n; D.caja('grisClaro', [0.62, 0.3, 0.2], [x, y, z + r], { relieve: 0 }); D.caja('lamasFinas', [0.54, 0.22, 0.02], [x, y, z + r + 0.105], { bisel: 0 }); } };
   conducto(4.8, 16.2, 11.3, -1.5, 0.3); for (const x of [-22, -8, 9, 23]) conducto(x - 5, x + 5, 5.1, -4.6, 0.24);
+}
+
+// ── Pertrechos ── Lo que llena los rincones y no es una ficha: estachas a popa, y filtros de aire y ventiladores bajo la chimenea.
+export function pertrechos(p) {
+  const A = local(p, marco([0, Y2, 0])), a = A.d;
+  for (const x of [-67.2, -64.6, -62]) { // carreteles con las estachas de amarre
+    const C = A.en([x, 0, -1.6]), c = C.d, cabo = serie(fino() ? 15 : 5, i => [-0.72 + 1.44 * i / (fino() ? 14 : 4), 0.6 + (i % 2) * 0.045]); C.torno('cabo', [[0.2, -0.72], ...cabo.map(([h, r]) => [r, h]), [0.2, 0.72]], [0, 0.98, 0], 'x', { seg: 20 });
+    for (const s of [1, -1]) { C.cil('gris', 0.86, 0.05, [s * 0.77, 0.98, 0], 'x', { seg: 22, bisel: 0 }); for (const z of [0.42, -0.42]) C.caja('grisClaro', [0.08, 1, 0.09], [s * 0.88, 0.5, z], { bisel: 0 }); c.caja('grisClaro', [0.08, 0.1, 1], [s * 0.88, 0.98, 0]); } C.caja('gris', [1.95, 0.07, 1.15], [0, 0.04, 0], { bisel: 0 }); volante(C, 'negro', [1, 0.98, 0.1], 'x', 0.24);
+  }
+  for (let i = 0; i < 6; i++) { const L = A.en([-59.7 + i * 0.72, 0, -4.6]), l = L.d; L.caja('gris', [0.7, 1.92, 0.56], [0, 1.0, 0], { bisel: 0 }); for (const s of [1, -1]) { l.caja('grisClaro', [0.32, 1.8, 0.02], [s * 0.168, 1.02, 0.285]); l.caja('negro', [0.03, 0.12, 0.03], [s * 0.045, 1.05, 0.3]); l.caja('lamasFinas', [0.2, 0.2, 0.01], [s * 0.168, 1.72, 0.3]); } }
+  for (const [x, r] of [[-58.9, 0.55], [-57.6, 0.48], [-55, 0.6]]) for (let k = 0; k < 3; k++) a.mas('cabo', new THREE.TorusGeometry(r - k * 0.02, 0.06, 5, lad(20)), { pos: [x, 0.07 + k * 0.115, -1.5], rot: [PI / 2, 0, 0] }); // adujas en el suelo
+  for (const x of [-69 + 0.55, -56.4]) for (const y of [0.6, 1.5]) { a.caja('gris', [1.5, 0.05, 0.6], [x + 0.2, y, -5.2]); for (let i = 0; i < 3; i++) a.caja(['naranja', 'gris', 'azul'][i], [0.4, 0.3, 0.4], [x - 0.26 + i * 0.46, y + 0.18, -5.2]); }
+  persona(p, -60.4, Y2, -1.1, 'tela', 'azul', { mira: -0.7 });
+  // Guardacalor: el aire de las turbinas entra por aquí, se filtra y baja a máquinas
+  const G0 = local(p, marco([0, 6, 0])), d = G0.d; G0.caja('grisClaro', [6.6, 2.5, 1.5], [-13.6, 1.45, -3.4], { bisel: 0.04 }); for (const y of [0.18]) d.caja('gris', [6.8, 0.2, 1.6], [-13.6, y - 0.08, -3.4]);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 2; j++) { d.mas('gris', chapa(redondo(1.18, 1.06, 0.04, 1), 0.06, { huecos: [redondo(1.02, 0.9, 0.02, 1)] }), { pos: [-16.16 + i * 1.28, 0.86 + j * 1.16, -2.65] }); d.mas('lamas', new THREE.PlaneGeometry(1.02, 0.9), { pos: [-16.16 + i * 1.28, 0.86 + j * 1.16, -2.63] }); }
+  for (const x of [-9.4, 0.6]) { const F = G0.en([x, 1.15, -2.7]); F.torno('gris', [[0.62, -0.7], [0.78, -0.62], [0.72, -0.5], [0.72, 0.5], [0.78, 0.62], [0.62, 0.7]], [0, 0, 0], 'z', { seg: 24 }); F.d.mas('lamasFinas', new THREE.CircleGeometry(0.62, lad(22)), { pos: [0, 0, 0.68] }); F.d.cil('oscuro', 0.17, 0.2, [0, 0, 0.7], 'z', { seg: 12 }); F.caja('gris', [1.2, 0.42, 1], [0, -0.92, 0], { bisel: 0 }); F.caja('grisClaro', [0.9, 1.6, 0.9], [0, 1.45, -0.05], { bisel: 0 }); }
+  G0.caja('grisClaro', [9.6, 0.5, 0.7], [-13.8, 2.98, -1.9], { bisel: 0.03 }); for (let x = -18; x < -9.5; x += 1.6) d.caja('gris', [0.06, 0.56, 0.76], [x, 2.98, -1.9]);
+  for (const y of [0.55, 1.05]) d.tubo('amarillo', [[-18.6, y, -0.7], [-10.4, y, -0.7]], 0.026, { seg: 6 }); for (let i = 0; i < 6; i++) d.tubo('amarillo', [[-18.6 + i * 1.64, 0, -0.7], [-18.6 + i * 1.64, 1.05, -0.7]], 0.026, { seg: 6 });
+  persona(p, -8.3, 6, -1.2, 'tela', 'blanco', { mira: 0.6 });
 }
 
 export function crearMaquinas(P) {

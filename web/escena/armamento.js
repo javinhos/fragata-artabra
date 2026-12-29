@@ -178,7 +178,7 @@ export function crearArmamento(P) {
     const x = 34.4 + i * 2.55 + a, z = s * 1.6; ce.caja(i % 2 ? 'maquina2' : 'grisClaro', [0.95, 7.6, 2.3], [x, 2.2, z]);
     if (s > 0) { for (const y of [-1.3, 0.35, 2, 3.65, 5.3]) ce.caja('gris', [1.0, 0.13, 2.36], [x, y, z], { bisel: 0, silueta: null, relieve: 0 }); ce.caja('negro', [0.34, 0.2, 0.03], [x, 4.5, z + 1.16], { ...SIN, bisel: 0 }); ce.caja('blanco', [0.42, 0.16, 0.02], [x, 2.9, z + 1.16], { ...SIN, bisel: 0 }); ce.tubo('negro', [[x + 0.3, 4.5, z + 1.19], [x + 0.3, -1.55, z + 1.19]], 0.025, { ...SIN, seg: 5 }); }
   }
-  ce.caja('oscuro', [10.6, 0.3, 6.2], [38.2, -1.75, 0]); for (let i = 0; i < 6; i++) ce.caja('gris', [0.12, 0.9, 5.6], [33.4 + i * 1.92, -2.3, 0], { ...SIN, bisel: 0 });
+  ce.caja('oscuro', [10.6, 0.3, 3.5], [38.2, -1.75, -1.2]); for (let i = 0; i < 6; i++) ce.caja('gris', [0.12, 0.9, 3.4], [33.4 + i * 1.92, -2.3, -1.2], { ...SIN, bisel: 0 });
   { const q = ce.fin(); q.traverse(o => { if (o.isMesh) o.userData.soloAbierto = true; }); g.lanzadores.add(...q.children); }
 
   // ── Defensa cercana ──

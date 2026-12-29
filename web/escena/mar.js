@@ -260,7 +260,7 @@ export function crearMar(calidad) {
   const y0 = BLOQUE.fondo, peana = new THREE.Mesh(moldura(X, BLOQUE.z, [[0.01, -0.03], [0.05, 0], [0.5, 0], [0.58, -0.07], [0.58, -0.3], [0.66, -0.38], [1, -0.42], [1.35, -0.58], [1.55, -0.84], [1.62, -1.02], [2.1, -1.08], [2.22, -1.18], [2.22, -3.1], [2.16, -3.2], [-1, -3.2]].map(([s, y]) => [s, y0 + y])), new THREE.MeshPhysicalMaterial({ color: '#123b40', roughness: 0.34, clearcoat: 0.6, clearcoatRoughness: 0.18 }));
   peana.receiveShadow = true; peana.name = 'peana'; grupo.add(peana);
   // La tapa: solo se ve al abrir el casco, cuando se retira medio bloque de mar
-  const tapa = new THREE.Mesh(new THREE.PlaneGeometry(X * 2 + 0.04, BLOQUE.z * 2 + 0.04).rotateX(-Math.PI / 2).translate(0, y0 - 0.02, 0), new THREE.MeshStandardMaterial({ color: '#0f3035', roughness: 0.9, envMapIntensity: 0.4 })); tapa.receiveShadow = true; peana.add(tapa);
+  const tapa = new THREE.Mesh(new THREE.PlaneGeometry(X * 2 + 0.04, BLOQUE.z * 2 + 0.04).rotateX(-Math.PI / 2).translate(0, y0 - 0.02, 0), new THREE.MeshStandardMaterial({ color: '#0f3035', roughness: 0.9, envMapIntensity: 0.4 })); peana.add(tapa);
   const rotulo = letrero(), chapa = new THREE.Mesh(new THREE.PlaneGeometry(42, 1.6), new THREE.MeshStandardMaterial({ map: rotulo, emissiveMap: rotulo, emissive: '#ffe2b0', emissiveIntensity: 0, roughness: 0.32, metalness: 0.85 }));
   chapa.position.set(0, y0 - 2.14, BLOQUE.z + 2.24); grupo.add(chapa);
 
