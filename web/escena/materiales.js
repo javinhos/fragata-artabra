@@ -5,10 +5,14 @@ import * as THREE from 'three';
 import { U, GLSL_AGUA } from './sombreado.js';
 import { LADO } from './texturas.js';
 
-// Tipo de superficie: 0 liso, 1 chapa pintada, 2 antideslizante, 3 suelo interior, 4 metal o goma a la vista
+// Tipo de superficie: 0 liso, 1 chapa pintada, 2 antideslizante, 3 suelo interior, 4 metal o goma a la vista,
+// 5 rejilla de lamas (en ellas «metalness» guarda la separación entre lamas, en medios metros)
 const def = {
   gris:       { color: '#848f94', roughness: 0.5, metalness: 0, tipo: 1 },  // gris naval
   grisClaro:  { color: '#969fa2', roughness: 0.48, metalness: 0, tipo: 1 },
+  lamasFinas: { color: '#848f94', roughness: 0.55, metalness: 0.18, tipo: 5 },
+  lamas:      { color: '#848f94', roughness: 0.55, metalness: 0.3, tipo: 5 },
+  lamasAnchas: { color: '#848f94', roughness: 0.55, metalness: 0.54, tipo: 5 },
   cubierta:   { color: '#4f5a5e', roughness: 0.93, metalness: 0, tipo: 2 },  // pintura antideslizante
   oscuro:     { color: '#30383b', roughness: 0.6,  metalness: 0, tipo: 1 },
   negro:      { color: '#15191b', roughness: 0.8,  metalness: 0, tipo: 4 },
@@ -36,7 +40,7 @@ const def = {
   goma:       { color: '#23282a', roughness: 0.72, metalness: 0, tipo: 4 },  // flotadores, juntas y ruedas
   cabo:       { color: '#8f8a78', roughness: 0.95, metalness: 0, tipo: 4 },  // estachas y cabos
   oxido:      { color: '#6d4a37', roughness: 0.9,  metalness: 0, tipo: 4 },
-  vidrio:     { color: '#0b1a20', roughness: 0.05, metalness: 0.25, solo: true },
+  vidrio:     { color: '#3d4d55', roughness: 0.06, metalness: 0.72, solo: true },
   pantalla:   { color: '#0b2b33', roughness: 0.3,  metalness: 0.1, emissive: '#3fc6c0', emissiveIntensity: 0.85, solo: true },
   luzBlanca:  { color: '#ffffff', emissive: '#fff4dc', emissiveIntensity: 1.6, solo: true },
   luzRoja:    { color: '#ff3a30', emissive: '#ff2a20', emissiveIntensity: 2, solo: true },
@@ -46,6 +50,7 @@ const def = {
 export const OPCIONES = { detalle: 1, huecos: '' }; // detalle 0 en calidad baja: menos lecturas de textura. huecos: aberturas del costado (las pone casco.js)
 
 const VERTICE = /* glsl */`
+  uniform float uPx;
   #if !defined(CALCO) && !defined(MARCAS)
     attribute vec4 aColor, aSup;
   #endif
@@ -81,8 +86,8 @@ const FRAGMENTO = () => /* glsl */`
       float mugre; base = pinturaCasco(vPosB, u, rugP, mugre); tipo = 1.; vSupW = .7;
     #endif
     #ifdef MARCAS
-      vec4 tm = texture2D(map, vMapUv); vec4 md = texture2D(uMancha, u/2.7); float linea = smoothstep(.12,.35,max(tm.r,tm.g)); // la pintura de las líneas se gasta
-      base = mix(tm.rgb, vec3(.075,.095,.105), linea*smoothstep(.55,.9,md.r*.55+md.b*.5)*.75);
+      vec4 tm = texture2D(map, vMapUv); vec4 md = texture2D(uMancha, u/2.7), me = texture2D(uMancha, u/.83+.3), mf = texture2D(uCubierta, u/1.1); float linea = smoothstep(.12,.35,max(tm.r,tm.g)); // la pintura de las líneas se gasta
+      base = mix(tm.rgb, vec3(.075,.095,.105), linea*smoothstep(.62,.98,md.r*.42+me.b*.34+mf.b*.42)*.7);
     #endif
     if (tipo > .5 && tipo < 1.5) {
       vec4 ch = textureGrad(uChapa, u/${LADO.chapa.toFixed(1)}, dx/${LADO.chapa.toFixed(1)}, dy/${LADO.chapa.toFixed(1)});
@@ -105,6 +110,12 @@ const FRAGMENTO = () => /* glsl */`
       float charco = smoothstep(.66,.9,ma.b); detalle *= 1.-charco*.05; rugP = mix(rugP-gasto*.12, .55, charco*.5);
     } else if (tipo > 2.5 && tipo < 3.5) {
       vec4 ma = textureGrad(uMancha, u/6., dx/6., dy/6.); detalle += (ma.r-.5)*.1; rugP += (ma.b-.5)*.2;
+    } else if (tipo > 4.5) {
+      // Lamas inclinadas hacia fuera: cara clara, sombra bajo la de encima y hueco negro. Se promedia lo que cabe en un píxel, y así de lejos no parpadea.
+      float paso = vSup.y*.5, v = u.y/paso, an = length(vec2(dx.y,dy.y))/paso, hueco = clamp(.36-.5*normalize(cameraPosition-vPosM).y, .10, .62), lam = 0.; metP = 0.;
+      for (int i=0;i<5;i++) { float t = fract(v+an*(float(i)-2.)*.24), cara = smoothstep(hueco, hueco+.05, t)*(1.-smoothstep(.97,1.,t)); lam += cara*mix(1.08,.42,smoothstep(hueco+.1,1.,t)); }
+      lam = mix(lam*.2, (1.-hueco)*.76, smoothstep(.55,1.3,an)); vec4 mb = textureGrad(uMancha, u/2.3, dx/2.3, dy/2.3);
+      detalle += (mb.r-.5)*.1; base *= mix(.035, .94, lam); pendP = vec2(0., .5*(1.-smoothstep(.5,1.4,an)*.4));
     } else {
       vec4 mb = textureGrad(uMancha, u/2.3, dx/2.3, dy/2.3); detalle += (mb.r-.5)*.09; rugP += (mb.b-.5)*.12;
     }
@@ -123,10 +134,18 @@ export class Pintura extends THREE.MeshStandardMaterial {
   copy(o) { super.copy(o); this.marcas = { ...o.marcas }; this.suma = { value: o.suma.value.clone() }; return this; }
   customProgramCacheKey() { return 'pintura:' + Object.keys(this.marcas).sort().join() + OPCIONES.detalle; }
   onBeforeCompile(s) {
-    for (const k of ['uChapa', 'uGrano', 'uCubierta', 'uMancha', 'uFrente', 'uTurbio', 'uAguaLuz', 'uAguaCol', 'uT']) s.uniforms[k] = U[k];
+    for (const k of ['uChapa', 'uGrano', 'uCubierta', 'uMancha', 'uFrente', 'uTurbio', 'uAguaLuz', 'uAguaCol', 'uT', 'uPx']) s.uniforms[k] = U[k];
     s.uniforms.uSuma = this.suma;
     const D = Object.keys(this.marcas).map(k => `#define ${k}\n`).join('') + `#define DETALLE ${OPCIONES.detalle}\n`;
-    s.vertexShader = D + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE).replace('#include <project_vertex>', /* glsl */`#include <project_vertex>
+    s.vertexShader = D + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE).replace('#include <project_vertex>', /* glsl */`
+      #ifdef MENUDO // cables, barandillas y escalas: nunca más finos que un píxel, para que de lejos no se rompan en puntos
+        #ifdef USE_INSTANCING
+          transformed += normal*uPx*.3*max(0., -(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).z);
+        #else
+          transformed += normal*uPx*.3*max(0., -(modelViewMatrix*vec4(transformed,1.)).z);
+        #endif
+      #endif
+      #include <project_vertex>
       vec4 pL = vec4(transformed, 1.); vec3 nL = normal;
       #ifdef USE_INSTANCING
         pL = instanceMatrix*pL; nL = mat3(instanceMatrix)*nL;
@@ -149,6 +168,9 @@ export class Pintura extends THREE.MeshStandardMaterial {
         #include <tonemapping_fragment>`);
   }
 }
+
+// Engorda con la distancia lo que sería más fino que un píxel. Se llama antes del primer dibujo.
+export function engordar(grupo) { grupo.traverse(o => { if (o.material instanceof Pintura) o.material.marcas = { ...o.material.marcas, MENUDO: 1 }; }); return grupo; }
 
 // Lo que se guarda en los vértices para cada pintura: color (raíz cuadrada, para no perder los oscuros) y superficie.
 const byte = v => Math.round(Math.max(0, Math.min(1, v)) * 255), c = new THREE.Color();

@@ -107,7 +107,7 @@ export class Mundo {
     const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.06, 'rgba(255,255,255,.55)'); g.addColorStop(0.16, 'rgba(255,255,255,.13)'); g.addColorStop(0.45, 'rgba(255,255,255,.02)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64);
     const map = new THREE.CanvasTexture(c);
-    return [['#ff3426', 23, 14.6, -7.3, 6], ['#19f08a', 23, 14.6, 7.3, 6], ['#fff1cf', 11.4, 28.8, 0.5, 6], ['#fff1cf', 24.8, 15.4, 0.3, 4.5], ['#fff1cf', -71, 5.4, 0, 5]].map(([col, x, y, z, r]) => {
+    return [['#ff3426', 23, 14.6, -7.6, 6], ['#19f08a', 23, 14.6, 7.6, 6], ['#fff1cf', 11.56, 28.8, 0, 6], ['#fff1cf', 24.8, 15.4, 0.3, 4.5], ['#fff1cf', -71, 5.4, 0, 5]].map(([col, x, y, z, r]) => {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x, y, z); s.userData.r = r; s.raycast = () => {}; s.renderOrder = 15; this.buque.add(s); return s;
     });
   }
@@ -124,6 +124,7 @@ export class Mundo {
     const p = this.lienzo.parentElement, w = Math.max(1, p.clientWidth), h = Math.max(1, p.clientHeight);
     this.render.setPixelRatio(Math.min(devicePixelRatio || 1, this.calidad.maxPx)); this.render.setSize(w, h, false);
     const px = this.render.getPixelRatio(); this.pos?.medir(Math.round(w * px), Math.round(h * px));
+    U.uPx.value = 2 * Math.tan(this.camara.fov * Math.PI / 360) / (h * px);
     this.ancho = w; this.alto = h; this.camara.aspect = w / h; this.margen(this.margenArriba ?? 0);
   }
   // Baja el centro de la imagen para dejar sitio a los instrumentos de arriba.

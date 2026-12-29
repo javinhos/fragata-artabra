@@ -184,7 +184,7 @@ function rotulos(numeral, nombre) {
     for (const x of [57.6, -64]) c.pegar('calados', costado, x, -0.95, 0.5, 4.3, { lado });
     c.pegar('nombre', costado, -61.5, 4.75, 6.4, 0.95, { lado });
     // El óxido solo baja de donde sale agua: imbornales de cubierta y descargas del costado.
-    IMBORNALES.forEach((x, i) => { const y = cubiertaAlta(x) - 0.32; c.pegar('chorro' + (i * 3 + (lado > 0 ? 0 : 2)) % 5, costado, x, y - 1.1 - azar(i) * 0.5, 0.32 + azar(i + 7) * 0.3, 2.2 + azar(i + 3) * 1.6, { lado }); });
+    IMBORNALES.forEach((x, i) => { const y = cubiertaAlta(x) - 0.28, alto = 1.7 + azar(i + 3) * 1.6; c.pegar('chorro' + (i * 3 + (lado > 0 ? 0 : 2)) % 5, costado, x, y - alto / 2, 0.32 + azar(i + 7) * 0.3, alto, { lado }); });
     c.pegar('chorro1', costado, 62.4, 2.35, 1.7, 2.0, { lado });   // el ancla sube mojada y chorrea
     DESCARGAS.forEach(([x, y, r], i) => c.pegar('chorro' + (i * 2 + (lado > 0 ? 1 : 0)) % 5, costado, x, y - r - 0.55, r * 2.6, Math.max(0.6, y * 0.9), { lado }));
   }
@@ -193,7 +193,7 @@ function rotulos(numeral, nombre) {
 }
 // Por dónde sale agua en el costado: [x, altura, radio] de cada descarga, y los imbornales de cubierta.
 export const DESCARGAS = [[-47, 1.5, 0.11], [-33.5, 1.15, 0.17], [-31.4, 1.15, 0.12], [-13.5, 1.3, 0.14], [-1.5, 1.05, 0.2], [8.6, 1.2, 0.17], [12, 1.2, 0.11], [26.4, 1.4, 0.13], [36, 1.7, 0.09]];
-export const IMBORNALES = [-65, -57, -49.5, -42.5, -34, -25.5, -16, -7.5, 1.5, 11, 20, 28.5, 36, 43.5, 52, 58];
+export const IMBORNALES = [-65, -57, -49.5, -42.5, -34, -25.5, -16, -7.5, 1.5, 11, 20, 28.5, 36.15, 42.2, 47.65, 52.4, 56.75]; // en el castillo, tres coinciden con las guías de amarre
 
 // Lo mismo que mediaManga en la flotación, para el sombreador del mar.
 export const GLSL_CASCO = /* glsl */`

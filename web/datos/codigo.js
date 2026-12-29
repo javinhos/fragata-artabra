@@ -77,14 +77,17 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/armamento.js": {
-  "lineas": 36,
+  "lineas": 228,
   "usa": [
+   "web/escena/constructor.js",
    "web/escena/casco.js"
   ]
  },
  "web/escena/botes.js": {
-  "lineas": 24,
-  "usa": []
+  "lineas": 247,
+  "usa": [
+   "web/escena/constructor.js"
+  ]
  },
  "web/escena/calcos.js": {
   "lineas": 57,
@@ -149,8 +152,10 @@ export const CODIGO = {
   ]
  },
  "web/escena/helicoptero.js": {
-  "lineas": 23,
-  "usa": []
+  "lineas": 294,
+  "usa": [
+   "web/escena/constructor.js"
+  ]
  },
  "web/escena/interior.js": {
   "lineas": 304,
@@ -180,22 +185,23 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/materiales.js": {
-  "lineas": 159,
+  "lineas": 181,
   "usa": [
    "web/escena/sombreado.js",
    "web/escena/texturas.js"
   ]
  },
  "web/escena/menudo.js": {
-  "lineas": 184,
+  "lineas": 200,
   "usa": [
    "web/escena/constructor.js",
    "web/escena/casco.js",
+   "web/escena/materiales.js",
    "web/escena/superestructura.js"
   ]
  },
  "web/escena/mundo.js": {
-  "lineas": 187,
+  "lineas": 188,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",
@@ -213,9 +219,11 @@ export const CODIGO = {
   ]
  },
  "web/escena/obra-viva.js": {
-  "lineas": 55,
+  "lineas": 183,
   "usa": [
-   "web/escena/constructor.js"
+   "web/escena/constructor.js",
+   "web/escena/casco.js",
+   "web/escena/materiales.js"
   ]
  },
  "web/escena/posproceso.js": {
@@ -225,11 +233,11 @@ export const CODIGO = {
   ]
  },
  "web/escena/sombreado.js": {
-  "lineas": 63,
+  "lineas": 64,
   "usa": []
  },
  "web/escena/superestructura.js": {
-  "lineas": 241,
+  "lineas": 240,
   "usa": [
    "web/escena/constructor.js",
    "web/escena/materiales.js",

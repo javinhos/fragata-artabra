@@ -11,6 +11,7 @@ export const BLOQUE = { x: 98, z: 33, fondo: -11 };
 // Un solo objeto para todos los materiales: se cambia aquí y se enteran todos.
 export const U = {
   uT: { value: 0 }, uFrente: { value: BLOQUE.z }, uTurbio: { value: 1 }, uSol: { value: new THREE.Vector3(0.5, 0.67, 0.55) },
+  uPx: { value: 0.0006 }, // metros que mide un píxel a un metro de la cámara
   uAguaCol: { value: new THREE.Color('#1d5f66') }, uAguaLuz: { value: 1 }, uNoche: { value: 0 },
   uChapa: { value: null }, uGrano: { value: null }, uCubierta: { value: null }, uMancha: { value: null }, uEspumaTex: { value: null }, uOndas: { value: null },
 };

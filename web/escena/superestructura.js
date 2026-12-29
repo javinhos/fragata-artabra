@@ -2,7 +2,7 @@
 // Es un diseño propio: una fragata genérica que no copia ninguna en servicio.
 import * as THREE from 'three';
 import { Pieza3D, CARAS_CAJA, marcoEn, enTronco, cordon, caras } from './constructor.js';
-import { Pintura } from './materiales.js';
+import { Pintura, engordar } from './materiales.js';
 import { mediaManga, cubiertaAlta, losa, espejo, roda, amurada, nicho, HUECOS, enCostado, enEspejo } from './casco.js';
 
 const C = { corta: true }, T = { corta: true, techo: 'cubierta' }, SIN = { silueta: null };
@@ -28,13 +28,12 @@ function cerco(p, mat, [x0, x1, z0, z1, y0], [X0, X1, Z0, Z1, y1], g, o = {}) {
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; p.poliedro(mat, [m(e, i), m(e, j), e[j], e[i], m(a, i), m(a, j), a[j], a[i]], CARAS_CAJA, { bisel: Math.min(0.03, g * 0.3), ...o }); }
 }
 // Toma de aire: un marco que sobresale, la boca hundida y las lamas inclinadas para que no entre el agua.
-export function toma(p, M, w, h, { fondo = 0.5, lamas = 7, mat = 'gris', o = {} } = {}) {
+export function toma(p, M, w, h, { fondo = 0.5, mat = 'gris', o = {} } = {}) {
   const g = 0.09, L = (mt, tam, pos, x = {}) => p.caja(mt, tam, pos, { marco: M, ...o, ...x });
   L(mat, [w + 2 * g, g, fondo], [0, h / 2 + g / 2, fondo / 2]); L(mat, [w + 2 * g, g, fondo], [0, -h / 2 - g / 2, fondo / 2]); for (const s of [1, -1]) L(mat, [g, h, fondo], [s * (w / 2 + g / 2), 0, fondo / 2]);
-  // Las lamas casi se tapan unas a otras: de lejos se funden en un tono medio en vez de parpadear.
-  L('oscuro', [w, h, 0.03], [0, 0, 0.02], { ...SIN, ao: 0.9 }); const a = h / lamas;
-  for (let i = 0; i < lamas; i++) L(mat, [w, 0.035, Math.min(a * 1.15, fondo * 1.1)], [0, -h / 2 + a * (i + 0.5), fondo * 0.55], { ...SIN, rot: [0.95, 0, 0], ao: 0.72 });
-  if (w > 1.6) L(mat, [0.07, h, fondo * 0.7], [0, 0, fondo * 0.5], { ...SIN, ao: 0.7 });
+  // Las lamas van dibujadas en el material: el hueco oscuro que dejan se ve de cerca y de lejos se funde en un tono medio.
+  L(h > 2 ? 'lamasAnchas' : 'lamas', [w, h, 0.04], [0, 0, fondo * 0.45], { ...SIN, bisel: 0, ao: 0.85 });
+  for (let x = -w / 2 + 1.45; x < w / 2 - 0.5; x += 1.45) L(mat, [0.06, h, 0.05], [x, 0, fondo * 0.45 + 0.04], { ...SIN, bisel: 0, ao: 0.8 });
 }
 // Cartela triangular que sujeta un voladizo por debajo. «baja» compensa que la pared esté inclinada y el voladizo no.
 function cartela(p, M, vuelo, alto, o = {}) { const t = 0.035, baja = vuelo * M.elements[9] / M.elements[5]; p.poliedro('gris', [[-t, 0, 0], [t, 0, 0], [t, -baja, vuelo], [-t, -baja, vuelo], [-t, -alto, 0], [t, -alto, 0], [t, -0.06 - baja, vuelo], [-t, -0.06 - baja, vuelo]], [[3, 2, 1, 0], [4, 5, 6, 7], [0, 1, 5, 4], [2, 3, 7, 6], [1, 2, 6, 5], [3, 0, 4, 7]], { marco: M, bisel: 0, silueta: null, ...o }); }
@@ -79,7 +78,7 @@ export function crearSuperestructura(P) {
     e.caja('gris', [20.6, 0.18, 0.12], [0, 0, 0.02], { ...C, ...SIN, marco: h(-29.3, 12.64) });
     // Portones de costado: uno para la maniobra de víveres y otro de servicio
     porton(e, b(l === 'estribor' ? 9.6 : 9.6, 7.42, 0.01), 2.6, 2.2, { lamas: 8, o: C }); porton(e, b(28.2, 7.42, 0.01), 1.7, 2.2, { lamas: 8, o: C });
-    for (const x of [-16, -6]) toma(e, c(x, 7.9), 1.7, 0.9, { fondo: 0.16, lamas: 6, o: C }); toma(e, h(-23, 11), 2.4, 1.3, { fondo: 0.22, lamas: 7, o: C }); toma(e, h(-34, 11), 1.6, 1.0, { fondo: 0.18, lamas: 6, o: C }); toma(e, b(5.2, 10.4), 1.5, 1.0, { fondo: 0.18, lamas: 6, o: C });
+    for (const x of [-16, -6]) toma(e, c(x, 7.9), 1.7, 0.9, { fondo: 0.16, o: C }); toma(e, h(-23, 11), 2.4, 1.3, { fondo: 0.22, o: C }); toma(e, h(-34, 11), 1.6, 1.0, { fondo: 0.18, o: C }); toma(e, b(5.2, 10.4), 1.5, 1.0, { fondo: 0.18, o: C });
   }
   for (const { lado, x, y } of PORTILLOS) { const M = pared('bloque', lado)(x, y); e.torno('gris', [[0.31, 0], [0.31, 0.05], [0.27, 0.07], [0.21, 0.07], [0.2, 0.02]], [0, 0, 0], 'z', { ...C, ...SIN, marco: M, seg: 20 }); e.cil('vidrio', 0.21, 0.02, [0, 0, 0.02], 'z', { ...C, ...SIN, marco: M, seg: 16 }); e.caja('gris', [0.5, 0.03, 0.1], [0, 0.36, 0.05], { ...C, ...SIN, marco: M }); }
   const fr = pared('bloque', 'proa'); e.caja('gris', [15, 0.13, 0.09], [0, 0, 0.03], { ...C, ...SIN, marco: fr(0, 8.9) }); e.caja('gris', [14.7, 0.16, 0.1], [0, 0, 0.02], { ...C, ...SIN, marco: fr(0, 11.76) });
@@ -150,7 +149,7 @@ export function crearSuperestructura(P) {
   // ── Escucha, identificación, radar de navegación, cámaras ──
   const es = P('escucha');
   for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, M = new THREE.Matrix4().makeRotationY(Math.PI / 2 - a).setPosition(11 + Math.cos(a) * 1.72, 25.75, Math.sin(a) * 1.5); es.caja('grisClaro', [0.62, 0.95, 0.34], [0, 0, 0], { marco: M, bisel: 0.05 }); es.torno('oscuro', [[0.2, 0], [0.2, 0.06], [0.05, 0.02], [0, 0.02]], [0, 0.18, 0.16], 'z', { marco: M, rot: [Math.PI / 2, 0, 0], seg: 14, ...SIN }); es.cil('negro', 0.09, 0.1, [0, -0.26, 0.18], 'z', { marco: M, seg: 10, ...SIN }); }
-  es.torno('grisClaro', [[0.5, 0], [0.56, 0.08], [0.52, 0.62], [0.4, 0.86], [0.16, 0.98], [0, 1]], [11, 32.2, 0], 'y', { seg: 20 });
+  es.torno('grisClaro', [[0, 0], [0.5, 0], [0.56, 0.08], [0.52, 0.62], [0.4, 0.86], [0.16, 0.98], [0, 1]], [11, 32.2, 0], 'y', { seg: 20 });
   g.escucha = es.fin();
 
   const id = P('identificacion');
@@ -180,7 +179,7 @@ export function crearSuperestructura(P) {
     for (const [x, y, z, l, inc] of [[18, 14.82, 6.4, 6.4, 0.16], [-20.5, 12.72, 6.4, 7.4, 0.2], [-38.5, 12.72, 6.2, 7.4, 0.2]]) { ra.torno('blanco', base, [x, y, s * z], 'y', { rot: [s * inc, 0, 0], seg: 12 }); ra.cil('blanco', 0.042, l, [x, y + 0.5 + Math.cos(inc) * l / 2, s * (z + Math.sin(inc) * (l / 2 + 0.5))], 'y', { r2: 0.015, rot: [s * inc, 0, 0], seg: 6 }); }
     ra.cil('grisClaro', 0.1, 1.3, [11, 29.95, s * 2.3], 'y', { seg: 10 });
   });
-  g.radios = ra.fin();
+  g.radios = engordar(ra.fin());
 
   // ── Luces de navegación: farol con pantalla, para que cada una se vea solo desde su sector ──
   const lu = P('luces');
@@ -194,8 +193,8 @@ export function crearSuperestructura(P) {
   ch.tronco('gris', CHIM_B, CHIM_T, { bisel: 0.1 }); ch.caja('gris', [11.3, 0.22, 8.1], [-4.9, 9.48, 0], { ...SIN, bisel: 0.05 });
   cerco(ch, 'oscuro', [-9.35, -1.25, -2.85, 2.85, 16.6], [-9.2, -1.5, -2.7, 2.7, 17.7], 0.14); ch.caja('negro', [7.7, 0.1, 5.3], [-5.3, 16.92, 0], { ...SIN, ao: 0.4 });
   for (const [x, z, q, a] of [[-7.4, 0, 0.98, 1.5], [-4.4, -1.2, 0.52, 1.25], [-4.4, 1.2, 0.52, 1.25], [-2.9, -1.2, 0.52, 1.25], [-2.9, 1.2, 0.52, 1.25]]) { const M = new THREE.Matrix4().makeRotationZ(0.14).setPosition(x, 16.9, z); ch.torno('oscuro', [[q, 0], [q, a - 0.1], [q + 0.05, a - 0.06], [q + 0.05, a], [q - 0.05, a]], [0, 0, 0], 'y', { marco: M, seg: 26 }); ch.torno('negro', [[q - 0.05, a], [q - 0.05, 0.3], [0, 0.3]], [0, 0, 0], 'y', { marco: M, seg: 26, ...SIN, ao: 0.35 }); }
-  for (const l of BANDAS) { const w = pared('chimenea', l); for (const x of [-7.35, -2.75]) toma(ch, w(x, 11.7), 2.9, 2.5, { fondo: 0.62, lamas: 9 }); toma(ch, w(-5.2, 15.2), 5.4, 0.7, { fondo: 0.2, lamas: 4 }); }
-  toma(ch, pared('chimenea', 'proa')(0, 12), 3.4, 2.4, { fondo: 0.5, lamas: 9 }); toma(ch, pared('chimenea', 'popa')(0, 12), 3.4, 2.4, { fondo: 0.5, lamas: 9 });
+  for (const l of BANDAS) { const w = pared('chimenea', l); for (const x of [-7.35, -2.75]) toma(ch, w(x, 11.7), 2.9, 2.5, { fondo: 0.62 }); toma(ch, w(-5.2, 15.2), 5.4, 0.7, { fondo: 0.2 }); }
+  toma(ch, pared('chimenea', 'proa')(0, 12), 3.4, 2.4, { fondo: 0.5 }); toma(ch, pared('chimenea', 'popa')(0, 12), 3.4, 2.4, { fondo: 0.5 });
   g.chimenea = ch.fin();
 
   // ── Hangar ──
