@@ -35,6 +35,7 @@ export function fichaSistema(id, app) {
 export function fichaPieza(id, app) {
   const p = PIEZA[id], n = p.necesita, fu = fuentesDe(id), de = dependientesDe(id);
   const datos = [];
+  if (p.lugar) datos.push(['Dónde está', p.lugar]);
   if (p.local) datos.push(['Dónde está', LOCAL[p.local].nombre + (p.otroLocal ? ` y ${LOCAL[p.otroLocal].nombre.toLowerCase()}` : '')]);
   if (n?.kw) datos.push(['Gasta', `${num(n.kw)} kW`]);
   if (n?.kw || n?.cuadro) datos.push(['Se alimenta de', n.doble ? `Cuadro de ${n.cuadro}, con reserva` : `Cuadro de ${n.cuadro}`]);

@@ -156,6 +156,8 @@ export function crearInterior() {
   const c2 = P('co2');
   for (let i = 0; i < 9; i++) for (const q of [0, 1]) { c2.cil('rojo', 0.17, 1.5, [-10.3 + i * 0.42, Y2 + 0.85, -6.9 + q * 0.42], 'y', { seg: 12 }); c2.bola('rojo', 0.17, [-10.3 + i * 0.42, Y2 + 1.6, -6.9 + q * 0.42], { seg: 12, seg2: 8 }); c2.cil('bronce', 0.05, 0.25, [-10.3 + i * 0.42, Y2 + 1.8, -6.9 + q * 0.42], 'y', { seg: 8 }); }
   c2.tubo('rojo', [[-10.6, Y2 + 2.05, -6.7], [-6.6, Y2 + 2.05, -6.7]], 0.07); c2.tubo('rojo', [[-10.6, Y2 + 2.05, -6.7], [-10.6, 1, -6.7]], 0.07);
+  // cuarto propio: murete, dintel, puerta y rejilla
+  c2.caja('interior', [4.9, 1.0, 0.1], [-8.5, Y2 + 0.5, -6.05]); c2.caja('interior', [0.1, 2.7, 1.9], [-6.05, Y2 + 1.35, -7.0]); c2.caja('interior', [4.9, 0.35, 0.1], [-8.5, Y2 + 2.55, -6.05]); for (const x of [-10.9, -7.3, -6.1]) c2.caja('rojo', [0.12, 2.7, 0.12], [x, Y2 + 1.35, -6.05]);
   g.co2 = c2.fin();
 
   // ── CIC ──

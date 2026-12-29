@@ -21,7 +21,7 @@ export const ESCENARIOS = [
     guion: [] },
 
   { id: 'apagon', nombre: 'Apagón', dificultad: 1,
-    resumen: 'Navegas de noche con un solo generador y se para.',
+    resumen: 'Es de noche, estás parado en la mar con un solo generador en marcha, y se para.',
     aprende: 'Qué aguanta con baterías, qué se apaga al instante y por qué nunca se navega sin reserva.',
     meta: 'Devuelve la corriente a los dos cuadros y a todas las cargas.',
     pista: 'El automático está quitado: arranca tú los generadores 2 y 3.',
@@ -83,7 +83,7 @@ export const ESCENARIOS = [
 
   { id: 'fibra', nombre: 'Dos cortes en la fibra', dificultad: 1,
     resumen: 'Se corta el anillo de datos por un punto. Un minuto después, por otro.',
-    aprende: 'Un anillo aguanta un corte sin que nadie lo note. Dos, no.',
+    aprende: 'Un anillo aguanta un corte sin que nadie lo note. Dos en el mismo lado, no.',
     meta: 'Devuelve la conexión al puente y al mástil.',
     pista: 'Un equipo puede empalmar la fibra. Mira en el diario qué zonas se han quedado sueltas.',
     guion: [{ t: 8, tipo: 'fibra', enlaces: ['f2'] }, { t: 60, tipo: 'fibra', enlaces: ['f4'] }],
@@ -131,7 +131,7 @@ export const ESCENARIOS = [
       { t: 60, tipo: 'averia', id: 'cuadro-proa', motivo: 'Cortocircuito en las barras.' },
     ],
     objetivo: e => sinFuego(e) && taponado(e) && agua(e, 150) && conLuz(e) && redEntera(e), minimo: 90,
-    fallo: { si: e => e.peor.locales > 2 || e.danos['generador-3'], texto: 'Se ha perdido la cámara de generadores de popa, que era la que quedaba.' },
+    fallo: { si: e => e.peor.locales > 2 || e.danos['generador-3'], texto: 'El fuego se ha extendido, o se ha perdido la cámara de generadores de popa, que era la que quedaba.' },
     solucion: [
       { t: 16, orden: 'niebla', datos: { local: 'maq-proa', valor: true } },
       { t: 18, orden: 'enviar', datos: { tipo: 'taponar', local: 'maq-popa' } },
