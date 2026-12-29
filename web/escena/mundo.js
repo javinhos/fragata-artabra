@@ -16,8 +16,8 @@ import { elegirCalidad } from './calidad.js';
 import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
-  dia:   { agua: '#3a7480', cuerpo: '#12333f', espuma: '#eef4f3', aguaLuz: 1, sol: '#fff0d9', solI: 4.6, cielo: '#e8f1f4', cieloI: 0.12, sueloH: '#5f7470', frente: 0.9, env: 1.1, expo: 1.4, luces: 1.2, peana: '#1a3c40', sombra: 0.42, resplandor: 0.05 },
-  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 0.62, cielo: '#6f9aa6', cieloI: 0.3, sueloH: '#24465a', frente: 0.75, env: 0.22, expo: 1.8, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
+  dia:   { agua: '#3a7480', cuerpo: '#12333f', espuma: '#eef4f3', aguaLuz: 1, sol: '#fff0d9', solI: 4.6, cielo: '#e8f1f4', cieloI: 0.12, sueloH: '#5f7470', frente: 0.9, env: 1.1, expo: 1.4, luces: 1.2, peana: '#1b2a2d', sombra: 0.42, resplandor: 0.05 },
+  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 0.62, cielo: '#6f9aa6', cieloI: 0.3, sueloH: '#24465a', frente: 0.75, env: 0.22, expo: 1.8, luces: 5, peana: '#0a1719', sombra: 0.8, resplandor: 0.22 },
 };
 
 export const VISTAS = {
@@ -168,7 +168,7 @@ export class Mundo {
     b.rotation.z = -p.asiento / BUQUE.esloraFlotacion + 0.0016 * ola * Math.sin(t * 0.8 + 1);
     b.updateMatrixWorld();
     this.plano.copy(this.planoLocal).applyMatrix4(b.matrixWorld);
-    this.mar.u.uInv.value.copy(b.matrixWorld).invert(); U.uT.value = t; this.mar.u.uVel.value = p.velocidad;
+    const m = this.mar.u; m.uBuque.value.copy(b.matrixWorld); m.uInv.value.copy(b.matrixWorld).invert(); U.uT.value = t; m.uVel.value = p.velocidad; m.uAvance.value += mov * p.velocidad * 0.514; // metros de mar recorridos
     const g = this.giratorios, rpm = p.velocidad / 28 * 9;
     g.radar.rotation.y -= mov * 2.4; g.rotor.rotation.y += mov * (this.rotorEnMarcha ?? 0); g.heliceE.rotation.x += mov * rpm; g.heliceB.rotation.x -= mov * rpm;
 
@@ -180,7 +180,7 @@ export class Mundo {
   dibujar() {
     const buque = this.buque.visible, c = this.camara.position, dentro = c.y < 0 && Math.abs(c.x) < BLOQUE.x && Math.abs(c.z) < BLOQUE.z; this.cielo.cupula.visible = buque; this.render.setClearColor(this.oscuro ? '#0b1c20' : '#e7ebe7', 1);
     // Bajo el agua y con el casco abierto el agua es más clara, para que se vea lo que se está explicando.
-    U.uTurbio.value = dentro ? 0.12 : 1 - 0.2 * this.corte;
+    U.uTurbio.value = dentro ? 0.5 : 1 - 0.2 * this.corte;
     if (!this.pos || !buque) { this.render.render(this.escena, this.camara); return; }
     // El primer fotograma va sin reflejo: hasta que se dibuja el buque no existe el mapa de sombras.
     this.mar.reflejar(this.render, this.escena, this.camara, this.pos.w, this.pos.h, this.corte < 0.5 && !!this.sol.shadow.map); this.pos.dibujar(this.escena, this.camara);

@@ -199,13 +199,16 @@ export const IMBORNALES = [-65, -57, -49.5, -42.5, -34, -25.5, -16, -7.5, 1.5, 1
 // Lo mismo que mediaManga en la flotación, para el sombreador del mar.
 export const GLSL_CASCO = /* glsl */`
   float quilla(float x){ return x < -30. ? -5.2 + 4.4*pow((-30.-x)/40.,2.) : -5.2; }
-  float mangaFlot(float x){
-    float u = (x+70.)/136.;
-    if (u<0. || u>1.) return -1.;
-    float f = 1.;
-    if (u>.55) f = max(0., 1.-pow((u-.55)/.45, 2.36));
-    else if (u<.3) f = 1.-.198*pow((.3-u)/.3, 2.);
-    return 8.55*f;
+  // La misma cuenta que mediaManga(), para alturas cercanas a la flotación. Fuera del buque da -1.
+  float mangaEn(float x, float y){
+    float q = quilla(x), e = -70.-y*.1, r = y < 0. ? 66.-8.*pow(clamp(-y/5.2,0.,1.),2.2) : 66.+6.5*pow(y/8.4,.9), u = (x-e)/(r-e);
+    if (u<0. || u>1. || y<q) return -1.;
+    float alto = clamp((y+5.2)/11.2,0.,1.), f = 1., proa = clamp((u-.5)*2.,0.,1.);
+    if (u>.55) f = max(0., 1.-pow((u-.55)/.45, 1.55+1.75*alto));
+    else if (u<.3) f = 1.-(.3-.22*alto)*pow((.3-u)/.3, 2.);
+    float h = clamp((y-q)/(3.4+3.*proa),0.,1.);
+    return (8.55+.1*clamp(y,0.,3.))*f*pow(max(0.,1.-pow(1.-h, 2.6-1.2*proa)), .45+.35*proa);
   }
+  float mangaFlot(float x){ return mangaEn(x, 0.); }
   float rodaBaja(float y){ return 66. - 8.*pow(clamp(-y/5.2,0.,1.),2.2); }
 `;

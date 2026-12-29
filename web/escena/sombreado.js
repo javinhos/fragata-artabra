@@ -21,7 +21,8 @@ export const U = {
 // cuanto más largo, más se pierde el color (el rojo, primero) y más se ve el del agua.
 export const GLSL_AGUA = /* glsl */`
   uniform float uFrente, uTurbio, uAguaLuz; uniform vec3 uAguaCol;
-  const vec3 ABSORBE = vec3(.42, .07, .058);
+  // Desde arriba el agua es turbia y tapa pronto la obra viva. A través de la pared de resina es más clara: se ve el buque entero.
+  const vec3 ABSORBE_ARRIBA = vec3(1.15, .34, .30), ABSORBE_PARED = vec3(.085, .026, .021);
   const float APAGA = .07; // cuánta luz del cielo se pierde por metro de fondo
   float tramoAgua(vec3 cam, vec3 d, float largo, out float t0) {
     vec3 mn = vec3(-${BLOQUE.x.toFixed(1)}, ${BLOQUE.fondo.toFixed(1)}, -${BLOQUE.z.toFixed(1)}), mx = vec3(${BLOQUE.x.toFixed(1)}, 0., uFrente);
@@ -33,7 +34,8 @@ export const GLSL_AGUA = /* glsl */`
   vec3 conAgua(vec3 c, vec3 P, vec3 cam) {
     vec3 d = P - cam; float largo = length(d), t0; d /= largo;
     float s = tramoAgua(cam, d, largo, t0); if (s <= 0.) return c;
-    vec3 e = ABSORBE*uTurbio; float h0 = max(0., -(cam.y + d.y*t0)), hP = max(0., -P.y);
+    float h0 = max(0., -(cam.y + d.y*t0)), hP = max(0., -P.y), arriba = step(.001,t0)*smoothstep(.12,.02,h0); vec3 e = mix(ABSORBE_PARED, ABSORBE_ARRIBA, arriba)*uTurbio;
+    s *= mix(1., smoothstep(.4,.75,hP), arriba); // el agua baja de cero en el valle de cada ola: lo que asoma ahí está seco
     vec3 e2 = max(e - APAGA*d.y, vec3(.004));
     vec3 brillo = uAguaCol*uAguaLuz*exp(-APAGA*h0) * e*(1.-exp(-e2*s))/e2;
     return c*exp(-e*s)*exp(-APAGA*hP*.6) + brillo;

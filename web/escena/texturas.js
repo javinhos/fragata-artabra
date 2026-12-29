@@ -33,8 +33,8 @@ const RECETAS = {
     /* glsl */`vec2 c = celdaP(vUv*120., vec2(120.)); gl_FragColor = vec4(pend*.5+.5, smoothstep(.6,.1,c.x)*(.5+.5*azar(floor(vUv*120.))), nubeP(vUv*6., vec2(6.)));`, 2.2) },
   // Mar rizado: cuarenta trenes de olas cortas que se repiten sin costura.
   ondas: { metros: 24, lado: 1024, fs: relieve(/* glsl */`
-    float alto(vec2 uv){ float h = 0.; for (int i=0;i<44;i++){ float f = float(i); vec2 r = azar2(vec2(f*1.7+.3, 3.1)); float k = 3.+pow(r.x,1.5)*46., a = (r.y-.5)*2.6; vec2 v = floor(k*vec2(cos(a),sin(a))+.5); float q = max(1.,length(v));
-      float c = .5+.5*cos(6.2831853*(dot(v,uv)+azar(vec2(f,7.3)))); h += .185/q*(c*c*.6+c*.4); } return h; }`,
+    float alto(vec2 uv){ float h = 0.; uv += .034*vec2(nubeP(uv*7., vec2(7.))-.5, nubeP(uv*7.+31., vec2(7.))-.5); for (int i=0;i<60;i++){ float f = float(i); vec2 r = azar2(vec2(f*1.7+.3, 3.1)); float k = 3.+pow(r.x,1.5)*66., a = (r.y-.5)*3.; vec2 v = floor(k*vec2(cos(a),sin(a))+.5); float q = max(1.,length(v));
+      h += .118/q*exp(1.5*(cos(6.2831853*(dot(v,uv)+azar(vec2(f,7.3))))-1.)); } return h; }`,
     /* glsl */`gl_FragColor = vec4(pend*.5+.5, clamp(alto(vUv)*1.35-.05,0.,1.), 1.);`, 1.5) },
   // Espuma: encaje, burbujas y calvas.
   espuma: { metros: 11, lado: 1024, fs: /* glsl */`
