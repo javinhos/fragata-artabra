@@ -45,7 +45,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/web.e2e.mjs": {
-  "lineas": 55,
+  "lineas": 51,
   "usa": []
  },
  "servidor.mjs": {

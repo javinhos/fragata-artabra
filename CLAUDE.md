@@ -9,6 +9,7 @@ Web 3D y simulador de averías de una fragata ficticia. Módulos ES sin compilar
 - `npm run mapa`: regenera `web/datos/codigo.js`. Ejecútalo si añades, quitas o renombras un archivo.
 - `npm run simular -- <escenario> [--resolver]`: el motor en la terminal.
 - `npm run test:web`: recorrido completo en navegador (necesita Playwright).
+- `node herramientas/vistas.mjs <nombre> [comparar-con]`: fotos del buque desde sitios fijos y coste de dibujo.
 
 ## Reglas de arquitectura
 
@@ -32,4 +33,4 @@ Castellano de España, tuteo, frases cortas, sin tecnicismos sin explicar. `resu
 
 `npm run mapa && npm test`, y mira la web a mano en claro, oscuro y a 390 px de ancho.
 
-Hay skills para lo habitual: `/nueva-pieza`, `/nuevo-escenario` y `/revisar-web`. Y dos agentes: `revisor-naval` (hechos) y `probador-simulador` (jugar y buscar fallos).
+Hay skills para lo habitual: `/nueva-pieza`, `/nuevo-escenario`, `/revisar-web` y `/modelo-realista` (léela antes de tocar `web/escena`). Y tres agentes: `revisor-naval` (hechos), `probador-simulador` (jugar y buscar fallos) y `critico-visual` (juzgar el 3D por sus capturas).

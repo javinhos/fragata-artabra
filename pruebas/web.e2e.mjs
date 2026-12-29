@@ -1,15 +1,11 @@
 // Recorrido completo en un navegador de verdad: npm run test:web
 // Necesita Playwright (ver README). Levanta su propio servidor.
 import { spawn } from 'node:child_process';
-import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
-
-const req = createRequire(import.meta.url);
-let pw; try { pw = req('playwright'); } catch { try { pw = req(process.env.PLAYWRIGHT ?? 'playwright'); } catch { console.log('Falta Playwright. Ejecuta: npm install --no-save playwright && npx playwright install chromium'); process.exit(1); } }
+import { abrirNavegador } from '../herramientas/navegador.mjs';
 
 const servidor = spawn(process.execPath, ['servidor.mjs'], { env: { ...process.env, PORT: '4199' }, stdio: 'ignore' });
-const opciones = { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'], ...(process.env.CANAL ? { channel: process.env.CANAL } : {}) };
-const nav = await pw.chromium.launch(opciones);
+const nav = await abrirNavegador();
 const errores = []; let n = 0;
 const paso = async (nombre, fn) => { const t = Date.now(); await fn(); n++; console.log(`ok  ${nombre} (${((Date.now() - t) / 1000).toFixed(1)} s)`); };
 
