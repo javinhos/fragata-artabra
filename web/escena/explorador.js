@@ -4,9 +4,20 @@ import * as THREE from 'three';
 
 const AMARILLO = new THREE.Color('#ffc629'), NEUTRO = new THREE.Color('#c4cbc8'), NEUTRO_N = new THREE.Color('#3b4b4e');
 const ROJO = new THREE.Color('#e02d22'), AMBAR = new THREE.Color('#f0a30a');
-const GRANDES = new Set(['casco', 'mamparos', 'anillo', 'combustible', 'niebla', 'bombas-incendio', 'bombas-achique', 'ventilacion', 'alojamientos', 'ejes']);
+const GRANDES = new Set(['casco', 'mamparos', 'anillo', 'ejes']);          // se ven mejor con el buque entero
+const SUAVES = new Set(['casco', 'mamparos']);                             // ocupan mucho: se iluminan poco
+// Piezas repartidas por varios sitios: dónde mirar [x, y, z] y con qué radio, en metros.
+const ENCUADRE = {
+  luces: [21, 16.4, 5, 8], radios: [-29, 14.5, 4, 13], satelite: [6.4, 13.4, 6.2, 4], senuelos: [1.6, 10, 5, 4], embarcaciones: [-14, 11, 5.6, 6], balsas: [-1.5, 10, 6.9, 5.5],
+  alojamientos: [24, 2, -2, 8], ventilacion: [9.5, 10.2, -1.5, 7], niebla: [-4, 1.6, -3, 9], 'bombas-incendio': [-28, -1.2, -1, 8], 'bombas-achique': [-13, -2.6, -1, 6], combustible: [44, -2.6, 0, 13],
+  co2: [-8.6, 4.6, -6.6, 4.5], ancla: [62.4, 5.6, 2.5, 5], 'sonar-remolcado': [-61, 1.4, -1, 9], aletas: [1, -4.4, 7.6, 5], timones: [-65, -3, 3.8, 6], helices: [-61.5, -4, 3.8, 5.5], 'radar-aire': [12.4, 20.4, 2, 8], puente: [24, 13.6, 2, 9], trozos: [-14, 4.4, -2, 4.5],
+};
+// Lo que tapa a una pieza se vuelve transparente mientras está elegida.
+const TAPAN = { 'motor-electrico-babor': ['motor-electrico-estribor'], reductora: ['motor-electrico-estribor'], 'generador-2': ['generador-1'], 'generador-4': ['generador-3'], turbina: [], potabilizadora: [] };
 const DENTRO = new Set(['ejes', 'helices', 'timones', 'aletas', 'sonar-casco']);
-const DIRECCION = { helices: [-0.75, 0.12, 1], timones: [-0.75, 0.1, 1], aletas: [0.6, 0.0, 1], 'sonar-casco': [0.7, 0.02, 1], helicoptero: [0.8, 0.45, 1], 'cubierta-vuelo': [-0.5, 0.75, 0.9], lanzadores: [0.5, 0.8, 1], hangar: [-0.95, 0.4, 0.9], canon: [0.9, 0.35, 1], ancla: [0.9, 0.12, 1], luces: [0.5, 0.3, 1], embarcaciones: [0.35, 0.5, 1], balsas: [0.2, 0.4, 1], casco: [0.7, 0.32, 1] };
+const DIRECCION = { niebla: [0.12, 0.0, 1], helices: [-0.75, 0.12, 1], timones: [-0.75, 0.1, 1], aletas: [0.6, 0.0, 1], 'sonar-casco': [0.7, 0.02, 1], helicoptero: [0.8, 0.45, 1], 'cubierta-vuelo': [-0.5, 0.75, 0.9], lanzadores: [0.5, 0.8, 1], hangar: [-0.95, 0.4, 0.9], canon: [0.9, 0.35, 1], ancla: [0.9, 0.12, 1], luces: [0.5, 0.3, 1], embarcaciones: [0.35, 0.5, 1], balsas: [0.2, 0.4, 1], casco: [0.7, 0.32, 1] };
+
+const est2 = (estados, id) => { const s = estados?.[id]; return s && s !== 'bien'; };
 
 export class Explorador {
   constructor(mundo, { alPasar, alElegir }) {
@@ -40,7 +51,7 @@ export class Explorador {
     this.raton.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
     this.rayo.setFromCamera(this.raton, this.mundo.camara);
     const inv = this.mundo.buque.matrixWorld.clone().invert(), zc = this.mundo.planoLocal.constant, p = new THREE.Vector3();
-    for (const h of this.rayo.intersectObjects(this.mallas.filter(o => this.visible(o)), false)) {
+    for (const h of this.rayo.intersectObjects(this.mallas.filter(o => !o.userData.oculta && this.visible(o)), false)) {
       if (h.object.userData.corta && p.copy(h.point).applyMatrix4(inv).z > zc + 0.01) continue; // esa parte está recortada
       return h.object.userData.id;
     }
@@ -88,9 +99,9 @@ export class Explorador {
     if (dentro !== (m.corteMeta === 1)) m.abrir(dentro);
     if (GRANDES.has(id)) { m.vista(dentro ? 'interior' : 'exterior', s); return; }
     // Si la pieza está repartida por varios sitios, basta con encuadrar el grupo mayor.
-    const b = this.caja(id), c = b.getCenter(new THREE.Vector3()), r = b.getSize(new THREE.Vector3()).length() / 2;
+    const e = ENCUADRE[id], b = this.caja(id), c = e ? new THREE.Vector3(e[0], e[1], e[2]) : b.getCenter(new THREE.Vector3()), r = e ? e[3] : b.getSize(new THREE.Vector3()).length() / 2;
     const cam = m.camara, media = Math.tan(cam.fov * Math.PI / 360) * Math.min(1, cam.aspect);
-    const d = Math.min(210, Math.max(dentro ? 26 : 30, r / media * 1.45));
+    const d = Math.min(210, Math.max(24, r / media * 1.4));
     const dir = new THREE.Vector3(...(DIRECCION[id] ?? (dentro ? [0.16, 0.2, 1] : [0.6, 0.36, 1]))).normalize();
     m.volar(c.clone().addScaledVector(dir, d), c, s);
   }
@@ -111,8 +122,13 @@ export class Explorador {
       const est = this.estados?.[id];
       if (est === 'caido' && id !== 'casco') { col.lerp(ROJO, 0.72); emi?.copy(ROJO); emiI = 0.34; }
       else if (est === 'tocado' && id !== 'mamparos') { col.lerp(AMBAR, 0.55); emi?.copy(AMBAR); emiI = 0.16; }
+      const oculta = TAPAN[this.elegida]?.includes(id);
+      if (m.transparent !== !!oculta && m.name !== 'gasoil') { m.transparent = !!oculta; m.depthWrite = !oculta; m.needsUpdate = true; }
+      if (m.name !== 'gasoil') m.opacity = oculta ? 0.1 : 1; o.userData.oculta = oculta;
+      // Con algo elegido, lo demás pierde color para que se vea dónde está.
+      if (this.elegida && id !== this.elegida && !est2(this.estados, id)) { col.lerp(neutro, o.userData.mat === 'casco' ? 0.12 : 0.5); emiI *= 0.5; }
       const fuerte = id === this.elegida ? 0.42 : id === this.encima ? 0.26 : 0;
-      if (fuerte && emi) { const suave = GRANDES.has(id) ? 0.4 : 1; emi.lerp(AMARILLO, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(AMARILLO, 0.3 * suave); }
+      if (fuerte && emi) { const suave = SUAVES.has(id) ? 0.4 : 1; emi.lerp(AMARILLO, 0.85); emiI = Math.max(emiI * 0.4, fuerte * suave); col.lerp(AMARILLO, 0.3 * suave); }
       m.color.copy(col); if (emi) { m.emissive.copy(emi); m.emissiveIntensity = emiI; }
     }
     for (const [id, l] of this.bordes) l.visible = id === this.elegida || id === this.encima;
@@ -138,14 +154,14 @@ export class Explorador {
       const b = this.ancla(id), alto = 2 + a.distanceTo(b) * 0.16, m = a.clone().add(b).multiplyScalar(0.5); m.y += alto; m.z += 3 + alto * 0.5;
       const c = new THREE.QuadraticBezierCurve3(haciaMi ? b : a, m, haciaMi ? a : b);
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.8, depthTest: false });
-      const t = new THREE.Mesh(new THREE.TubeGeometry(c, 36, 0.11, 6), mat); t.renderOrder = 20; t.raycast = () => {};
-      const p = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })); p.renderOrder = 21; p.raycast = () => {}; p.userData = { c, f: Math.random() };
-      const q = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), p.material); q.position.copy(b); q.renderOrder = 21; q.raycast = () => {};
+      const t = new THREE.Mesh(new THREE.TubeGeometry(c, 36, 0.085, 6), mat); t.renderOrder = 20; t.raycast = () => {};
+      const p = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true })); p.renderOrder = 21; p.raycast = () => {}; p.userData = { c, f: Math.random() };
+      const q = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), p.material); q.position.copy(b); q.renderOrder = 21; q.raycast = () => {};
       this.grupoLineas.add(t, p, q);
     };
     fuentes.forEach(id => una(id, '#e0a100', true)); dependientes.forEach(id => una(id, '#2a78d6', false));
   }
-  ancla(id) { const c = this.centro(id); if (GRANDES.has(id)) { if (id === 'anillo') c.set(-9, 5.5, 0.3); if (id === 'combustible') c.set(-4, -4.7, 0); if (id === 'casco') c.set(40, 2, 6); if (id === 'niebla') c.set(-4, 2.8, -3); } return c; }
+  ancla(id) { const e = this.raiz === this.mundo.buque && ENCUADRE[id]; if (e) return new THREE.Vector3(e[0], e[1], e[2]); const c = this.centro(id); if (GRANDES.has(id)) { if (id === 'anillo') c.set(-9, 5.5, 0.3); if (id === 'casco') c.set(40, 2, 6); } return c; }
   quitarLineas() { for (const o of [...this.grupoLineas.children]) { o.geometry.dispose(); o.material.dispose(); this.grupoLineas.remove(o); } }
 
   // Punto de la pantalla donde está una pieza (para colgarle la etiqueta).

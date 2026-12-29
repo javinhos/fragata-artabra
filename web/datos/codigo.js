@@ -82,7 +82,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/explorador.js": {
-  "lineas": 162,
+  "lineas": 178,
   "usa": []
  },
  "web/escena/exterior.js": {
@@ -102,7 +102,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/mapa-codigo.js": {
-  "lineas": 41,
+  "lineas": 42,
   "usa": [
    "web/datos/modulos.js"
   ]
@@ -122,7 +122,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/escena/mundo.js": {
-  "lineas": 140,
+  "lineas": 156,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",
@@ -194,7 +194,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/app.js": {
-  "lineas": 119,
+  "lineas": 128,
   "usa": [
    "web/ui/dom.js",
    "web/escena/mundo.js",
@@ -223,7 +223,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/ui/ficha.js": {
-  "lineas": 56,
+  "lineas": 66,
   "usa": [
    "web/ui/dom.js",
    "web/datos/piezas.js",
@@ -241,7 +241,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/simulador.js": {
-  "lineas": 208,
+  "lineas": 215,
   "usa": [
    "web/ui/dom.js",
    "web/sim/motor.js",

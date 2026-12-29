@@ -71,8 +71,22 @@ export class Mundo {
     const u = this.mar.u; u.uSomero.value.set(t.somero); u.uHondo.value.set(t.hondo); u.uCielo.value.set(t.cielo); u.uEspuma.value.set(t.espuma);
     this.mar.peana.material.color.set(t.peana); this.mar.sombra.material.opacity = t.sombra; this.render.toneMappingExposure = t.expo;
     this.escena.environment?.dispose?.(); this.escena.environment = this.crearEntorno(t); this.escena.environmentIntensity = t.env;
-    for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat.startsWith('luz')) o.material.emissiveIntensity = t.luces; });
+    // De noche se encienden las luces de navegación y los portillos.
+    const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };
+    for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
+    for (const g of this.piezas.get('casco') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 2.2 : 0, '#ffcf87'); });
+    this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.95 : 0.35; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }
     this.sucio = true;
+  }
+
+  // Resplandor de las luces de navegación.
+  crearHalos() {
+    const c = document.createElement('canvas'); c.width = c.height = 64; const k = c.getContext('2d'), g = k.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.25, 'rgba(255,255,255,.45)'); g.addColorStop(1, 'rgba(255,255,255,0)'); k.fillStyle = g; k.fillRect(0, 0, 64, 64);
+    const map = new THREE.CanvasTexture(c);
+    return [['#ff3426', 23, 14.6, -7.3, 6], ['#19f08a', 23, 14.6, 7.3, 6], ['#fff1cf', 11.4, 28.8, 0.5, 6], ['#fff1cf', 24.8, 15.4, 0.3, 4.5], ['#fff1cf', -71, 5.4, 0, 5]].map(([col, x, y, z, r]) => {
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x, y, z); s.userData.r = r; s.raycast = () => {}; s.renderOrder = 15; this.buque.add(s); return s;
+    });
   }
 
   // Un cielo sencillo para que el metal y los cristales tengan algo que reflejar.
@@ -88,12 +102,14 @@ export class Mundo {
   medir() {
     const p = this.lienzo.parentElement, w = Math.max(1, p.clientWidth), h = Math.max(1, p.clientHeight);
     this.render.setPixelRatio(Math.min(devicePixelRatio || 1, w < 720 ? 1.75 : 2)); this.render.setSize(w, h, false);
-    this.camara.aspect = w / h; this.camara.updateProjectionMatrix(); this.ancho = w; this.alto = h;
+    this.ancho = w; this.alto = h; this.camara.aspect = w / h; this.margen(this.margenArriba ?? 0);
   }
+  // Baja el centro de la imagen para dejar sitio a los instrumentos de arriba.
+  margen(px) { this.margenArriba = px; this.camara.setViewOffset(this.ancho, this.alto, 0, -px / 2, this.ancho, this.alto); this.camara.updateProjectionMatrix(); }
 
   // En pantallas estrechas hay que alejarse para que quepan los 142 m.
   ajustar(pos, mira) {
-    const k = Math.max(0.94, Math.min(2.8, 1.62 / this.camara.aspect)), m = new THREE.Vector3(...mira);
+    const k = Math.max(0.68, Math.min(2.8, 1.42 / this.camara.aspect)), m = new THREE.Vector3(...mira);
     return [new THREE.Vector3(...pos).sub(m).multiplyScalar(k).add(m), m];
   }
   volar(pos, mira, s = 1.2) {

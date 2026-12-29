@@ -4,27 +4,28 @@ import { MODULOS, CAPAS } from '../datos/modulos.js';
 import { CODIGO } from '../datos/codigo.js';
 
 const AN = 15, FO = 9.5, HUECO = 2.2;
-const COL = { datos: [0, 1], sim: [1, 2], escena: [2, 3], ui: [3, 2], fuera: [4, 1] }; // orden y columnas de cada capa
+const FILAS = [[['datos', 2], ['sim', 3], ['fuera', 2]], [['escena', 4], ['ui', 3]]]; // capas de cada fila, con sus columnas
 
 export function crearMapaCodigo() {
-  const raiz = new THREE.Group(), piezas = new Map(); let x = 0;
-  for (const [capa, [, cols]] of Object.entries(COL)) {
+  const raiz = new THREE.Group(), piezas = new Map(), ancho = f => f.reduce((a, [, c]) => a + c * (AN + HUECO) + HUECO + 6, -6);
+  FILAS.forEach((fila, nf) => { let x = -ancho(fila) / 2; for (const [capa, cols] of fila) {
     const suyos = MODULOS.filter(m => m.capa === capa).sort((a, b) => CODIGO[b.archivo].lineas - CODIGO[a.archivo].lineas);
     const filas = Math.ceil(suyos.length / cols), w = cols * (AN + HUECO) + HUECO, f = filas * (FO + HUECO) + HUECO + 6;
     const base = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, f), new THREE.MeshStandardMaterial({ color: new THREE.Color(CAPAS[capa].color).multiplyScalar(0.55), roughness: 0.8 }));
-    base.position.set(x + w / 2, -0.6, 0); base.receiveShadow = true; raiz.add(base);
-    const rot = letra(CAPAS[capa].nombre, w - 2, 4.4, { tinta: '#ffffff', fondo: null, tam: 0.8 }); rot.rotation.x = -Math.PI / 2; rot.position.set(x + w / 2, 0.03, f / 2 - 3); raiz.add(rot);
+    const z0 = nf ? 27 : -26;
+    base.position.set(x + w / 2, -0.6, z0); base.receiveShadow = true; raiz.add(base);
+    const rot = letra(CAPAS[capa].nombre, w - 2, 4.4, { tinta: '#ffffff', fondo: null, tam: 0.8 }); rot.rotation.x = -Math.PI / 2; rot.position.set(x + w / 2, 0.03, z0 + f / 2 - 3); raiz.add(rot);
     suyos.forEach((m, i) => {
       const alto = 1.6 + CODIGO[m.archivo].lineas / 26, g = new THREE.Group();
       const c = new THREE.Mesh(new THREE.BoxGeometry(AN, alto, FO), new THREE.MeshStandardMaterial({ color: CAPAS[capa].color, roughness: 0.55 })); c.position.y = alto / 2; c.castShadow = c.receiveShadow = true; c.userData.mat = 'bloque'; g.add(c);
       const t = letra(m.nombre, AN - 1, FO - 1, { tinta: '#13282b', fondo: '#ffffff' }); t.rotation.x = -Math.PI / 2; t.position.y = alto + 0.04; g.add(t); t.userData.sinTocar = true;
-      g.position.set(x + HUECO + AN / 2 + (i % cols) * (AN + HUECO), 0, -f / 2 + HUECO + FO / 2 + Math.floor(i / cols) * (FO + HUECO));
+      g.position.set(x + HUECO + AN / 2 + (i % cols) * (AN + HUECO), 0, z0 - f / 2 + HUECO + FO / 2 + Math.floor(i / cols) * (FO + HUECO));
       g.userData.pieza = m.id; raiz.add(g); piezas.set(m.id, [g]);
     });
-    x += w + 7;
-  }
-  raiz.position.x = -(x - 7) / 2; raiz.updateMatrixWorld(true);
-  return { raiz, piezas, ancho: x - 7 };
+    x += w + 6;
+  } });
+  raiz.updateMatrixWorld(true);
+  return { raiz, piezas };
 }
 
 // Rótulo pintado en un plano, partido en dos líneas si no cabe.

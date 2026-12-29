@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const { min, max, pow, abs } = Math;
 const lim = (v, a, b) => min(b, max(a, v));
 
-export const quilla = x => x < -35 ? -5.2 + 4.3 * ((-35 - x) / 35) ** 2 : -5.2;
+export const quilla = x => x < -30 ? -5.2 + 4.4 * ((-30 - x) / 40) ** 2 : -5.2;
 export const cubiertaAlta = x => x < 30 ? 6 : 6 + 2.3 * ((x - 30) / 42) ** 2;
 const roda = y => y < 0 ? 66 - 8 * pow(lim(-y / 5.2, 0, 1), 2.2) : 66 + 6.5 * pow(lim(y / 8.4, 0, 1), 0.9);
 const espejo = y => -70 - y * 0.1;
@@ -184,7 +184,7 @@ function pinturaBabor(numeral) {
 
 // Lo mismo que mediaManga en la flotación, para el sombreador del mar.
 export const GLSL_CASCO = /* glsl */`
-  float quilla(float x){ return x < -35. ? -5.2 + 4.3*pow((-35.-x)/35.,2.) : -5.2; }
+  float quilla(float x){ return x < -30. ? -5.2 + 4.4*pow((-30.-x)/40.,2.) : -5.2; }
   float mangaFlot(float x){
     float u = (x+70.)/136.;
     if (u<0. || u>1.) return -1.;

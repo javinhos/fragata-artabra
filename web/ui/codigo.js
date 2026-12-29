@@ -12,7 +12,7 @@ const total = MODULOS.reduce((a, m) => a + CODIGO[m.archivo].lineas, 0);
 export function crearVistaCodigo(app) {
   let mapa = null;
   const chips = ids => h('ul', { class: 'fichas' }, ids.map(id => h('li', {}, h('button', { color: color[id].color, onclick: () => app.elegir(id) }, MODULO[id].nombre))));
-  const encuadre = s => { const k = Math.max(1, 1.75 / app.mundo.camara.aspect); app.mundo.volar([12 * k, 150 * k, 186 * k], [0, 0, 4], s); };
+  const encuadre = s => { const k = Math.max(0.9, 1.3 / app.mundo.camara.aspect); app.mundo.volar([10 * k, 158 * k, 132 * k], [0, 0, 2], s); };
 
   function riel() {
     poner($('riel'), Object.entries(CAPAS).map(([id, c]) => { const s = MODULOS.filter(m => m.capa === id); return h('div', { class: 'sistema' }, h('button', { onclick: () => { app.exp.filtro = app.exp.filtro === id ? null : id; app.exp.pintar(); } }, h('i', { color: c.color }), h('span', {}, c.nombre), h('span', {}, s.length)), h('ul', {}, s.map(m => h('li', {}, h('button', { 'aria-current': app.elegida === m.id ? 'true' : null, onclick: () => app.elegir(m.id) }, m.nombre))))); }));
@@ -20,7 +20,7 @@ export function crearVistaCodigo(app) {
   const inicio = () => [
     h('h2', {}, 'El programa, por dentro'),
     h('p', { class: 'entrada' }, `Cada bloque es un archivo del proyecto, y cuanto más alto, más líneas tiene. Son ${MODULOS.length} archivos y ${num(total)} líneas.`),
-    h('section', {}, h('h3', {}, 'Cómo viaja la información'), h('p', {}, 'Los datos dicen qué hay a bordo. El motor calcula qué ocurre. La escena lo dibuja. La interfaz recoge lo que haces y se lo pasa al motor. Ninguna parte se salta a la siguiente, y por eso el motor se puede probar sin abrir el navegador.')),
+    h('section', {}, h('h3', {}, 'Cómo viaja la información'), h('p', {}, 'Los datos dicen qué hay a bordo. El motor calcula qué ocurre. La escena lo dibuja. La interfaz recoge lo que haces y se lo pasa al motor. El motor no conoce ni la escena ni la interfaz, y por eso se puede probar sin abrir el navegador.')),
     h('section', {}, h('h3', {}, 'Las cinco capas'), Object.values(CAPAS).map(c => h('p', { style: 'margin-top:8px' }, h('span', { class: 'clave', color: c.color }), ' ', h('b', {}, c.nombre + '. '), c.idea))),
     h('section', {}, h('h3', {}, 'Por dónde empezar a leer'), chips(['mod-piezas', 'mod-motor', 'mod-mundo', 'mod-app'])),
   ];

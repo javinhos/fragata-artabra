@@ -241,9 +241,9 @@ export function crearExterior() {
 
   const ej = P('ejes');
   ej.dosBandas(s => {
-    ej.tubo('acero', [[-17, -2.05, s * 3.6], [-61.2, -3.75, s * 3.8]], 0.26, { seg: 14 });
-    for (const x of [-27, -37, -47]) { const y = -2.05 - 1.7 * (-17 - x) / 44.2; ej.caja('maquina', [1, 1.1, 1.1], [x, y - 0.1, s * 3.7]); }
-    ej.caja('minio', [0.5, 2.1, 0.22], [-58.2, -2.65, s * 3.4], { rot: [s * 0.35, 0, 0] }); ej.caja('minio', [0.5, 2.1, 0.22], [-58.2, -2.65, s * 4.2], { rot: [s * -0.35, 0, 0] });
+    ej.tubo('acero', [[-17, -2.05, s * 3.6], [-61.2, -4.1, s * 3.8]], 0.26, { seg: 14 });
+    for (const x of [-27, -37, -47]) { const y = -2.05 - 2.05 * (-17 - x) / 44.2; ej.caja('maquina', [1, 1.1, 1.1], [x, y - 0.1, s * 3.7]); }
+    ej.caja('minio', [0.5, 2.1, 0.22], [-58.2, -3.0, s * 3.4], { rot: [s * 0.35, 0, 0] }); ej.caja('minio', [0.5, 2.1, 0.22], [-58.2, -3.0, s * 4.2], { rot: [s * -0.35, 0, 0] });
   });
   g.ejes = ej.fin();
 
@@ -251,7 +251,7 @@ export function crearExterior() {
   for (const s of [1, -1]) {
     const h2 = P('helices'); h2.cil('bronce', 0.52, 1.1, [0, 0, 0], 'x', { r2: 0.42 }); h2.bola('bronce', 0.44, [-0.6, 0, 0], { esc: [1.5, 1, 1] });
     for (let i = 0; i < 5; i++) { const pala = geoPala(s), M = new THREE.Matrix4().makeRotationX(i * Math.PI * 2 / 5); pala.applyMatrix4(M); h2.mas('bronce', pala); }
-    const q = h2.fin(); q.position.set(-61.9, -3.78, s * 3.8); q.name = 'helice' + (s > 0 ? 'E' : 'B'); g.helices.add(q);
+    const q = h2.fin(); q.position.set(-61.9, -4.13, s * 3.8); q.scale.setScalar(0.86); q.name = 'helice' + (s > 0 ? 'E' : 'B'); g.helices.add(q);
   }
 
   const so = P('sonar-casco');

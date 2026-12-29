@@ -40,6 +40,9 @@ try {
     const px = Math.max(8, Math.min(r.width - w - 8, p[0] + 18)), py = p[1] + a + 26 > r.height ? p[1] - a - 14 : p[1] + 18;
     etiqueta.style.transform = `translate(${px}px, ${Math.max(8, py)}px)`;
   }
+  // El modelo se centra en el hueco libre que dejan los instrumentos.
+  app.margen = () => { const i = $('instrumentos'); mundo.margen(i.hidden ? 0 : i.offsetTop + i.offsetHeight); };
+  new ResizeObserver(() => app.margen()).observe($('instrumentos'));
   const exp = app.exp = new Explorador(mundo, { alPasar, alElegir: (id, o) => app.elegir(id, o) });
   exp.usar(mundo.piezas, color);
   app.marcas = new Marcas($('marcas'), mundo); app.efectos = new Efectos(mundo);
@@ -59,7 +62,13 @@ try {
   };
   const marcarHash = id => { const v = id ?? (app.modoActual === 'explorar' ? '' : app.modoActual === 'simular' ? 'simulador' : 'codigo'); if (location.hash.slice(1) !== v) history.replaceState(null, '', v ? '#' + v : location.pathname + location.search); };
 
-  app.filtrar = sistema => { exp.filtro = sistema; app.efectos.veFibra = sistema === 'mando' || app.elegida === 'anillo'; exp.pintar(); if (sistema && ['mando', 'energia', 'propulsion', 'vida', 'seguridad'].includes(sistema) && mundo.corteMeta !== 1) app.vista('interior'); };
+  app.filtrar = sistema => {
+    exp.filtro = sistema; if (app.elegida || app.parada != null) { app.elegida = null; app.parada = null; exp.elegir(null); marcarHash(null); }
+    poner(panel, sistema ? ficha.fichaSistema(sistema, app) : ficha.bienvenida(app)); panel.scrollTop = 0;
+    app.efectos.veFibra = sistema === 'mando' || app.elegida === 'anillo'; exp.pintar();
+    if (sistema && ['mando', 'energia', 'propulsion', 'vida', 'seguridad'].includes(sistema) && mundo.corteMeta !== 1) app.vista('interior');
+    else if (sistema && ['casco', 'sensores', 'defensa'].includes(sistema) && (mundo.corteMeta === 1 || mundo.vistaActual !== 'exterior')) app.vista('exterior');
+  };
   app.vista = v => { mundo.vista(v); pintarVistas(); };
   const pintarVistas = () => { for (const b of $('vistas').children) b.setAttribute('aria-pressed', String(b.dataset.vista === (mundo.corteMeta === 1 ? 'interior' : mundo.vistaActual === 'interior' ? 'exterior' : mundo.vistaActual))); };
   mundo.alPintar.push(() => { if (pintarVistas.antes !== mundo.corteMeta) { pintarVistas.antes = mundo.corteMeta; pintarVistas(); } });
@@ -88,7 +97,7 @@ try {
   };
 
   // ── Botones y teclado ──
-  $('modos').addEventListener('click', e => { const m = e.target.dataset?.modo; if (m) app.modo(m); });
+  $('modos').addEventListener('click', e => { const m = e.target.dataset?.modo; if (m && m === app.modoActual) { if (m === 'explorar') { app.lista.cerrar(); exp.filtro = null; app.vista('exterior'); } app.elegir(null); } else if (m) app.modo(m); });
   $('vistas').addEventListener('click', e => { const v = e.target.dataset?.vista; if (v) app.vista(v); });
   const acercar = k => { const c = mundo.control, v = mundo.camara.position.clone().sub(c.target), l = Math.max(c.minDistance, Math.min(c.maxDistance, v.length() * k)); mundo.volar(c.target.clone().add(v.setLength(l)), c.target.clone(), 0.35); };
   $('mas').onclick = () => acercar(0.72); $('menos').onclick = () => acercar(1.38);

@@ -22,6 +22,16 @@ export function bienvenida(app) {
   ];
 }
 
+export function fichaSistema(id, app) {
+  const s = SISTEMAS[id], suyas = PIEZAS.filter(p => p.sistema === id), kw = suyas.reduce((a, p) => a + (p.necesita?.kw ?? 0), 0);
+  return [
+    h('p', { class: 'de' }, h('i', { color: s.color }), `${suyas.length} piezas, en su color en el modelo`),
+    h('h2', {}, s.nombre), h('p', { class: 'entrada' }, s.idea),
+    h('section', { class: 'indice' }, suyas.map(p => h('button', { onclick: () => app.elegir(p.id), onmouseenter: () => app.exp.pasar(p.id), onmouseleave: () => app.exp.pasar(null) }, h('b', {}, p.nombre), p.resumen))),
+    kw > 0 && h('section', {}, h('p', {}, `Entre todas gastan unos ${num(kw)} kW. El buque entero, sin contar los motores, ronda los ${num(PIEZAS.reduce((a, p) => a + (p.necesita?.kw ?? 0), 0))}.`)),
+  ];
+}
+
 export function fichaPieza(id, app) {
   const p = PIEZA[id], n = p.necesita, fu = fuentesDe(id), de = dependientesDe(id);
   const datos = [];

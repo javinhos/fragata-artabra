@@ -25,7 +25,7 @@ export class Efectos {
 
     // Fuegos: un conjunto de partículas por local, creado la primera vez que hace falta
     this.fuegos = new Map(); this.tiempo = { value: 0 };
-    this.luces = [0, 1].map(() => { const l = new THREE.PointLight('#ff7a22', 0, 34, 1.6); this.grupo.add(l); return l; });
+    this.luces = [0, 1].map(() => { const l = new THREE.PointLight('#ff7a22', 0, 15, 1.4); this.grupo.add(l); return l; });
 
     // Datos por la fibra
     this.rutas = rutaAnillo().map(r => { const c = new THREE.CurvePath(), p = r.puntos.map(q => new THREE.Vector3(...q)); for (let i = 1; i < p.length; i++) c.add(new THREE.LineCurve3(p[i - 1], p[i])); return { id: r.id, c, largo: c.getLength() }; });

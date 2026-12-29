@@ -22,7 +22,7 @@ export function crearSimulador(app) {
 
   function cargar(id, { resolver = false } = {}) {
     esc = ESCENARIO[id]; sim = new Simulacion(); sim.cargarEscenario(esc); resto = 0; final = null; plan = resolver ? [...(esc.solucion ?? [])] : null; pausa = false; firma = firmaMandos = '';
-    app.elegida = null; app.exp.elegir(null); zonaInst.hidden = false; app.efectos.poner(sim.estado); app.cerrarRiel();
+    app.elegida = null; app.exp.elegir(null); zonaInst.hidden = false; app.margen(); app.efectos.poner(sim.estado); app.cerrarRiel();
     if (app.mundo.vistaActual !== 'interior' || app.mundo.corteMeta !== 1) app.vista('interior');
     refrescar(true);
   }
@@ -84,18 +84,18 @@ export function crearSimulador(app) {
       const b = (t, et, fn, k) => (refs[k] = h('button', { 'aria-label': et, onclick: fn }, t));
       const lee = (k, t) => h('div', { class: 'lectura' }, h('span', {}, t), refs[k] = h('b'));
       poner(zonaInst, h('div', { class: 'reloj' }, refs.hora = h('time'), b('Pausa', 'Pausar o seguir', () => { if (final) return; pausa = !pausa; instrumentos(); }, 'pausa'), ...[1, 5, 20].map(v => b('×' + v, `Velocidad por ${v}`, () => { vel = v; if (!final) pausa = false; instrumentos(); }, 'v' + v))),
-        h('div', { class: 'lecturas' }, lee('nudos', 'Velocidad'), lee('luz', 'Carga eléctrica'), lee('agua', 'Agua a bordo'), lee('escora', 'Escora'), lee('red', 'Red conectada')),
+        h('div', { class: 'lecturas' }, lee('nudos', 'Velocidad'), lee('luz', 'Energía'), lee('agua', 'Agua'), lee('escora', 'Escora'), lee('red', 'Red')),
         h('div', { class: 'capas' }, Object.entries(CAPACIDADES).map(([k, c]) => h('div', { class: 'capa' }, c.nombre, h('div', {}, refs['c-' + k] = h('i'))))));
     }
-    const pon = (k, t, tono = '') => { if (refs[k].textContent !== t) refs[k].textContent = t; const c = 'lectura ' + tono; if (refs[k].parentElement.className !== c) refs[k].parentElement.className = c; };
+    const pon = (k, t, tono = '', cola = '') => { if (refs[k].dicho !== t + cola) { refs[k].dicho = t + cola; poner(refs[k], t, cola && h('small', {}, cola)); } const c = 'lectura ' + tono; if (refs[k].parentElement.className !== c) refs[k].parentElement.className = c; };
     refs.hora.textContent = reloj(e.tiempo); refs.pausa.textContent = pausa ? 'Seguir' : 'Pausa'; refs.pausa.disabled = !!final;
-    for (const v of [1, 5, 20]) refs['v' + v].setAttribute('aria-pressed', String(!pausa && vel === v));
+    for (const v of [1, 5, 20]) { refs['v' + v].setAttribute('aria-pressed', String(!pausa && vel === v)); refs['v' + v].disabled = !!final; }
     const carga = e.electrica.capacidad ? e.electrica.demanda / e.electrica.capacidad : 0, f = e.flotacion;
-    pon('nudos', `${num(e.propulsion.velocidad, 1)} nudos`, e.propulsion.velocidad < e.propulsion.orden - 2 ? 'ojo' : '');
-    pon('luz', e.electrica.capacidad ? `${num(carga * 100)} %` : e.electrica.saiEnUso ? `Baterías ${num(e.electrica.saiKwh / 1.1)} %` : 'Apagón', !e.electrica.capacidad ? 'mal' : carga > 0.95 ? 'ojo' : '');
-    pon('agua', `${num(f.aguaTotal)} t`, f.aguaTotal > 300 ? 'mal' : f.aguaTotal > 5 ? 'ojo' : '');
-    const es = Math.abs(f.escora); pon('escora', es < 0.05 ? '0°' : `${num(es, 1)}° a ${f.escora > 0 ? 'estribor' : 'babor'}`, es > 8 ? 'mal' : es > 2 ? 'ojo' : '');
-    pon('red', `${num(e.red.cobertura * 100)} %`, e.red.cobertura < 0.5 ? 'mal' : e.red.cobertura < 1 ? 'ojo' : '');
+    pon('nudos', num(e.propulsion.velocidad, 1), e.propulsion.velocidad < e.propulsion.orden - 2 ? 'ojo' : '', ' nudos');
+    pon('luz', e.electrica.capacidad ? `${num(carga * 100)} %` : 'Apagón', !e.electrica.capacidad ? 'mal' : carga > 0.95 ? 'ojo' : '', e.electrica.capacidad ? ' en uso' : '');
+    pon('agua', `${num(f.aguaTotal)} t`, f.aguaTotal > 300 ? 'mal' : f.aguaTotal > 5 ? 'ojo' : '', ' a bordo');
+    const es = Math.abs(f.escora); pon('escora', es < 0.05 ? '0°' : `${num(es, 1)}°`, es > 8 ? 'mal' : es > 2 ? 'ojo' : '', es < 0.05 ? '' : ` a ${f.escora > 0 ? 'estribor' : 'babor'}`);
+    pon('red', `${num(e.red.cobertura * 100)} %`, e.red.cobertura < 0.5 ? 'mal' : e.red.cobertura < 1 ? 'ojo' : '', ' en línea');
     for (const k of Object.keys(CAPACIDADES)) { const v = e.capacidades[k], i = refs['c-' + k]; i.style.width = `${Math.max(2, v * 100)}%`; i.style.setProperty('--c', v > 0.8 ? '#2f9566' : v > 0.45 ? '#e0a100' : '#c92a1c'); }
   }
 
@@ -116,6 +116,12 @@ export function crearSimulador(app) {
       if (c.brecha <= 0 && c.agua < 15) continue;
       const l = localDeComp(id), n = yendo('taponar', l);
       r.push({ id: 'a' + id, grave: c.brecha > 0.01, t: `Agua: compartimento ${id}`, v: `${num(c.agua * 1.025)} t`, s: c.brecha > 0.01 ? `Entran ${num(Math.max(0, Math.round(c.entra / 10) * 10))} toneladas por hora.${n ? ` ${n === 1 ? 'Un equipo asignado' : n + ' equipos asignados'}.` : ''}` : c.sale > 0 ? 'Taponada. Se está achicando.' : 'Taponada. Las bombas no achican.', b: c.brecha > 0 ? [enviar('taponar', l, null, n ? 'Enviar otro equipo' : 'Taponar')] : [], ver: l });
+    }
+    const el = e.electrica, parados = Object.keys(el.generadores).filter(id => el.generadores[id].estado === 'parado'), arrancando = Object.values(el.generadores).some(g => g.estado === 'arrancando');
+    const muertos = ['proa', 'popa'].filter(c => !el.vivo[c] && !e.danos['cuadro-' + c]), cortadas = Object.keys(el.cortadas).length;
+    if (muertos.length || cortadas) {
+      const b = parados.filter(id => !e.danos['cuadro-' + (id < 'generador-3' ? 'proa' : 'popa')]).map(id => ({ txt: 'Arrancar el ' + id.slice(-1), fn: () => mandar('arrancar-generador', { id }) }));
+      r.push({ id: 'luz', grave: muertos.length > 0, t: muertos.length === 2 ? 'Apagón general' : muertos.length ? `Sin corriente a ${muertos[0]}` : 'Falta potencia', v: muertos.length === 2 ? `${num(el.saiKwh / 1.1)} % de batería` : '', s: [muertos.length === 2 ? 'Solo aguanta lo que tiene batería.' : muertos.length ? 'Lo que cuelga de ese cuadro está apagado.' : `Hay ${cortadas} ${cortadas === 1 ? 'pieza cortada' : 'piezas cortadas'} para ahorrar.`, arrancando ? 'Hay un generador arrancando.' : b.length ? 'Tienes generadores parados que puedes arrancar.' : 'No queda ningún generador que arrancar: repara uno.'].join(' '), b, pieza: 'cuadro-' + (muertos[0] ?? 'proa') });
     }
     for (const [id, motivo] of Object.entries(e.danos)) {
       const p = PIEZA[id], l = p.local ?? 'central', n = yendo('reparar', l, id);
@@ -143,12 +149,13 @@ export function crearSimulador(app) {
     poner(P,
       final ? tarjetaFinal() : [
         h('h2', {}, esc.nombre), h('p', { class: 'entrada' }, esc.meta),
-        esc.pista && h('details', {}, h('summary', {}, 'Dame una pista'), h('p', {}, esc.pista)),
-        h('div', { class: 'botones' }, plan ? h('p', { class: 'estado' }, 'Resolviéndose solo. Fíjate en el diario.') : esc.solucion && h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { resolver: true }) }, 'Ver cómo se resuelve'), h('button', { class: 'boton dos', onclick: () => cargar(esc.id) }, 'Empezar de nuevo'))],
+        plan && h('p', { class: 'estado tocado' }, 'Se está resolviendo solo. Fíjate en el diario.'),
+        !plan && esc.pista && h('details', { open: P.querySelector('details')?.open && firma ? true : null }, h('summary', {}, 'Dame una pista'), h('p', {}, esc.pista))],
       h('section', {}, h('h3', {}, ps.length ? 'Lo que hay que atender' : 'Todo en orden'),
         ps.length ? h('div', { class: 'problemas' }, ps.map(p => h('div', { class: 'problema' + (p.grave ? ' grave' : '') }, h('h3', {}, p.t, h('span', { 'data-v': p.id }, p.v)), h('p', {}, p.s),
           h('div', { class: 'botones' }, p.b.map((b, i) => h('button', { class: 'boton', 'data-k': p.id + i, disabled: b.dis, title: b.dis ? 'No queda ningún equipo libre' : null, onclick: b.fn }, b.txt)), p.pieza && h('button', { class: 'boton dos', 'data-k': p.id + 'v', onclick: () => app.elegir(p.pieza) }, 'Qué es'), p.ver && h('button', { class: 'boton dos', 'data-k': p.id + 'z', onclick: () => irA(p.ver) }, 'Ir allí')))))
           : h('p', { class: 'tranquilo' }, esc.id === 'calma' ? 'Toca una pieza del buque y averíala: verás en rojo lo que deja de funcionar y en amarillo lo que sigue a medias.' : 'De momento no pasa nada. No tardará.')),
+      !final && h('div', { class: 'botones' }, !plan && esc.solucion && h('button', { class: 'boton dos', onclick: () => cargar(esc.id, { resolver: true }) }, 'Ver cómo se resuelve'), h('button', { class: 'boton dos', onclick: () => cargar(esc.id) }, 'Empezar de nuevo')),
       h('section', {}, h('h3', {}, 'Equipos de reparaciones'), h('div', { class: 'equipos' }, e.equipos.map(q => h('div', {}, q.nombre, q.tarea ? h('span', {}, `${q.estado === 'en camino' ? 'de camino a' : TAREA[q.tarea.tipo]} ${minuscula(LOCAL[q.tarea.local].nombre)} `, h('button', { 'data-k': 'q' + q.id, onclick: () => mandar('retirar', { equipo: q.id }) }, 'Retirar')) : h('span', {}, 'libre'))))),
       h('section', {}, h('h3', {}, 'Diario'), e.sucesos.length ? h('ol', { class: 'diario' }, e.sucesos.slice(-40).reverse().map(s => h('li', {}, h('time', {}, reloj(s.t)), h('span', { class: s.tono }, s.texto)))) : h('p', {}, 'Todavía no hay nada apuntado.')));
     P.scrollTop = desliz; if (act) P.querySelector(`[data-k="${act}"]`)?.focus({ preventScroll: true });
@@ -199,9 +206,9 @@ export function crearSimulador(app) {
   ];
 
   return {
-    entrar() { zonaInst.hidden = !sim; if (sim) { app.efectos.poner(sim.estado); refrescar(true); } else { pintarRiel(true); poner($('panel'), presentacion()); } poner($('riel'), riel); },
-    salir() { zonaInst.hidden = true; app.efectos.poner(null); app.exp.estados = null; app.marcas.poner([]); app.exp.pintar(); },
-    elegir(id) { if (!sim) { if (id) cargar('calma'); else { poner($('panel'), presentacion()); return; } } zonaInst.hidden = false; if (id) { poner($('panel'), fichaEstado(id)); $('panel').scrollTop = 0; } else firma = ''; refrescar(true); },
+    entrar() { zonaInst.hidden = !sim; app.margen(); if (sim) { app.efectos.poner(sim.estado); refrescar(true); } else { pintarRiel(true); poner($('panel'), presentacion()); } poner($('riel'), riel); },
+    salir() { zonaInst.hidden = true; app.margen(); app.efectos.poner(null); app.exp.estados = null; app.marcas.poner([]); app.exp.pintar(); },
+    elegir(id) { if (!sim) { if (id) cargar('calma'); else { poner($('panel'), presentacion()); return; } } if (id) { poner($('panel'), fichaEstado(id)); $('panel').scrollTop = 0; } else firma = ''; refrescar(true); },
     averiar(id) { if (!sim || esc.id !== 'calma') cargar('calma'); sim.orden('averiar', { id }); },
     cargar, get sim() { return sim; }, alternarPausa() { if (sim && !final) { pausa = !pausa; instrumentos(); } },
   };
