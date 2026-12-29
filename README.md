@@ -1,5 +1,7 @@
 # Fragata Ártabra
 
+**Verla funcionando:** <https://fragata-artabra.vercel.app>
+
 Gemelo digital de una fragata **ficticia**. Tiene dos partes que comparten los mismos datos:
 
 - **Una web en 3D** para explorar el buque pieza a pieza: pasas el cursor o tocas algo y te explica qué hace, qué pasa si falla y de qué depende.
@@ -44,7 +46,7 @@ npm run test:web
 
 ## Publicarla
 
-`vercel.json` ya lo deja listo: Vercel sirve la carpeta `web` tal cual, sin compilar. Con el repositorio conectado, cada `git push` a `main` actualiza la web.
+Vercel sirve la carpeta `web` tal cual, sin compilar (`vercel.json`). El repositorio está conectado: cada `git push` a `main` actualiza <https://fragata-artabra.vercel.app>.
 
 ## Licencias
 
