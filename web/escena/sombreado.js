@@ -12,6 +12,7 @@ export const BLOQUE = { x: 98, z: 33, fondo: -11 };
 export const U = {
   uT: { value: 0 }, uFrente: { value: BLOQUE.z }, uTurbio: { value: 1 }, uSol: { value: new THREE.Vector3(0.5, 0.67, 0.55) },
   uPx: { value: 0.0006 }, // metros que mide un píxel a un metro de la cámara
+  uFaro: { value: Array.from({ length: 18 }, () => new THREE.Vector4(0, 0, 0, 0)) }, uFaroCol: { value: Array.from({ length: 18 }, () => new THREE.Color(0, 0, 0)) }, // luces de noche: sitio y alcance, y color
   uAguaCol: { value: new THREE.Color('#1d5f66') }, uAguaLuz: { value: 1 }, uNoche: { value: 0 },
   uChapa: { value: null }, uGrano: { value: null }, uCubierta: { value: null }, uMancha: { value: null }, uEspumaTex: { value: null }, uOndas: { value: null },
 };

@@ -42,7 +42,7 @@ export class Pieza3D {
   tronco(mat, base, techo, o = {}) {
     const [x0, x1, z0, z1, y0] = base, [X0, X1, Z0, Z1, y1] = techo;
     const v = [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [X0, y1, Z0], [X1, y1, Z0], [X1, y1, Z1], [X0, y1, Z1]];
-    return this.poliedro(mat, v, CARAS_CAJA, { bisel: bisel(Math.min(x1 - x0, y1 - y0, z1 - z0, X1 - X0, Z1 - Z0)), ...o });
+    return this.poliedro(mat, v, o.caras ?? CARAS_CAJA, { bisel: bisel(Math.min(x1 - x0, y1 - y0, z1 - z0, X1 - X0, Z1 - Z0)), ...o });
   }
   // Cuerpo convexo cualquiera, con las aristas matadas.
   poliedro(mat, v, polis, o = {}) {
@@ -68,7 +68,7 @@ export class Pieza3D {
 
   // Repite un molde (otra Pieza3D) en muchos sitios sin repetir la geometría. sitios: matrices o { pos, rot, esc }.
   // soloAbierto: está dentro del casco y no hace falta dibujarlo mientras no se abre.
-  sembrar(molde, sitios, { corta = false, soloAbierto = false } = {}) { if (sitios.length) this.siembras.push({ molde, sitios: sitios.map(aMatriz), corta, soloAbierto }); return this; }
+  sembrar(molde, sitios, { corta = false, soloAbierto = false, sombra = true } = {}) { if (sitios.length) this.siembras.push({ molde, sitios: sitios.map(aMatriz), corta, soloAbierto, sombra }); return this; }
 
   // Lo mismo, pero copiando la geometría: sale a cuenta con pocas copias, porque no añade ninguna llamada de dibujo.
   copiar(molde, sitios, { corta = false } = {}) {
@@ -88,10 +88,10 @@ export class Pieza3D {
       const [mat, corta] = k.split('|');
       poner(mat, new THREE.Mesh(mergeGeometries(geos), material(mat)), !!corta, siluetas.map(g => g.attributes.position.array));
     }
-    for (const { molde, sitios, corta, soloAbierto } of this.siembras) for (const [k, { geos }] of molde.partes) {
+    for (const { molde, sitios, corta, soloAbierto, sombra } of this.siembras) for (const [k, { geos }] of molde.partes) {
       const mat = k.split('|')[0], malla = new THREE.InstancedMesh(molde.unida?.get(k) ?? (molde.unida ??= new Map()).set(k, mergeGeometries(geos)).get(k), material(mat), sitios.length);
       sitios.forEach((m, i) => malla.setMatrixAt(i, m)); malla.computeBoundingBox(); malla.computeBoundingSphere();
-      poner(mat, malla, corta, null); malla.userData.sinBordes = true; if (soloAbierto) malla.userData.soloAbierto = true;
+      poner(mat, malla, corta, null); malla.userData.sinBordes = true; if (soloAbierto) malla.userData.soloAbierto = true; if (!sombra) malla.castShadow = false;
     }
     return grupo;
   }

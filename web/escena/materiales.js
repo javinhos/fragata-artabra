@@ -57,7 +57,7 @@ const VERTICE = /* glsl */`
   varying vec4 vPint, vSup; varying vec2 vUvM; varying vec3 vPosB, vPosM, vNorB;`;
 const FRAGMENTO = () => /* glsl */`
   varying vec4 vPint, vSup; varying vec2 vUvM; varying vec3 vPosB, vPosM, vNorB;
-  uniform sampler2D uChapa, uGrano, uCubierta, uMancha; uniform vec3 uSuma; uniform float uT; float rugP, metP, aoP; vec2 pendP;
+  uniform sampler2D uChapa, uGrano, uCubierta, uMancha; uniform vec3 uSuma, uFaroCol[18]; uniform vec4 uFaro[18]; uniform float uT, uNoche; float rugP, metP, aoP; vec2 pendP;
   ${GLSL_AGUA}
   mat3 marcoUV(vec3 ojo, vec3 n, vec2 uv){ vec3 q0=dFdx(ojo), q1=dFdy(ojo); vec2 s0=dFdx(uv), s1=dFdy(uv);
     vec3 a=cross(q1,n), b=cross(n,q0), T=a*s0.x+b*s1.x, B=a*s0.y+b*s1.y; float d=max(dot(T,T),dot(B,B)); float k = d==0.?0.:inversesqrt(d); return mat3(T*k,B*k,n); }
@@ -120,11 +120,19 @@ const FRAGMENTO = () => /* glsl */`
       vec4 mb = textureGrad(uMancha, u/2.3, dx/2.3, dy/2.3); detalle += (mb.r-.5)*.09; rugP += (mb.b-.5)*.12;
     }
     #ifdef CALCO
-      vec4 tx = texture2D(map, vMapUv); vec4 mc = texture2D(uMancha, vPosB.xy/3.7), md = texture2D(uMancha, vPosB.xy/.9);
-      base = tx.rgb; dif.a *= tx.a*(1.-smoothstep(.7,1.,mc.r*.5+md.b*.5)*.3); detalle = 1.+(mc.b-.5)*.16; rugP = .6; metP = 0.; aoP = 1.; pendP = vec2(0.);
+      vec4 tx = texture2D(map, vMapUv); vec4 mc = texture2D(uMancha, u*vec2(1.7,.13)), md = texture2D(uMancha, u*vec2(5.3,.6)+.4);
+      base = tx.rgb; dif.a *= tx.a*(1.-smoothstep(.66,.95,mc.g*.6+md.b*.4)*.2); detalle += (mc.b-.5)*.05; rugP = .55; metP = 0.; aoP = 1.; pendP *= .7; // la lluvia lava la pintura en vertical
     #endif
     dif.rgb = (base*dif.rgb + uSuma)*detalle; rugP = clamp(rugP,.04,1.);
   }`;
+
+// De noche, cada farol alumbra la chapa y la cubierta que tiene cerca. Sin sombras: son luces cortas y su alcance acaba pronto.
+const FAROS = /* glsl */`
+  #if DETALLE > 0 && !defined(SECO)
+    if (uNoche > .5) { vec3 nb = normalize(vNorB)*(gl_FrontFacing ? 1. : -1.);
+      for (int i=0;i<18;i++) { vec3 d = uFaro[i].xyz-vPosB; float r = uFaro[i].w, q = dot(d,d); if (q < r*r) { float l = sqrt(q)+.001, k = 1.-q/(r*r); reflectedLight.directDiffuse += uFaroCol[i]*k*k/(.6+q*.35)*max(0., dot(nb,d/l)*.9+.1)*diffuseColor.rgb; } } }
+  #endif
+  `;
 
 export class Pintura extends THREE.MeshStandardMaterial {
   constructor(p = {}) {
@@ -134,15 +142,15 @@ export class Pintura extends THREE.MeshStandardMaterial {
   copy(o) { super.copy(o); this.marcas = { ...o.marcas }; this.suma = { value: o.suma.value.clone() }; return this; }
   customProgramCacheKey() { return 'pintura:' + Object.keys(this.marcas).sort().join() + OPCIONES.detalle; }
   onBeforeCompile(s) {
-    for (const k of ['uChapa', 'uGrano', 'uCubierta', 'uMancha', 'uFrente', 'uTurbio', 'uAguaLuz', 'uAguaCol', 'uT', 'uPx']) s.uniforms[k] = U[k];
+    for (const k of ['uChapa', 'uGrano', 'uCubierta', 'uMancha', 'uFrente', 'uTurbio', 'uAguaLuz', 'uAguaCol', 'uT', 'uPx', 'uNoche', 'uFaro', 'uFaroCol']) s.uniforms[k] = U[k];
     s.uniforms.uSuma = this.suma;
     const D = Object.keys(this.marcas).map(k => `#define ${k}\n`).join('') + `#define DETALLE ${OPCIONES.detalle}\n`;
     s.vertexShader = D + s.vertexShader.replace('#include <common>', '#include <common>\n' + VERTICE).replace('#include <project_vertex>', /* glsl */`
       #ifdef MENUDO // cables, barandillas y escalas: nunca más finos que un píxel, para que de lejos no se rompan en puntos
         #ifdef USE_INSTANCING
-          transformed += normal*uPx*.3*max(0., -(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).z);
+          transformed += normal*uPx*.45*max(0., -(modelViewMatrix*instanceMatrix*vec4(transformed,1.)).z);
         #else
-          transformed += normal*uPx*.3*max(0., -(modelViewMatrix*vec4(transformed,1.)).z);
+          transformed += normal*uPx*.45*max(0., -(modelViewMatrix*vec4(transformed,1.)).z);
         #endif
       #endif
       #include <project_vertex>
@@ -153,6 +161,9 @@ export class Pintura extends THREE.MeshStandardMaterial {
       vPosB = pL.xyz; vPosM = (modelMatrix*pL).xyz; vNorB = nL; vUvM = uv;
       #if defined(CALCO) || defined(MARCAS)
         vPint = vec4(1.); vSup = vec4(.93, 0., .25, 1.); vUvM = pL.xz;
+        #ifdef CALCO // lo rotulado sigue las mismas chapas y soldaduras que el casco que tiene debajo
+          vSup.z = .125; vUvM = abs(nL.x) > .7 ? pL.zy : vec2(pL.x, pL.y > 3. ? 3.+(pL.y-3.)*1.02 : pL.y);
+        #endif
       #else
         vPint = aColor; vSup = aSup;
       #endif`);
@@ -160,7 +171,7 @@ export class Pintura extends THREE.MeshStandardMaterial {
       .replace('#include <color_fragment>', 'pintar(diffuseColor);')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = rugP;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metP;')
       .replace('#include <normal_fragment_maps>', 'normal = normalize(marcoUV(-vViewPosition, normal, vUvM)*vec3(pendP, 1.));')
-      .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= aoP; reflectedLight.indirectSpecular *= aoP*aoP; reflectedLight.directDiffuse *= .5+.5*aoP;\n#ifndef SECO\nreflectedLight.indirectDiffuse += diffuseColor.rgb*(1.-.75*metP)*uAguaLuz*vec3(.62,.68,.66)*smoothstep(0.,-.8,vPosM.y);\n#endif')
+      .replace('#include <aomap_fragment>', FAROS + 'reflectedLight.indirectDiffuse *= aoP; reflectedLight.indirectSpecular *= aoP*aoP; reflectedLight.directDiffuse *= .5+.5*aoP;\n#ifndef SECO\nreflectedLight.indirectDiffuse += diffuseColor.rgb*(1.-.75*metP)*uAguaLuz*vec3(.62,.68,.66)*smoothstep(0.,-.8,vPosM.y);\n#endif')
       .replace('#include <tonemapping_fragment>', `
         #ifndef SECO
           gl_FragColor.rgb = conAgua(gl_FragColor.rgb, vPosM, cameraPosition);

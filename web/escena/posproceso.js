@@ -26,7 +26,9 @@ export class Posproceso {
     this.revelado = mat({ ...this.u, tCol: n(), tAO: n(), tLuz: n(), uAO: { value: 1 }, uResplandor: { value: 0.06 }, uPxA: { value: new THREE.Vector2() } }, /* glsl */`${LEJOS} uniform sampler2D tCol, tAO, tLuz; uniform vec2 uPxA; uniform float uAO, uResplandor;
       void main(){ vec3 c = texture2D(tCol, vUv).rgb; float z = punto(vUv).z, s = 0., w = 0.;
         for (int i=0;i<5;i++){ vec2 u = vUv + (i==0?vec2(0.):i==1?vec2(1,0):i==2?vec2(-1,0):i==3?vec2(0,1):vec2(0,-1))*uPxA*.6; float dz = abs(punto(u).z-z), k = 1./(.02+dz); s += textureLod(tAO, u, 0.).r*k; w += k; }
-        float ao = mix(1., s/w, uAO), l = dot(c, vec3(.2126,.7152,.0722)); ao = mix(ao, 1., smoothstep(.55,2.2,l)*.45); c *= mix(vec3(ao), vec3(1.), .0) ;
+        // Un cable o un pasamanos no tiene nada cerca que le dé sombra de contacto; con ella saldría a puntos.
+        float fino = 0.; for (int i=0;i<4;i++){ vec2 o = (i==0?vec2(1,0):i==1?vec2(0,1):i==2?vec2(.8,.8):vec2(.8,-.8))*uPxA*1.1; fino = max(fino, step(.35, min(z-punto(vUv+o).z, z-punto(vUv-o).z))); }
+        float ao = mix(1., mix(s/w, 1., fino), uAO), l = dot(c, vec3(.2126,.7152,.0722)); ao = mix(ao, 1., smoothstep(.55,2.2,l)*.45); c *= ao;
         vec3 g = vec3(0.); for (int i=1;i<6;i++) g += textureLod(tLuz, vUv, float(i)).rgb*.2; c += g*uResplandor;
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from '../vendor/three/addons/OrbitControls.js';
 import { crearCasco } from './casco.js';
-import { crearExterior, LUCES } from './exterior.js';
+import { crearExterior, LUCES, FAROS } from './exterior.js';
 import { pared, PORTILLOS } from './superestructura.js';
 import { crearInterior, Z_CORTE } from './interior.js';
 import { crearMar, BLOQUE, CAPA_REFLEJO } from './mar.js';
@@ -17,7 +17,7 @@ import { BUQUE } from '../datos/locales.js';
 
 const TEMAS = {
   dia:   { agua: '#3a7480', cuerpo: '#12333f', espuma: '#eef4f3', aguaLuz: 1, sol: '#fff0d9', solI: 4.6, cielo: '#e8f1f4', cieloI: 0.12, sueloH: '#5f7470', frente: 0.9, env: 1.1, expo: 1.4, luces: 1.2, peana: '#1a3c40', sombra: 0.42, resplandor: 0.05 },
-  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 1.1, cielo: '#6f9aa6', cieloI: 0.6, sueloH: '#24465a', frente: 0.75, env: 0.42, expo: 1.8, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
+  noche: { agua: '#1c5a63', cuerpo: '#0b2c34', espuma: '#a9bccb', aguaLuz: 0.16, sol: '#b9d0ff', solI: 1.1, cielo: '#6f9aa6', cieloI: 0.42, sueloH: '#24465a', frente: 0.75, env: 0.3, expo: 1.8, luces: 5, peana: '#0b2226', sombra: 0.8, resplandor: 0.22 },
 };
 
 export const VISTAS = {
@@ -69,6 +69,7 @@ export class Mundo {
     // Lo que está dentro del casco pero pertenece a una pieza de fuera solo se dibuja con el casco abierto.
     this.soloAbierto = []; this.buque.traverse(o => { if (o.userData.soloAbierto) this.soloAbierto.push(o); });
     for (const g of [casco, ...Object.values(ext), ...Object.values(int)]) { const id = g.userData.pieza; if (id) (this.piezas.get(id) ?? this.piezas.set(id, []).get(id)).push(g); }
+    FAROS.slice(0, U.uFaro.value.length).forEach(({ pos, alcance, color, fuerza }, i) => { U.uFaro.value[i].set(...pos, alcance); U.uFaroCol.value[i].set(color).multiplyScalar(fuerza); });
     this.giratorios = { radar: this.buque.getObjectByName('giro-radar'), rotor: this.buque.getObjectByName('rotor'), cola: this.buque.getObjectByName('rotor-cola'), heliceE: this.buque.getObjectByName('heliceE'), heliceB: this.buque.getObjectByName('heliceB') };
     this.postura = { inmersion: 0, escora: 0, asiento: 0, velocidad: 15 };
 
@@ -94,7 +95,7 @@ export class Mundo {
     const emitir = (o, i, col) => { const m = o.material; if (col) m.emissive.set(col); m.emissiveIntensity = i; if (o.userData.base) { o.userData.base.emi = m.emissive.clone(); o.userData.base.emiI = i; } };
     for (const g of this.piezas.get('luces') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat?.startsWith('luz')) emitir(o, t.luces); });
     for (const g of this.piezas.get('casco') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 2.2 : 0, '#ffcf87'); });
-    for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 0.012 : 0, '#ffdcc0'); }); // de noche, el puente trabaja casi a oscuras
+    for (const g of this.piezas.get('puente') ?? []) g.traverse(o => { if (o.isMesh && o.userData.mat === 'vidrio') emitir(o, oscuro ? 1 : 0, '#ffffff'); }); // de noche se ve dentro una luz baja y las pantallas
     // Faroles y focos repartidos por el buque: apagados de día, encendidos de noche.
     this.buque.traverse(o => { if (o.isMesh && o.userData.mat === 'luzBlanca' && o.userData.pieza !== 'luces') emitir(o, oscuro ? 3.2 : 0.12); });
     this.halos ??= this.crearHalos(); for (const h of this.halos) { h.material.opacity = oscuro ? 0.8 : 0.3; h.scale.setScalar(oscuro ? h.userData.r : h.userData.r * 0.45); }

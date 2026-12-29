@@ -49,7 +49,7 @@ function escotilla(p) { // el molde está de pie: se siembra tumbado, con Z haci
   for (const x of [-0.3, 0.3]) { p.caja('grisClaro', [0.05, 0.9, 0.03], [x, 0, 0.36], S); p.cil('gris', 0.035, 0.22, [x, -0.59, 0.33], 'x', { seg: 8, ...S }); }
   volante(p, 0.17, [0, 0.05, 0.46], 'oscuro'); for (const [x, y] of [[-0.5, 0.2], [0.5, 0.2], [0, 0.52]]) p.caja('oscuro', [0.09, 0.09, 0.1], [x, y, 0.32], S);
 }
-function seta(p) { p.torno('gris', [[0.24, 0], [0.24, 0.05], [0.16, 0.08], [0.16, 0.52]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('gris', [[0.3, 0.5], [0.34, 0.54], [0.33, 0.66], [0.2, 0.75], [0, 0.77]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('negro', [[0.29, 0.52], [0.16, 0.52]], [0, 0, 0], 'y', { seg: 14, ...S }); }
+function seta(p) { p.torno('gris', [[0.24, 0], [0.24, 0.05], [0.16, 0.08], [0.16, 0.52]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('gris', [[0.3, 0.5], [0.34, 0.54], [0.33, 0.66], [0.2, 0.75], [0, 0.77]], [0, 0, 0], 'y', { seg: 14, ...S }); p.torno('negro', [[0.3, 0.51], [0, 0.51]], [0, 0, 0], 'y', { seg: 14, ...S }); } // cerrada por abajo, o la sombra saldría hueca
 function rejilla(p) { p.mas('gris', chapa(0.86, 0.62, 0.05, 0.09, 0.012, [0.72, 0.48, 0.02]), S); p.caja('lamasFinas', [0.72, 0.48, 0.02], [0, 0, 0.025], { ao: 0.85, bisel: 0, ...S }); }
 // Cuadro eléctrico: los cables suben y entran en la pared por su pasamuros
 function cajetin(p) { p.mas('gris', chapa(0.42, 0.56, 0.04, 0.17, 0.015), S); p.caja('grisClaro', [0.34, 0.47, 0.015], [0, 0, 0.18], S); p.caja('oscuro', [0.05, 0.1, 0.03], [0.13, 0, 0.19], S); for (const x of [-0.1, 0.08]) p.cil('gris', 0.022, 0.86, [x, 0.7, 0.07], 'y', { seg: 6, ...S }); p.caja('gris', [0.34, 0.16, 0.13], [-0.01, 1.18, 0.06], S); p.caja('blanco', [0.16, 0.05, 0.01], [0, 0.17, 0.19], S); }
@@ -98,7 +98,7 @@ export function crearMenudo(P) {
   const fino = FINO.nivel > 0, g = {}, molde = (fn, o) => { const p = P('molde'); fn(p, o); return p; };
   const m = { puerta: molde(puerta), tramo: molde(tramo), rejilla: molde(rejilla), cajetin: molde(cajetin), manguera: molde(manguera), salvavidas: molde(salvavidas), escotilla: molde(escotilla), seta: molde(seta), farol: molde(farol), foco: molde(foco), porta: molde(porta) };
   const casco = P('casco'), hangar = P('hangar'), puente = P('puente'), mastil = P('mastil'), vuelo = P('cubierta-vuelo'), chimenea = P('chimenea'), drizas = P('mastil');
-  const luces = []; // manchas de claridad para la noche: { marco, radio }
+  const luces = [], faros = []; // para la noche: manchas de claridad { marco, radio } y luces que alumbran lo cercano { pos, alcance, color, fuerza }
 
   const poste = molde(candelero);
   // ── Barandillas: se tienden entre puntos y se ajusta el vano para que quede justo ──
@@ -114,7 +114,8 @@ export function crearMenudo(P) {
   const aCubierta = [], techoCasco = [];
   for (const s of [1, -1]) {
     aCubierta.push(borde(s, 33.4, 35.4), borde(s, 36.9, 46.9), borde(s, 48.4, 56.0), borde(s, 57.5, 60.2));
-    techoCasco.push([[16.8, 11.84, s * 7.12], [3.2, 11.84, s * 7.12], [3.2, 11.84, s * 4.6]], [[-6.6, 9.44, s * 7.42], [-9.9, 9.44, s * 7.42]]);
+    // La barandilla se interrumpe junto al radomo, que vuela por encima de ella
+    techoCasco.push([[16.8, 11.84, s * 7.12], [7.75, 11.84, s * 7.12]], [[5.05, 11.84, s * 7.12], [3.2, 11.84, s * 7.12], [3.2, 11.84, s * 4.6]], [[-6.6, 9.44, s * 7.42], [-9.9, 9.44, s * 7.42]]);
   }
   barandas(casco, [...aCubierta, ...techoCasco]);
   barandas(hangar, [[[-39.35, 12.74, -2.7], [-39.35, 12.74, 6.92], [-19.2, 12.74, 6.92], [-19.2, 12.74, -3.6]], [[-19.2, 12.74, -4.9], [-19.2, 12.74, -6.92], [-37.8, 12.74, -6.92]]]);
@@ -124,7 +125,7 @@ export function crearMenudo(P) {
   // ── Puertas estancas, con su farol encima ──
   // Solo donde hay cubierta para llegar andando. En los costados, que caen a pico sobre el agua, van portas enrasadas.
   const puertas = { casco: [], hangar: [], mastil: [] }, faroles = [];
-  const abrir = (de, M) => { puertas[de].push(M); const f = M.clone().multiply(M4([0, 1.32, 0])); if (de !== 'mastil') faroles.push(f); luces.push({ marco: M.clone().multiply(M4([0, 1.2, 0.16])), radio: 2.1 }, { marco: M.clone().multiply(M4([0, -1.02, 0.95], [-Math.PI / 2, 0, 0])), radio: 2 }); };
+  const abrir = (de, M) => { puertas[de].push(M); const f = M.clone().multiply(M4([0, 1.32, 0])); if (de !== 'mastil') faroles.push(f); faros.push({ pos: new THREE.Vector3(0, 1.15, 0.5).applyMatrix4(M), alcance: 5.5, color: '#ffc27a', fuerza: 1 }); luces.push({ marco: M.clone().multiply(M4([0, 1.2, 0.16])), radio: 2.1 }, { marco: M.clone().multiply(M4([0, -1.02, 0.95], [-Math.PI / 2, 0, 0])), radio: 2 }); };
   for (const [l, s] of BANDAS) { abrir('casco', pared('bloque', 'proa')(s * 5.2, 7.18)); abrir('mastil', pared('pie', l)(12.8, 13.0)); }
   casco.sembrar(m.porta, BANDAS.flatMap(([l]) => [pared('bloque', l)(14.4, 7.3), pared('caseta', l)(-11.5, 7.3), pared('hangar', l)(-37.2, 7.3)]), C);
   abrir('casco', pared('bloque', 'popa')(-5.9, 10.6)); abrir('hangar', pared('hangar', 'popa')(6.72, 7.2)); abrir('hangar', pared('hangar', 'proa')(1.6, 10.6)); abrir('mastil', pared('torre', 'popa')(-2.6, 18.5));
@@ -163,7 +164,7 @@ export function crearMenudo(P) {
     casco.sembrar(m.salvavidas, [enBaranda(1, 43.2), enBaranda(-1, 43.2), ...BANDAS.map(([, s]) => M4([9.4, 12.44, s * 7.15], [0, s > 0 ? 0 : Math.PI, 0])), ...BANDAS.map(([, s]) => M4([-8.3, 10.05, s * 7.45], [0, s > 0 ? 0 : Math.PI, 0]))], C); puente.copiar(m.salvavidas, BANDAS.map(([, s]) => M4([22.2, 12.42, s * 8.77], [0, s > 0 ? 0 : Math.PI, 0])), C);
     // ── Focos y faroles ──
     const focosH = [-3.6, -0.4, 2.8].map(z => w(G, 'popa')(z, 12.5, 0.1).multiply(M4([0, 0, 0], [0, 0, 0], [1.5, 1.5, 1.5])));
-    hangar.copiar(m.foco, focosH, C); for (const [x, z, radio] of [[-45.6, -3.4, 7], [-45.6, 2.8, 7], [-49.5, -0.3, 10]]) luces.push({ marco: M4([x, 6.12, z], [-Math.PI / 2, 0, 0]), radio, color: '#b9ab96' });
+    hangar.copiar(m.foco, focosH, C); for (const M of focosH) faros.push({ pos: new THREE.Vector3(0, -0.3, 0.9).applyMatrix4(M), alcance: 19, color: '#ffe6c4', fuerza: 5 }); for (const [x, z, radio] of [[-45.6, -3.4, 7], [-45.6, 2.8, 7], [-49.5, -0.3, 10]]) luces.push({ marco: M4([x, 6.12, z], [-Math.PI / 2, 0, 0]), radio, color: '#b9ab96' });
     mastil.copiar(m.foco, [M4([16.95, 17.3, 3.2], [0, Math.PI / 2, 0], [1.4, 1.4, 1.4]), M4([16.95, 17.3, -3.2], [0, Math.PI / 2, 0], [1.4, 1.4, 1.4]), M4([4.8, 17.3, 3.2], [0, -Math.PI / 2, 0], [1.4, 1.4, 1.4]), M4([4.8, 17.3, -3.2], [0, -Math.PI / 2, 0], [1.4, 1.4, 1.4])]);
     casco.sembrar(m.farol, faroles, C);
     // ── Limpiaparabrisas del puente ──
@@ -196,5 +197,5 @@ export function crearMenudo(P) {
 
   for (const p of [casco, hangar, puente, mastil, vuelo, chimenea]) { const q = engordar(p.fin()); for (const o of q.children) o.userData.sinBordes = o.userData.menudo = true; g['menudo-' + p.id] = q; }
   if (fino) { const d = engordar(drizas.fin()); for (const o of d.children) { o.castShadow = false; o.userData.sinBordes = true; } g['menudo-drizas'] = d; }
-  return { grupos: g, luces };
+  return { grupos: g, luces, faros };
 }

@@ -38,9 +38,9 @@ function lamina(numeral, nombre) {
     const [x, y, w, h] = SITIO[que]; k.font = `800 ${tam}px ${LETRA}`; k.textAlign = 'center'; k.textBaseline = 'alphabetic';
     const m = k.measureText(texto), alto = m.actualBoundingBoxAscent, esc = Math.min(1, (w - 30) / m.width); k.save(); k.translate(x + w / 2, y + h / 2 + alto / 2); k.scale(esc, 1);
     if (sombra) { k.fillStyle = 'rgba(16,20,22,1)'; for (let i = 1; i <= sombra; i++) k.fillText(texto, i, i); }
-    k.fillStyle = '#e9ebe6'; k.fillText(texto, 0, 0); k.restore();
+    k.fillStyle = '#e2e5e1'; k.fillText(texto, 0, 0); k.restore();
   };
-  escribe('numeral', numeral, 480, 11); escribe('nombre', nombre.toUpperCase(), 210, 0);
+  escribe('numeral', numeral, 480, 6); escribe('nombre', nombre.toUpperCase(), 210, 0);
   // Calados: metros y decímetros pares, como en los barcos de verdad. La lámina cubre 4,3 m, de 2,1 a 6,4 m de calado.
   { const [x, y, w, h] = SITIO.calados; k.fillStyle = '#e6e8e2'; k.textAlign = 'center'; k.textBaseline = 'alphabetic'; for (let d = 22; d <= 62; d += 2) { const py = y + h * (1 - (d / 10 - 2.1) / 4.3); k.font = `800 ${d % 10 ? 44 : 54}px ${LETRA}`; k.fillText(d % 10 ? String(d % 10) : d / 10 + 'M', x + w / 2, py); } }
   // Chorretones: vetas finas que nacen juntas y se deshacen hacia abajo. Tres de óxido y dos de agua sucia.

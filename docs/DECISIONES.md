@@ -44,25 +44,39 @@
 
 **Las fotos de prueba usan el Chromium completo de Playwright.** El reducido dibuja con el procesador, y los milisegundos no valían.
 
+**Las puertas estancas, solo donde se puede llegar andando.** La primera versión las repartía por los costados, que caen a pico sobre el agua. Ahora están en las paredes que dan a una cubierta, con su farol, su manguera y su cuadro cerca. En los costados quedan portas enrasadas y pates.
+
+**Las rejillas se dibujan en el sombreador.** Con lamas de verdad salían miles de triángulos que de lejos parpadeaban. Ahora son un dibujo en la pintura que se promedia con la distancia: de cerca hay lamas y hueco, y de lejos un tono medio.
+
+**Lo fino nunca mide menos de un píxel.** Barandillas, drizas, antenas y redes engordan con la distancia lo justo para no romperse en puntos. Tampoco reciben sombra de contacto, y la malla de las redes no proyecta sombra.
+
+**La matrícula es pintura.** Sigue las mismas soldaduras que la chapa que tiene debajo y se gasta en vertical, como la lava la lluvia. La primera versión parecía un rótulo de letras sueltas.
+
+**Los cristales del puente son uno por ventana.** Cada uno tiene una inclinación algo distinta y refleja otro trozo de cielo. Detrás hay una lámina pintada con consolas y gente a contraluz; de noche, esa misma lámina se enciende.
+
+**De noche, los faroles alumbran.** Dieciséis luces cortas (puertas, focos del hangar, navegación y alcance) se calculan dentro de la pintura, sin sombras. Con luces de three.js, cada una habría encarecido todos los materiales. Solo en calidad alta.
+
 **Notas del crítico.** El agente `critico-visual` puntúa cada vista de 0 a 10 después de cada fase. El objetivo es 7.
 
-| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) |
-|---|---|---|
-| general | 5,5 · 6 · 6 | 6,5 · 6,5 |
-| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 |
-| proa | 6 · 6,5 · 6,5 | 7 · 7,5 |
-| ancla | 5 · 6 · 6 | 6,5 · 7 |
-| castillo | 6 · 6,5 · 6,5 | 6 · 6 |
-| puente | 5,5 · 6 · 6,5 | 6,5 · 7 |
-| mastil | 5 · 5,5 · 6 | 7 · 7 |
-| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 |
-| popa | 6 · 6,5 · 7 | 7 · 7,5 |
-| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 |
-| helices | 4 · 5 · 5,5 | 5,5 · 5,5 |
-| interior | 5 · 5 · 5 | 4,5 · 5,5 |
-| noche | 4,5 · 5 · 5,5 | 5,5 · 6 |
-| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** |
+| Vista | Fase 1 (tres rondas) | Fase 2 (dos rondas) | Fase 3 (dos rondas) |
+|---|---|---|---|
+| general | 5,5 · 6 · 6 | 6,5 · 6,5 | 7 · 7 |
+| a-ras | 6,5 · 7 · 7 | 7,5 · 7,5 | 8 · 8 |
+| proa | 6 · 6,5 · 6,5 | 7 · 7,5 | 8 · 8 |
+| ancla | 5 · 6 · 6 | 6,5 · 7 | 7,5 · 7,5 |
+| castillo | 6 · 6,5 · 6,5 | 6 · 6 | 7 · 7,5 |
+| puente | 5,5 · 6 · 6,5 | 6,5 · 7 | 7,5 · 7,5 |
+| mastil | 5 · 5,5 · 6 | 7 · 7 | 7,5 · 8 |
+| centro | 4,5 · 5,5 · 5,5 | 6,5 · 6,5 | 7 · 8 |
+| popa | 6 · 6,5 · 7 | 7 · 7,5 | 7,5 · 8 |
+| helicoptero | 4 · 4,5 · 4,5 | 5 · 5 | 5,5 · 8 |
+| helices | 4 · 5 · 5,5 | 5,5 · 5,5 | 5,5 · 7 |
+| interior | 5 · 5 · 5 | 4,5 · 5,5 | 5,5 · 5,5 |
+| noche | 4,5 · 5 · 5,5 | 5,5 · 6 | 6,5 · 6,5 |
+| **media** | **5,2 · 5,8 · 6,0** | **6,2 · 6,5** | **6,9 · 7,4** |
 
 En la fase 1 casi ninguna vista llega a 7, y el motivo es el mismo en todas: lo que falta es forma, no pintura. El ancla no tiene escobén, las puertas son rectángulos y el helicóptero son elipsoides. Son las fases 2, 3 y 4.
 
 En la fase 2 se quedan por debajo de 7 las vistas que dependen de algo que llega después: castillo y general, del detalle a escala humana (fase 3); centro, helicoptero y helices, de las piezas protagonistas (fase 4); interior, de la fase 6; y noche, de los focos y los faroles (fase 3). Los fallos que señaló el crítico en la segunda ronda (motas en el costado, cartelas que asomaban por la plataforma, restos sin cortar) se arreglaron antes de cerrar.
+
+La segunda ronda de la fase 3 ya incluye las piezas de la fase 4, y por eso suben helicoptero, helices y centro. Quedan dos vistas por debajo de 7. El interior es de la fase 6. La noche se quedó en 6,5 porque las luces tenían halo pero no alumbraban nada: después de esa ronda se añadieron los faroles que alumbran y los cristales encendidos, que puntúa la ronda siguiente.

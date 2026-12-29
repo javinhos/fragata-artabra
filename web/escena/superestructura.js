@@ -47,6 +47,31 @@ export function porton(p, M, w, h, { lamas = 10, marco = 0.22, vuelo = 0.14, mat
   for (let i = 0; i < lamas; i++) L(mat, [w - 0.04, a * 0.93, 0.07], [0, -h / 2 + a * (i + 0.5), 0.05], { ...SIN, bisel: 0.028, ao: 0.95 });
 }
 
+// Los cristales del puente: un vidrio por ventana, cada uno puesto con su pequeña inclinación, y así reflejan trozos distintos del cielo.
+// Detrás se adivina el puente: consolas, sillones y gente a contraluz. De noche, las pantallas y una luz baja.
+function cristalera(paños) {
+  const lamina = noche => {
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 128; const k = c.getContext('2d'), azar = i => { const s = Math.sin(i * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); };
+    for (const f of [0, 1]) {
+      const y = f * 64, g = k.createLinearGradient(0, y, 0, y + 64); for (const [q, d, o] of [[0, '#47545b', '#24100a'], [0.25, '#6d7e87', '#33190d'], [0.7, '#80929b', '#251209'], [1, '#5b6a71', '#100705']]) g.addColorStop(q, noche ? o : d);
+      k.fillStyle = g; k.fillRect(0, y, 1024, 64); k.save(); k.beginPath(); k.rect(0, y, 1024, 64); k.clip(); k.filter = 'blur(1.2px)';
+      for (let i = 0; i < 7; i++) { k.fillStyle = noche ? '#7a2c12' : '#7d8b91'; k.fillRect(60 + i * 146, y + 5, 54, 3); }
+      for (let x = 0, i = 0; x < 1024; i++) { const a = 44 + azar(i + f * 40) * 70, h = 13 + azar(i * 3 + f) * 13; k.fillStyle = noche ? '#070403' : '#364248'; k.fillRect(x, y + 64 - h, a, h); if (azar(i * 5 + f) > 0.35) { k.fillStyle = noche ? ['#2f8f86', '#3b9a5a', '#c07a2c'][i % 3] : '#3c5055'; k.fillRect(x + 7, y + 64 - h - 9, a * 0.42, 8); } x += a + 5 + azar(i * 7) * 34; }
+      for (const x of f ? [230, 700] : [190, 455, 520, 812]) { k.fillStyle = noche ? '#060403' : '#1d2529'; k.beginPath(); k.arc(x, y + 21, 6.5, 0, 7); k.fill(); k.beginPath(); k.ellipse(x, y + 46, 14, 20, 0, 0, 7); k.fill(); }
+      k.restore();
+    }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  };
+  const pos = [], nor = [], uv = [], e = new THREE.Euler(), azar = i => { const s = Math.sin(i * 78.2) * 43758.5453; return s - Math.floor(s) - 0.5; };
+  paños.forEach(([M, w, cara], i) => {
+    const n = new THREE.Vector3(0, 0, 1).applyEuler(e.set(azar(i) * 0.05, azar(i + 50) * 0.07, 0)).transformDirection(M), q = [[-w / 2, -0.58], [w / 2, -0.58], [w / 2, 0.62], [-w / 2, 0.62]].map(([x, y]) => new THREE.Vector3(x, y, 0.01).applyMatrix4(M).toArray());
+    for (const j of [0, 1, 2, 0, 2, 3]) { const [x, y, z] = q[j]; pos.push(x, y, z); nor.push(n.x, n.y, n.z); uv.push(cara === 0 ? (6.9 - z) / 13.8 : cara === 1 ? (x - 17.2) / 12.4 : (29.6 - x) / 12.4, (cara ? 0.005 : 0.505) + 0.49 * Math.min(1, Math.max(0, (y - 12.96) / 0.98))); }
+  });
+  const g = new THREE.BufferGeometry(); for (const [k, a, t] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, t));
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'vidrio', map: lamina(false), emissiveMap: lamina(true), emissive: '#000000', roughness: 0.05, metalness: 0.88 }));
+  m.userData = { pieza: 'puente', corta: true, mat: 'vidrio', sinBordes: true }; m.receiveShadow = true; return m;
+}
+
 export function crearSuperestructura(P) {
   const g = {};
 
@@ -54,14 +79,15 @@ export function crearSuperestructura(P) {
   const e = P('casco');
   e.mas('cubierta', losa(6, -70.59, 71.6, { alturaDe: x => cubiertaAlta(x) + 0.02, margen: 0.08, paso: 1 }), C);
   e.poliedro('gris', [[3, 6, -7.74], [33, 6, -7.74], [33, 6, 7.74], [3, 6, 7.74], [3, 11.8, -7.3], [31, 11.8, -7.3], [31, 11.8, 7.3], [3, 11.8, 7.3]], CARAS_CAJA, { ...T, bisel: 0.09 });
-  e.tronco('gris', PUENTE_B, PUENTE_T, C);
+  // El antepecho del puente no lleva tapas: con el casco abierto se verían como un piso a media altura
+  e.tronco('gris', PUENTE_B, PUENTE_T, { ...C, bisel: 0, caras: CARAS_CAJA.slice(0, 4) });
   e.tronco('gris', [17, 28.9, -6.9, 6.9, 14.0], [17, 28.6, -6.8, 6.8, 14.8], T);
   e.tronco('gris', [16.8, 29.62, -7.32, 7.32, 14.0], [16.8, 29.5, -7.24, 7.24, 14.17], C);   // visera
   e.tronco('gris', CASETA_B, CASETA_T, T);
   // Forro interior de los bloques, para que con el casco abierto se vean paredes y no el revés de lo que cuelga fuera
-  for (const [[a, b, c, d, y], [A, B, G, D, Y]] of [[[3, 33, -7.74, 7.74, 6], [3, 31, -7.3, 7.3, 11.8]], [CASETA_B, CASETA_T], [HANGAR_B, HANGAR_T]]) {
+  for (const [[a, b, c, d, y], [A, B, G, D, Y], n = 5] of [[[3, 33, -7.74, 7.74, 6], [3, 31, -7.3, 7.3, 11.8]], [CASETA_B, CASETA_T], [HANGAR_B, HANGAR_T], [PUENTE_B, PUENTE_T, 4]]) {
     const q = 0.07, v = [[a + q, y, c + q], [b - q, y, c + q], [b - q, y, d - q], [a + q, y, d - q], [A + q, Y - q, G + q], [B - q, Y - q, G + q], [B - q, Y - q, D - q], [A + q, Y - q, D - q]];
-    e.mas('interior', caras(v, CARAS_CAJA.slice(0, 5).map(p => [...p].reverse())), { ...C, ...SIN, relieve: 0 });
+    e.mas('interior', caras(v, CARAS_CAJA.slice(0, n).map(p => [...p].reverse())), { ...C, ...SIN, relieve: 0 });
   }
   // Trancanil: la llanta plana que remata el encuentro del costado con la cubierta. Da la vuelta al buque de una pieza;
   // a proa se mete por dentro de la amurada, así que por fuera el costado sube liso hasta el borde.
@@ -101,8 +127,9 @@ export function crearSuperestructura(P) {
 
   // ── Puente: cristales y alerones ──
   const pu = P('puente');
-  pu.tronco('vidrio', CRISTAL_B, CRISTAL_T, C);
-  const cf = pared('cristal', 'proa'), n = 9, paso = 13.7 / n;
+  const cf = pared('cristal', 'proa'), n = 9, paso = 13.7 / n, paños = [];
+  for (let i = 0; i < n; i++) paños.push([cf(-6.85 + (i + 0.5) * paso, 13.45), paso + 0.04, 0]);
+  for (const l of BANDAS) for (let i = 0; i < 8; i++) { const a = 17.25 + i * 1.62, b = Math.min(29.5, a + 1.62); if (b > a) paños.push([pared('cristal', l)((a + b) / 2, 13.45), b - a + 0.04, l === 'estribor' ? 1 : 2]); }
   for (let i = 0; i <= n; i++) pu.caja('gris', [0.17, 1.5, 0.12], [0, 0, 0.03], { ...C, marco: cf(-6.85 + i * paso, 13.45), bisel: 0.03 });
   for (const y of [12.96, 13.95]) pu.caja('gris', [14, 0.13, 0.1], [0, 0, 0.03], { ...C, marco: cf(0, y), bisel: 0.02 });
   for (const l of BANDAS) { const w = pared('cristal', l); for (let x = 17.5; x < 29.6; x += 1.62) pu.caja('gris', [0.15, 1.12, 0.12], [0, 0, 0.03], { ...C, marco: w(Math.min(x, 29.1), 13.45), bisel: 0.03 }); for (const y of [12.96, 13.95]) pu.caja('gris', [12, 0.13, 0.1], [0, 0, 0.03], { ...C, marco: w(23.1, y), bisel: 0.02 }); }
@@ -115,7 +142,7 @@ export function crearSuperestructura(P) {
     const w = pared('bloque', l); for (const x of [21, 23.5, 26]) cartela(pu, w(x, 11.78), 1.25, 1.15, C);
     pu.torno('grisClaro', [[0.16, 0], [0.11, 0.12], [0.1, 0.95], [0.19, 1.0], [0.19, 1.12], [0, 1.16]], [25.2, 11.92, zo - s * 0.55], 'y', { ...C, seg: 14, silueta: null });
   }
-  g.puente = pu.fin();
+  g.puente = pu.fin(); g.puente.add(cristalera(paños));
 
   // ── Mástil integrado ──
   const m = P('mastil'), CP = { silueta: null };
@@ -132,7 +159,7 @@ export function crearSuperestructura(P) {
   // Vergas: brazos para las antenas que tienen que ver el horizonte
   m.dosBandas(s => {
     m.tubo('grisClaro', [[11, 24.5, s * 3.1], [11, 24.85, s * 6.0]], 0.1, { seg: 8 }); m.tubo('grisClaro', [[9.4, 24.5, s * 3.1], [11, 24.8, s * 5.6]], 0.055, { seg: 6 }); m.tubo('grisClaro', [[12.6, 24.5, s * 3.1], [11, 24.8, s * 5.6]], 0.055, { seg: 6 }); m.tubo('grisClaro', [[11, 23.0, s * 2.75], [11, 24.75, s * 5.0]], 0.055, { seg: 6 });
-    m.cil('blanco', 0.16, 0.42, [11, 25.2, s * 5.9], 'y', { seg: 14 }); m.cil('grisClaro', 0.035, 1.5, [11, 25.5, s * 4.7], 'y', { seg: 6 }); m.cil('blanco', 0.11, 0.6, [11, 25.1, s * 4.0], 'y', { seg: 12 });
+    m.cil('blanco', 0.16, 0.42, [11, 25.13, s * 5.9], 'y', { seg: 14 }); m.cil('grisClaro', 0.035, 1.5, [11, 25.5, s * 4.7], 'y', { seg: 6 }); m.cil('blanco', 0.11, 0.6, [11, 25.1, s * 4.0], 'y', { seg: 12 });
   });
   g.mastil = m.fin();
 
@@ -203,7 +230,10 @@ export function crearSuperestructura(P) {
   porton(h, hp(-0.4, 8.72, 0.01), 9.6, 5.1, { lamas: 17, marco: 0.36, vuelo: 0.3, o: C }); h.caja('gris', [10.6, 0.7, 0.62], [0, 0, 0.3], { ...C, marco: hp(-0.4, 11.86), bisel: 0.08 });
   // Cabina del oficial de vuelo, en el borde del techo
   h.tronco('gris', [-40.3, -38.0, -6.1, -3.1, 12.7], [-40.3, -38.1, -6.05, -3.15, 13.15], {}); h.tronco('vidrio', [-40.25, -38.2, -6.02, -3.18, 13.15], [-40.05, -38.3, -5.9, -3.3, 13.95], {}); h.caja('gris', [2.3, 0.14, 3.0], [-39.15, 14.02, -4.6], { techo: 'cubierta' });
-  for (const [x, z] of [[-40.16, -6.0], [-40.16, -5.1], [-40.16, -4.15], [-40.16, -3.2], [-38.28, -5.98], [-38.28, -3.22]]) h.caja('gris', [0.1, 0.82, 0.1], [x, 13.55, z], SIN);
+  for (const [x, z] of [[-40.16, -6.0], [-40.16, -5.1], [-40.16, -4.15], [-40.16, -3.2], [-38.28, -5.98], [-38.28, -3.22]]) { // el montante sigue la inclinación de los cristales
+    const c = 0.055, x0 = x < -39 ? -40.25 : -38.2, x1 = x < -39 ? -40.05 : -38.3, z0 = z, z1 = z < -5.9 ? z + 0.12 : z > -3.3 ? z - 0.12 : z;
+    h.poliedro('gris', [[x0 - c, 13.13, z0 - c], [x0 + c, 13.13, z0 - c], [x0 + c, 13.13, z0 + c], [x0 - c, 13.13, z0 + c], [x1 - c, 13.97, z1 - c], [x1 + c, 13.97, z1 - c], [x1 + c, 13.97, z1 + c], [x1 - c, 13.97, z1 + c]], CARAS_CAJA, { ...SIN, bisel: 0 });
+  }
   h.dosBandas(s => { h.caja('gris', [2.6, 0.7, 1.9], [-22.4, 13.02, s * 4.3], { bisel: 0.07, ...C }); });
   g.hangar = h.fin();
 
@@ -213,11 +243,12 @@ export function crearSuperestructura(P) {
   placa.userData = { pieza: 'cubierta-vuelo', corta: true, mat: 'marcas' }; placa.receiveShadow = true;
   // Redes de seguridad: bastidor de tubo y malla
   const red = P('cubierta-vuelo'), LR = 3.2, AR = 1.35; red.tubo('gris', [[0, 0, 0], [LR, 0, 0]], 0.04, { seg: 6 }); red.tubo('gris', [[0, 0, AR], [LR, 0, AR]], 0.04, { seg: 6 }); for (const x of [0, LR / 2, LR]) red.tubo('gris', [[x, 0, 0], [x, 0, AR]], 0.035, { seg: 6 });
-  for (let i = 1; i < 14; i++) red.tubo('oscuro', [[i * LR / 14, -0.03, 0], [i * LR / 14, -0.03, AR]], 0.011, { seg: 3 }); for (let i = 1; i < 6; i++) red.tubo('oscuro', [[0, -0.03, i * AR / 6], [LR, -0.03, i * AR / 6]], 0.011, { seg: 3 });
+  const malla = P('cubierta-vuelo'); for (let i = 1; i < 14; i++) malla.tubo('oscuro', [[i * LR / 14, -0.03, 0], [i * LR / 14, -0.03, AR]], 0.011, { seg: 3 }); for (let i = 1; i < 6; i++) malla.tubo('oscuro', [[0, -0.03, i * AR / 6], [LR, -0.03, i * AR / 6]], 0.011, { seg: 3 });
   const redes = []; cv.dosBandas(s => { for (let x = -68.6; x < -42; x += 3.42) { const b0 = mediaManga(x, 6), b1 = mediaManga(x + LR, 6), M = new THREE.Matrix4().makeBasis(new THREE.Vector3(LR, 0, s * (b1 - b0)).normalize(), new THREE.Vector3(0, s, 0), new THREE.Vector3(0, 0.12, s).normalize()); if (s < 0) M.makeBasis(new THREE.Vector3(LR, 0, s * (b1 - b0)).normalize(), new THREE.Vector3(0, 1, 0.12), new THREE.Vector3(0, 0.12, -1).normalize()); M.setPosition(x, 5.92, s * (b0 + 0.04)); redes.push(M); } });
-  cv.sembrar(red, redes, C);
+  // La malla no da sombra: es más fina que el mapa de sombras y saldría a puntos
+  cv.sembrar(red, redes, C); cv.sembrar(malla, redes, { ...C, sombra: false });
   for (const x of [-68, -62, -50, -44]) cv.dosBandas(s => { cv.torno('oscuro', [[0.17, 0], [0.13, 0.035], [0.09, 0.035]], [x, 6.09, s * 6.9], 'y', { seg: 12, ...SIN, ...C }); cv.bola('luzVerde', 0.09, [x, 6.1, s * 6.9], { seg: 10, seg2: 5, medio: true, esc: [1, 0.55, 1], ...C }); });
-  f.add(placa, ...cv.fin().children); g['cubierta-vuelo'] = f;
+  f.add(placa, ...engordar(cv.fin()).children); g['cubierta-vuelo'] = f;
   return g;
 }
 
