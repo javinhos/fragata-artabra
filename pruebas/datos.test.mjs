@@ -57,6 +57,12 @@ test('ser vecinos es recíproco, y las dos salas de servidores no lo son', () =>
   assert.ok(vecinosDe('maq-proa').includes('cpd-proa'));
 });
 
+test('cada pieza sale en alguna de las fotos para navegadores sin 3D, y los mapas cuadran con el índice', async () => {
+  const { readFileSync } = await import('node:fs'), { abrirMapa } = await import('../web/escena/mapa-fotos.js'), leer = f => readFileSync(new URL('../web/fotos/' + f, import.meta.url), 'utf8');
+  const { lado, vistas, piezas } = JSON.parse(leer('indice.json')); assert.deepEqual(Object.keys(piezas).sort(), PIEZAS.map(p => p.id).sort(), 'Ejecuta «npm run fotos»');
+  for (const [id, p] of Object.entries(piezas)) assert.ok(vistas[p.mejor].n[id] > 0, id);
+  for (const [v, x] of Object.entries(vistas)) { const n = {}; for (const q of abrirMapa(leer(v + '.txt'), lado)) if (q) n[x.ids[q - 1]] = (n[x.ids[q - 1]] ?? 0) + 1; assert.deepEqual(n, x.n, v); }
+});
 test('cada archivo del proyecto está explicado en el mapa del código, y al revés', async () => {
   const { MODULOS } = await import('../web/datos/modulos.js');
   const { CODIGO } = await import('../web/datos/codigo.js');

@@ -8,6 +8,12 @@ import { SEGMENTOS } from '../sim/red.js';
 export const deSistema = p => h('p', { class: 'de' }, h('i', { color: SISTEMAS[p.sistema].color }), SISTEMAS[p.sistema].nombre);
 export const fichas = (ids, app) => h('ul', { class: 'fichas' }, ids.map(id => h('li', {}, h('button', { color: SISTEMAS[PIEZA[id].sistema].color, onclick: () => app.elegir(id), onmouseenter: () => app.exp.pasar(id), onmouseleave: () => app.exp.pasar(null) }, PIEZA[id].nombre))));
 
+// Por qué se ven fotos en vez del modelo.
+const AVISO = {
+  'sin-3d': 'Tu navegador tiene desactivada la aceleración gráfica y no puede dibujar en 3D. Las explicaciones, el simulador y el examen funcionan igual. Si la activas en los ajustes del navegador, podrás girar el buque.',
+  lenta: 'Tu equipo dibuja sin tarjeta gráfica y el 3D iría a tirones. Las explicaciones, el simulador y el examen funcionan igual.',
+  pedido: 'Las has pedido tú en la dirección. Las explicaciones, el simulador y el examen funcionan igual.',
+};
 export function bienvenida(app) {
   const tactil = matchMedia('(pointer: coarse)').matches;
   return [
@@ -15,10 +21,12 @@ export function bienvenida(app) {
     h('p', { class: 'entrada' }, tactil ? 'Te digo qué es y de qué se encarga. También puedes abrir el casco y mirar dentro.' : 'Verás qué es cada cosa. Haz clic y te cuento de qué se encarga, qué pasa si falla y de qué depende.'),
     h('div', { class: 'botones' }, h('button', { class: 'boton', onclick: () => app.recorrido(0) }, 'Empezar el recorrido guiado'), h('button', { class: 'boton dos', onclick: () => app.vista('interior') }, 'Abrir el casco'), h('button', { class: 'boton dos', onclick: () => app.examen.empezar() }, 'Ponerme a prueba')),
     h('section', {}, h('h3', {}, 'Por dónde empezar'), fichas(['radar-aire', 'cic', 'generador-1', 'anillo', 'enfriadoras', 'helices'], app)),
+    app.fotos && h('section', {}, h('h3', {}, 'Estás viendo fotos del modelo'), h('p', {}, AVISO[app.fotos]), app.fotos !== 'sin-3d' && h('p', { style: 'margin-top:8px' }, h('a', { href: '?ver=3d' }, 'Ver el 3D de todas formas'))),
     h('section', {}, h('h3', {}, 'Cómo se mueve'), h('ul', { class: 'ayuda' },
-      tactil ? [h('li', {}, h('b', {}, 'Un dedo'), ' para girar'), h('li', {}, h('b', {}, 'Dos dedos'), ' para acercar y desplazar')]
+      app.fotos ? (tactil ? [h('li', {}, h('b', {}, 'Un dedo'), ' para moverte'), h('li', {}, h('b', {}, 'Dos dedos'), ' para acercar')] : [h('li', {}, h('b', {}, 'Arrastrar'), ' para moverte'), h('li', {}, h('b', {}, 'Rueda'), ' para acercar'), h('li', {}, h('b', {}, 'Escape'), ' para volver aquí')])
+      : tactil ? [h('li', {}, h('b', {}, 'Un dedo'), ' para girar'), h('li', {}, h('b', {}, 'Dos dedos'), ' para acercar y desplazar')]
              : [h('li', {}, h('b', {}, 'Arrastrar'), ' para girar'), h('li', {}, h('b', {}, 'Rueda'), ' para acercar'), h('li', {}, h('b', {}, 'Botón derecho'), ' para desplazar'), h('li', {}, h('b', {}, 'Escape'), ' para volver aquí')])),
-    h('div', { class: 'apunte' }, h('h3', {}, `${PIEZAS.length} piezas y un simulador`), h('p', {}, 'En «Simular» puedes romper cosas y ver qué arrastran. En «Código» tienes el propio programa en 3D, explicado igual que el buque.')),
+    h('div', { class: 'apunte' }, h('h3', {}, `${PIEZAS.length} piezas y un simulador`), h('p', {}, 'En «Simular» puedes romper cosas y ver qué arrastran. En «Código» tienes el propio programa, explicado igual que el buque.')),
   ];
 }
 

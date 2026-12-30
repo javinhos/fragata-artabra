@@ -161,6 +161,8 @@ export class Mundo {
     this.vuelo = { t: 0, s, p0: this.camara.position.clone(), m0: this.control.target.clone(), p, m };
   }
   vista(nombre, s = 1.4) { const v = VISTAS[nombre]; this.corteMeta = v.corte; if (this.calma || s === 0) this.corte = v.corte; this.volar(...this.ajustar(v.pos, v.mira), s); this.vistaActual = nombre; }
+  // Con k menor que 1 se acerca; con k mayor, se aleja.
+  acercar(k) { const c = this.control, v = this.camara.position.clone().sub(c.target), l = Math.max(c.minDistance, Math.min(c.maxDistance, v.length() * k)); this.volar(c.target.clone().add(v.setLength(l)), c.target.clone(), 0.35); }
   abrir(si) { this.corteMeta = si ? 1 : 0; if (this.calma) this.corte = this.corteMeta; }
 
   fotograma() {

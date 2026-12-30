@@ -38,7 +38,7 @@ try {
   // Direct3D avisa de redondeos sin importancia (X4122) al traducir los sombreadores de three.js: no son errores.
   const redondeo = t => /Program Info Log/.test(t) && !/error/i.test(t) && t.split('\n').every(l => !l.trim() || /warning X4122|Program Info Log/.test(l) || /^\s*\x00?\s*$/.test(l));
   p.on('console', m => { if (redondeo(m.text())) return; if (m.type() === 'error' || /THREE|WebGL.*(error|invalid)/i.test(m.text()) && !/GPU stall/i.test(m.text())) errores.push(m.text().slice(0, 400)); });
-  await p.goto(servidor.url); await p.waitForFunction(() => window.lista, null, { timeout: 60000 });
+  await p.goto(servidor.url + '?ver=3d'); await p.waitForFunction(() => window.lista, null, { timeout: 60000 });
   await p.evaluate(() => {
     const m = app.mundo; m.parar(); m.calma = true;
     m.lienzo.parentElement.style.cssText = 'position:fixed;inset:0;width:1400px;height:900px;z-index:99';

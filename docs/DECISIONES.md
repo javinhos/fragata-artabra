@@ -139,3 +139,11 @@ La revisión final puntúa todas las vistas una vez y ninguna baja de 7. La medi
 - Un tramo de fibra óptica que salía al aire libre, un tirante de la verga que no llegaba a la torre y una cuña blanca en la caja del ancla.
 
 Quedan sin arreglar, por pequeños: una mota de luz en la sombra del alerón del puente, la línea blanca discontinua en el borde del bloque de agua y un tono rojizo muy leve en el agua junto a la proa. Tampoco se ha resuelto que el gris sea muy uniforme en las superficies grandes, que los marineros parezcan muñecos de cerca ni que la espuma se vea plana desde debajo del agua. La vista general está en 343.480 triángulos de 350.000, así que no cabe más detalle por fuera sin quitar otro.
+
+## Sin aceleración gráfica
+
+**Fotos con mapa, no un aviso.** Quien no podía dibujar en 3D se quedaba sin nada: ni lista ni explicaciones. Ahora ve cinco fotos del propio modelo. Cada una lleva un mapa que dice qué pieza hay en cada punto, y con él se señala, se elige, se filtra, se simula y se hace el examen. Pesan unos 900 KB entre todas y solo las descarga quien las necesita.
+
+**El 3D dibujado por el procesador también cuenta como «sin 3D».** Funciona, pero a uno o dos fotogramas por segundo. Se detecta por el nombre de la gráfica (SwiftShader, llvmpipe, Microsoft Basic Render). Se puede entrar igualmente con «?ver=3d».
+
+**Las fotos son siempre de día.** De noche se oscurecen un poco, pero no hay otro juego: aquí manda que se distingan las piezas.

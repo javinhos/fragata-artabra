@@ -1,7 +1,7 @@
 // La calidad se elige según el aparato y se afloja si el dibujo va a tirones.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { elegirCalidad, Ritmo } from '../web/escena/calidad.js';
+import { comoVer, elegirCalidad, Ritmo } from '../web/escena/calidad.js';
 
 const gl = (grafica = 'ANGLE (Radeon)') => ({ getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1 }), getParameter: () => grafica });
 const ventana = ({ busca = '', dedo = false, ancho = 1400, alto = 900, memoria = 8, nucleos = 8 } = {}) => ({
@@ -39,4 +39,15 @@ test('si bajar no sirve de nada, vuelve arriba y no insiste', () => {
 });
 test('un parón suelto, como cambiar de pestaña, no cuenta', () => {
   const r = new Ritmo('alta'); let i = 0; assert.deepEqual(dibujar(r, 60, () => (++i % 40 ? 1 / 60 : 2)), []);
+});
+
+const navegador = (grafica, busca = '') => ({ location: { search: busca }, document: { createElement: () => ({ getContext: t => (grafica === null || t !== 'webgl2' ? null : { ...gl(grafica), getExtension: () => ({ UNMASKED_RENDERER_WEBGL: 1, loseContext() {} }) }) }) } });
+test('sin 3D, o si lo dibuja el procesador, se enseñan fotos', () => {
+  assert.deepEqual(comoVer(navegador('ANGLE (NVIDIA GeForce RTX 4060)')), { fotos: false, motivo: '' });
+  assert.deepEqual(comoVer(navegador(null)), { fotos: true, motivo: 'sin-3d' });
+  for (const g of ['Google SwiftShader', 'ANGLE (Microsoft, Microsoft Basic Render Driver)', 'llvmpipe (LLVM 20)']) assert.deepEqual(comoVer(navegador(g)), { fotos: true, motivo: 'lenta' });
+});
+test('se puede pedir una cosa u otra en la dirección', () => {
+  assert.equal(comoVer(navegador('ANGLE (Radeon)', '?ver=fotos')).fotos, true); assert.equal(comoVer(navegador('Google SwiftShader', '?ver=3d')).fotos, false);
+  assert.equal(comoVer(navegador('Google SwiftShader', '?calidad=baja')).fotos, false); assert.equal(comoVer(navegador('ANGLE (Radeon)', '?ver=otra')).fotos, false);
 });

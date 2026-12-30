@@ -4,7 +4,8 @@ import { MODULOS, CAPAS } from '../datos/modulos.js';
 import { CODIGO } from '../datos/codigo.js';
 
 const AN = 15, FO = 9.5, HUECO = 2.2;
-const FILAS = [[['datos', 2], ['sim', 3], ['fuera', 2]], [['escena', 4], ['ui', 3]]]; // capas de cada fila, con sus columnas
+const FILAS = [[['datos', 2], ['sim', 4], ['fuera', 3]], [['escena', 7], ['ui', 3]]]; // capas de cada fila, con sus columnas
+const PASILLO = 14; // entre la fila de atrás y la de delante
 
 export function crearMapaCodigo() {
   const raiz = new THREE.Group(), piezas = new Map(), ancho = f => f.reduce((a, [, c]) => a + c * (AN + HUECO) + HUECO + 6, -6);
@@ -12,7 +13,7 @@ export function crearMapaCodigo() {
     const suyos = MODULOS.filter(m => m.capa === capa).sort((a, b) => CODIGO[b.archivo].lineas - CODIGO[a.archivo].lineas);
     const filas = Math.ceil(suyos.length / cols), w = cols * (AN + HUECO) + HUECO, f = filas * (FO + HUECO) + HUECO + 6;
     const base = new THREE.Mesh(new THREE.BoxGeometry(w, 1.2, f), new THREE.MeshStandardMaterial({ color: new THREE.Color(CAPAS[capa].color).multiplyScalar(0.55), roughness: 0.8 }));
-    const z0 = nf ? 27 : -26;
+    const z0 = (nf ? 1 : -1) * (PASILLO + f) / 2; // cada fila crece hacia fuera: por muchos archivos que haya, no tapa a la otra
     base.position.set(x + w / 2, -0.6, z0); base.receiveShadow = true; raiz.add(base);
     const rot = letra(CAPAS[capa].nombre, w - 2, 4.4, { tinta: '#ffffff', fondo: null, tam: 0.8 }); rot.rotation.x = -Math.PI / 2; rot.position.set(x + w / 2, 0.03, z0 + f / 2 - 3); raiz.add(rot);
     suyos.forEach((m, i) => {

@@ -36,7 +36,7 @@ export function crearExamen(app) {
     poner($('panel'), cabecera(),
       x.tipo === 'ver' && [h('h2', {}, '¿Qué es lo que está iluminado?'), h('div', { class: 'opciones' }, x.opciones.map(opcion))],
       x.tipo === 'cadena' && [h('h2', {}, `Se avería: ${minuscula(p.nombre)}`), h('p', { class: 'entrada' }, '¿Qué deja de funcionar al momento?'), h('div', { class: 'opciones' }, x.opciones.map(opcion))],
-      x.tipo === 'tocar' && [h('h2', {}, `Encuentra: ${minuscula(p.nombre)}`), h('p', { class: 'entrada' }, 'Tócalo en el buque. Puedes girar, acercarte y cambiar de vista.'), h('div', { class: 'botones' }, h('button', { class: 'boton dos', onclick: () => responder(null) }, 'No lo encuentro'))],
+      x.tipo === 'tocar' && [h('h2', {}, `Encuentra: ${minuscula(p.nombre)}`), h('p', { class: 'entrada' }, app.fotos ? 'Tócalo en el buque. Puedes acercarte y cambiar de vista.' : 'Tócalo en el buque. Puedes girar, acercarte y cambiar de vista.'), h('div', { class: 'botones' }, h('button', { class: 'boton dos', onclick: () => responder(null) }, 'No lo encuentro'))],
       h('div', { id: 'correccion', 'aria-live': 'polite' }), salida()); $('panel').scrollTop = 0;
   }
   const cabecera = () => [h('div', { class: 'pasos', role: 'img', 'aria-label': `Pregunta ${i + 1} de ${q.length}` }, h('i', { style: `width:${(i + 1) / q.length * 100}%` })), h('p', { class: 'de' }, `Pregunta ${i + 1} de ${q.length}. Llevas ${bien} ${bien === 1 ? 'acierto' : 'aciertos'}.`)];

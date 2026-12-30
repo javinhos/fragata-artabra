@@ -8,7 +8,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/calidad.test.mjs": {
-  "lineas": 42,
+  "lineas": 53,
   "usa": [
    "web/escena/calidad.js"
   ]
@@ -22,12 +22,13 @@ export const CODIGO = {
   ]
  },
  "pruebas/datos.test.mjs": {
-  "lineas": 72,
+  "lineas": 78,
   "usa": [
    "web/datos/piezas.js",
    "web/datos/sistemas.js",
    "web/datos/locales.js",
    "web/sim/red.js",
+   "web/escena/mapa-fotos.js",
    "web/datos/modulos.js",
    "web/datos/recorrido.js",
    "web/datos/escenarios.js"
@@ -51,7 +52,7 @@ export const CODIGO = {
   ]
  },
  "pruebas/web.e2e.mjs": {
-  "lineas": 51,
+  "lineas": 65,
   "usa": []
  },
  "servidor.mjs": {
@@ -67,7 +68,7 @@ export const CODIGO = {
   "usa": []
  },
  "web/datos/modulos.js": {
-  "lineas": 81,
+  "lineas": 83,
   "usa": []
  },
  "web/datos/piezas.js": {
@@ -103,7 +104,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/calidad.js": {
-  "lineas": 41,
+  "lineas": 53,
   "usa": []
  },
  "web/escena/casco.js": {
@@ -158,6 +159,12 @@ export const CODIGO = {
    "web/escena/casco.js"
   ]
  },
+ "web/escena/fotos.js": {
+  "lineas": 185,
+  "usa": [
+   "web/escena/mapa-fotos.js"
+  ]
+ },
  "web/escena/habitaculos.js": {
   "lineas": 408,
   "usa": [
@@ -185,10 +192,14 @@ export const CODIGO = {
   ]
  },
  "web/escena/mapa-codigo.js": {
-  "lineas": 42,
+  "lineas": 43,
   "usa": [
    "web/datos/modulos.js"
   ]
+ },
+ "web/escena/mapa-fotos.js": {
+  "lineas": 7,
+  "usa": []
  },
  "web/escena/maquinas.js": {
   "lineas": 494,
@@ -227,7 +238,7 @@ export const CODIGO = {
   ]
  },
  "web/escena/mundo.js": {
-  "lineas": 218,
+  "lineas": 220,
   "usa": [
    "web/escena/casco.js",
    "web/escena/exterior.js",
@@ -359,13 +370,14 @@ export const CODIGO = {
   "usa": []
  },
  "web/ui/app.js": {
-  "lineas": 133,
+  "lineas": 141,
   "usa": [
    "web/ui/dom.js",
+   "web/escena/calidad.js",
    "web/escena/mundo.js",
    "web/escena/explorador.js",
-   "web/escena/marcas.js",
    "web/escena/efectos.js",
+   "web/escena/marcas.js",
    "web/datos/piezas.js",
    "web/datos/sistemas.js",
    "web/datos/recorrido.js",
@@ -373,7 +385,8 @@ export const CODIGO = {
    "web/ui/lista.js",
    "web/ui/simulador.js",
    "web/ui/codigo.js",
-   "web/ui/examen.js"
+   "web/ui/examen.js",
+   "web/escena/fotos.js"
   ]
  },
  "web/ui/codigo.js": {
@@ -398,7 +411,7 @@ export const CODIGO = {
   ]
  },
  "web/ui/ficha.js": {
-  "lineas": 67,
+  "lineas": 75,
   "usa": [
    "web/ui/dom.js",
    "web/datos/piezas.js",

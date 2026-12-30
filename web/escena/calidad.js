@@ -32,10 +32,22 @@ export class Ritmo {
     return null;
   }
 }
+const POR_PROCESADOR = /swiftshader|llvmpipe|software|basic render/i; // nombres con los que se presenta el 3D dibujado sin tarjeta gráfica
+const nombreGrafica = gl => { const e = gl.getExtension('WEBGL_debug_renderer_info'); return e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; };
+
+// Decide si se enseña el modelo 3D o sus fotos. Sin tarjeta gráfica el 3D va a uno o dos fotogramas por segundo: con las fotos se usa mejor.
+// En la dirección, ?ver=3d y ?ver=fotos mandan sobre todo lo demás.
+export function comoVer(ventana = globalThis) {
+  const q = new URLSearchParams(ventana.location?.search ?? ''), pedido = q.get('ver'); if (pedido === '3d' || pedido === 'fotos') return { fotos: pedido === 'fotos', motivo: 'pedido' };
+  let gl = null; try { gl = ventana.document.createElement('canvas').getContext('webgl2'); } catch { /* como si no hubiera */ }
+  if (!gl) return { fotos: true, motivo: 'sin-3d' };
+  const lenta = POR_PROCESADOR.test(nombreGrafica(gl)) && !Object.hasOwn(NIVELES, q.get('calidad') ?? ''); gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return { fotos: lenta, motivo: lenta ? 'lenta' : '' };
+}
 export function elegirCalidad(gl, ventana = globalThis) {
   const pedida = new URLSearchParams(ventana.location?.search ?? '').get('calidad'); if (Object.hasOwn(NIVELES, pedida ?? '')) return { ...NIVELES[pedida], forzada: true };
-  const n = ventana.navigator ?? {}, e = gl.getExtension('WEBGL_debug_renderer_info'), grafica = e ? String(gl.getParameter(e.UNMASKED_RENDERER_WEBGL)) : '';
+  const n = ventana.navigator ?? {};
   const dedo = ventana.matchMedia?.('(pointer: coarse)').matches ?? false, estrecha = Math.min(ventana.innerWidth ?? 9999, ventana.innerHeight ?? 9999) < 600;
-  const floja = /swiftshader|llvmpipe|software|basic render/i.test(grafica) || (n.deviceMemory ?? 8) < 4 || (n.hardwareConcurrency ?? 8) < 4;
+  const floja = POR_PROCESADOR.test(nombreGrafica(gl)) || (n.deviceMemory ?? 8) < 4 || (n.hardwareConcurrency ?? 8) < 4;
   return { ...NIVELES[dedo || estrecha || floja ? 'baja' : 'alta'] };
 }

@@ -8,13 +8,22 @@ try {
   // El numeral del casco y los rótulos se pintan con la letra de la web: hay que esperarla.
   await Promise.race([Promise.all([document.fonts.load('800 60px "Sofia Sans Extra Condensed"'), document.fonts.load('500 16px "Sofia Sans"')]), new Promise(r => setTimeout(r, 2500))]);
   await avance(20);
-  const [{ Mundo }, { Explorador }, { Marcas }, { Efectos }, { PIEZA, PIEZAS, fuentesDe, dependientesDe }, { SISTEMAS }, { RECORRIDO }, ficha, { crearLista }, { crearSimulador }, { crearVistaCodigo }, { crearExamen }] = await Promise.all([
-    import('../escena/mundo.js'), import('../escena/explorador.js'), import('../escena/marcas.js'), import('../escena/efectos.js'), import('../datos/piezas.js'), import('../datos/sistemas.js'), import('../datos/recorrido.js'), import('./ficha.js'), import('./lista.js'), import('./simulador.js'), import('./codigo.js'), import('./examen.js')]);
+  // Sin aceleración gráfica se enseñan fotos del modelo, con los mismos mandos.
+  const { comoVer } = await import('../escena/calidad.js'); let ver = comoVer(), escena3d = null;
+  if (!ver.fotos) { const [a, b, c] = await Promise.all([import('../escena/mundo.js'), import('../escena/explorador.js'), import('../escena/efectos.js')]); escena3d = { Mundo: a.Mundo, Explorador: b.Explorador, Efectos: c.Efectos }; }
+  const [{ Marcas }, { PIEZA, PIEZAS, fuentesDe, dependientesDe }, { SISTEMAS }, { RECORRIDO }, ficha, { crearLista }, { crearSimulador }, { crearVistaCodigo }, { crearExamen }] = await Promise.all([
+    import('../escena/marcas.js'), import('../datos/piezas.js'), import('../datos/sistemas.js'), import('../datos/recorrido.js'), import('./ficha.js'), import('./lista.js'), import('./simulador.js'), import('./codigo.js'), import('./examen.js')]);
   await avance(55);
 
   const oscuro = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
   const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const mundo = app.mundo = new Mundo($('lienzo'), { oscuro: oscuro(), calma });
+  let mundo = null; if (escena3d) try { mundo = new escena3d.Mundo($('lienzo'), { oscuro: oscuro(), calma }); } catch (e) { if (!/webgl/i.test(e.message)) throw e; ver = { fotos: true, motivo: 'sin-3d' }; }
+  if (!mundo) {
+    const f = await import('../escena/fotos.js'), l = $('lienzo'), nuevo = l.cloneNode(); l.replaceWith(nuevo); escena3d = { Explorador: f.ExploradorFotos, Efectos: f.EfectosFotos }; // un lienzo que ha intentado el 3D ya no sirve para 2D
+    nuevo.setAttribute('aria-label', 'Foto del buque. Arrastra para moverte, rueda para acercar, toca una pieza para ver qué hace. La misma información está en la lista.');
+    mundo = new f.MundoFotos(nuevo, { oscuro: oscuro(), calma }); mundo.medir();
+  }
+  app.mundo = mundo; app.fotos = ver.fotos ? ver.motivo : null; $('app').dataset.ver = ver.fotos ? 'fotos' : '3d';
   await mundo.cargar(); await avance(80);
   const repintarTema = () => { if (mundo.oscuro !== oscuro()) { mundo.tema(oscuro()); app.exp.soltarBordes(); app.exp.pintar(); } };
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', repintarTema);
@@ -43,9 +52,9 @@ try {
   // El modelo se centra en el hueco libre que dejan los instrumentos.
   app.margen = () => { const i = $('instrumentos'); mundo.margen(i.hidden ? 0 : i.offsetTop + i.offsetHeight); };
   new ResizeObserver(() => app.margen()).observe($('instrumentos'));
-  const exp = app.exp = new Explorador(mundo, { alPasar, alElegir: (id, o) => app.elegir(id, o) });
+  const exp = app.exp = new escena3d.Explorador(mundo, { alPasar, alElegir: (id, o) => app.elegir(id, o) });
   exp.usar(mundo.piezas, color);
-  app.marcas = new Marcas($('marcas'), mundo); app.efectos = new Efectos(mundo);
+  app.marcas = new Marcas($('marcas'), mundo); app.efectos = new escena3d.Efectos(mundo);
   app.lista = crearLista(app); app.simulador = crearSimulador(app); app.codigo = crearVistaCodigo(app); app.examen = crearExamen(app);
 
   // ── Elegir ──
@@ -104,8 +113,7 @@ try {
   // ── Botones y teclado ──
   $('modos').addEventListener('click', e => { const m = e.target.dataset?.modo; if (m && m === app.modoActual) { if (m === 'explorar') { app.lista.cerrar(); exp.filtro = null; app.vista('exterior'); } app.elegir(null); } else if (m) app.modo(m); });
   $('vistas').addEventListener('click', e => { const v = e.target.dataset?.vista; if (v) app.vista(v); });
-  const acercar = k => { const c = mundo.control, v = mundo.camara.position.clone().sub(c.target), l = Math.max(c.minDistance, Math.min(c.maxDistance, v.length() * k)); mundo.volar(c.target.clone().add(v.setLength(l)), c.target.clone(), 0.35); };
-  $('mas').onclick = () => acercar(0.72); $('menos').onclick = () => acercar(1.38);
+  $('mas').onclick = () => mundo.acercar(0.72); $('menos').onclick = () => mundo.acercar(1.38);
   const riel = $('riel'), bRiel = $('abrir-riel');
   app.cerrarRiel = () => { if (!riel.classList.contains('abierto')) return; riel.classList.remove('abierto'); bRiel.setAttribute('aria-expanded', 'false'); };
   bRiel.onclick = () => { const a = riel.classList.toggle('abierto'); bRiel.setAttribute('aria-expanded', String(a)); if (a) (matchMedia('(pointer: coarse)').matches ? riel : riel.querySelector('button, input'))?.focus({ preventScroll: true }); };
@@ -128,6 +136,6 @@ try {
 } catch (e) {
   console.error(e);
   const c = $('cargando');
-  if (c) c.replaceChildren(h('p', {}, 'No se puede dibujar el modelo 3D'), h('small', {}, /webgl/i.test(e.message) ? 'Tu navegador tiene desactivada la aceleración gráfica (WebGL). Actívala en los ajustes o abre la página en otro navegador.' : 'Ha fallado algo al cargar. Recarga la página; si sigue igual, el detalle está en la consola: ' + e.message));
+  if (c) c.replaceChildren(h('p', {}, 'No se puede enseñar el buque'), h('small', {}, 'Ha fallado algo al cargar. Recarga la página; si sigue igual, el detalle está en la consola: ' + e.message));
   else avisar('Ha fallado algo: ' + e.message);
 }

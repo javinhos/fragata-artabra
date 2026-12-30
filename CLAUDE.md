@@ -9,6 +9,7 @@ Web 3D y simulador de averías de una fragata ficticia. Módulos ES sin compilar
 - `npm run mapa`: regenera `web/datos/codigo.js`. Ejecútalo si añades, quitas o renombras un archivo.
 - `npm run simular -- <escenario> [--resolver]`: el motor en la terminal.
 - `npm run test:web`: recorrido completo en navegador (necesita Playwright).
+- `npm run fotos`: rehace las fotos para navegadores sin 3D (`web/fotos`). Ejecútalo si cambia el aspecto del buque, añades una pieza o cambian los archivos. Unos dos minutos.
 - `node herramientas/vistas.mjs <nombre> [comparar-con]`: fotos del buque desde sitios fijos y coste de dibujo.
 
 ## Reglas de arquitectura
@@ -19,7 +20,8 @@ Web 3D y simulador de averías de una fragata ficticia. Módulos ES sin compilar
 4. **Los números del modelo están en `web/sim/parametros.js`** con unidad y motivo. No metas constantes sueltas en la lógica.
 5. **El identificador de una pieza es el mismo** en `piezas.js`, en el grupo 3D (`new Pieza3D('id')`) y en el enlace (`#id`).
 6. **El texto entra como texto** (`h()` y `poner()` de `web/ui/dom.js`). Nada de `innerHTML`.
-7. No se compila ni se minimiza. `web/vendor` no se edita.
+7. **Hay dos escenas con los mismos mandos:** `mundo.js`, `explorador.js` y `efectos.js` (3D) y `fotos.js` (sin aceleración gráfica). Si `web/ui` empieza a usar un mando nuevo, tiene que existir en las dos.
+8. No se compila ni se minimiza. `web/vendor` no se edita.
 
 ## Coordenadas
 
